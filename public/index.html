@@ -74,18 +74,18 @@
   .terms button:first-child { border-radius: 9px 0 0 9px; }
   .terms button:last-child { border-radius: 0 9px 9px 0; }
   .terms button + button { border-left: 1px solid var(--blue); }
-  .terms button[aria-pressed="true"], .month[aria-current="date"] { background: var(--blue); color: white; border-color: var(--blue); }
-  .terms button:hover:not([aria-pressed="true"]), .month:hover:not([aria-current]) { background: #dbeaf6; }
+  .terms button[aria-pressed="true"] { background: var(--blue); color: white; border-color: var(--blue); }
+  .terms button:hover:not([aria-pressed="true"]) { background: #dbeaf6; }
   .hero-art { width: 100%; align-self: end; margin-bottom: -3px; }
   :root { --calendar-gap: 40px; }
-  .layout { display: grid; grid-template-columns: minmax(200px, 29fr) minmax(0, 71fr); align-items: start; gap: var(--calendar-gap); padding-block: 33px 58px; }
-  .months { display: grid; gap: 12px; }
-  .month { width: 100%; min-height: 73px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px clamp(13px, 2vw, 20px); text-align: left; border-radius: 14px; border: 1px solid var(--rule); background: var(--week); }
-  .month-name { font: bold 20px/1.1 var(--serif); }
-  .month-count { white-space: nowrap; }
-  .month[aria-current] .month-count { font-weight: 600; }
-  .agenda { min-width: 0; border: 1px solid #a9c6e7; border-radius: 16px; background: #ffffff56; }
-  .agenda-header { min-height: 68px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; background: var(--blue); color: white; border-radius: 15px 15px 0 0; padding: 12px 25px; }
+  .layout { min-width: 0; padding-block: 24px 58px; }
+  .agenda { min-width: 0; border: 1px solid #a9c6e7; border-radius: 16px; background: #fffdf8; }
+  .month-tabs { display: flex; gap: 6px; max-width: 100%; overflow-x: auto; padding: 5px 8px 0; border-radius: 15px 15px 0 0; background: linear-gradient(var(--blue), var(--blue)) bottom / 100% 1px no-repeat; scrollbar-width: none; }
+  .month-tabs::-webkit-scrollbar { display: none; }
+  .month-tab { flex: 1 0 auto; justify-items: center; gap: 2px; min-width: 102px; max-width: 170px; }
+  .month-tab:focus-visible { outline-offset: -4px; }
+  .month-count { white-space: nowrap; font-size: 12px; }
+  .agenda-header { min-height: 68px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; background: var(--blue); color: white; padding: 12px 25px; }
   .agenda-header h2 { margin: 0; font: bold 24px/1 var(--serif); }
   .summary { margin: 0; font-size: 18px; }
   .week { margin: 0; background: var(--week); padding: 8px 30px; font-size: 13px; text-transform: uppercase; letter-spacing: .075em; }
@@ -105,18 +105,8 @@
     .eyebrow { font-size: 13px; }
     .filters { width: calc(100cqw - 10px); margin: 25px 5px 0; }
     .hero-art { align-self: start; }
-    .layout { grid-template-columns: minmax(0, 1fr); gap: 12px; padding-top: 12px; }
-    .months {
-      grid-auto-flow: column;
-      grid-auto-columns: minmax(128px, 1fr);
-      gap: 8px;
-      overflow-x: auto;
-      padding: 5px;
-      scrollbar-width: thin;
-      scrollbar-color: #6187b1 transparent;
-    }
-    .month { flex-direction: column; justify-content: center; align-items: start; min-height: 57px; padding: 7px; gap: 3px; border-radius: 9px; }
-    .month-count { font-size: 12px; }
+    .layout { padding-top: 12px; }
+    .month-tab { flex-grow: 0; }
     .agenda-header { min-height: 44px; padding: 8px 15px; }
     .agenda-header h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .week { padding-inline: 15px; }
@@ -134,7 +124,7 @@
     .intro { font-size: 12px; }
   }
   @media (forced-colors: active) {
-    .terms button[aria-pressed="true"], .month[aria-current] { border: 2px solid Highlight; }
+    .terms button[aria-pressed="true"] { border: 2px solid Highlight; }
   }
 
   .school-logo { display: inline-flex; align-items: center; gap: inherit; color: inherit; text-decoration: none; }
@@ -166,9 +156,10 @@
   .admin-toolbar #add-event { align-self: flex-start; }
   .admin-toolbar #add-event[hidden] { display: none; }
   .admin-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
-  .admin-tab { position: relative; border-radius: 9px 9px 0 0; border-color: var(--rule); border-bottom: 0; background: #f3f8fe; color: var(--blue); font-weight: normal; }
-  .admin-tab[aria-selected="true"] { background: #fffdf8; color: var(--blue); font-weight: bold; }
+  .admin-tab, .month-tabs .month-tab { position: relative; border-radius: 9px 9px 0 0; border-color: var(--rule); border-bottom: 0; background: #f3f8fe; color: var(--blue); font-weight: normal; }
+  .admin-tab[aria-selected="true"], .month-tabs .month-tab[aria-selected="true"] { background: #fffdf8; color: var(--blue); font-weight: bold; }
   .admin-tab[aria-selected="true"]::after { content: ""; position: absolute; right: 0; bottom: -1px; left: 0; height: 1px; background: #fffdf8; }
+  .month-tabs .month-tab { display: grid; padding: 6px 12px; border: 1px solid var(--rule); border-bottom: 0; }
   .month-filter { background: white; color: var(--blue); }
   .month-filter[aria-pressed="true"] { background: var(--blue); color: white; }
   .section-card.admin-panel { margin-top: 0; border-top: 0; border-radius: 0 0 14px 14px; }
@@ -219,6 +210,95 @@
     .crest { width: 46px; }
     .school-name { font-size: 11px; }
   }
+  .calendar-switch { background: #fffdf8; border-bottom: 1px solid var(--rule); }
+  .calendar-switch[hidden], [hidden].holidays-page, [hidden].holiday-hero, .holiday-year-view[hidden], .holiday-month-view[hidden] { display: none; }
+  .calendar-switch .wrap { display: flex; align-items: center; min-height: 48px; }
+  .calendar-switch a { display: flex; align-items: center; min-height: 44px; padding-inline: 15px; text-decoration: none; color: var(--blue); white-space: nowrap; }
+  .calendar-switch a:first-child { padding-inline-start: 0; }
+  .calendar-switch a + a::before { content: ""; width: 1px; height: 21px; margin-inline: -15px 15px; background: var(--rule); }
+  .calendar-switch a[aria-current="true"] { font-weight: bold; }
+  .calendar-switch a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+  .holiday-hero { padding-block: 22px 0; background: #f4f7fc; }
+  .holiday-banner { position: relative; isolation: isolate; overflow: hidden; border-radius: 18px; padding: 29px 32px; color: white; background: linear-gradient(105deg, #1f3158, #3f5b97); }
+  .holiday-banner h1 { font: normal clamp(34px, 5vw, 52px)/1.08 var(--serif); letter-spacing: -.02em; }
+  .holiday-banner p { margin: 12px 0 0; color: #e2ebfb; }
+  .holiday-orbits { position: absolute; z-index: -1; inset-block-start: 50%; right: 4%; width: min(26%, 330px); transform: translateY(-50%); color: #a2b8de; }
+  .holidays-page { padding-block: 13px 50px; background: #f4f7fc; color: #20304d; }
+  .holiday-toolbar, .holiday-heading, .holiday-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; }
+  .holiday-toolbar { min-height: 45px; color: #526582; }
+  .holiday-toolbar p, .holiday-heading p, .holiday-footer p { margin: 0; }
+  .holiday-back { color: #344e8b; font-weight: bold; text-decoration: none; }
+  .holiday-toggle { display: flex; gap: 2px; margin-inline-start: auto; padding: 3px; border: 1px solid #dce4f1; border-radius: 8px; background: white; }
+  .holiday-toggle a { padding: 5px 10px; border-radius: 5px; text-decoration: none; color: #526582; font-size: 14px; font-weight: bold; }
+  .holiday-toggle a[aria-current="true"] { color: white; background: #344e8b; }
+  .holiday-heading { margin-block: 14px 16px; }
+  .holiday-heading h2 { margin: 0; font: normal 36px/1.12 var(--serif); }
+  .holiday-heading p { margin-top: 4px; color: #526582; }
+  .holiday-year-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  .holiday-month-card { display: block; min-width: 0; padding-bottom: 10px; overflow: hidden; border: 1px solid #dce4f1; border-radius: 13px; background: white; text-decoration: none; color: inherit; }
+  .holiday-month-card:hover { border-color: #8ba6d7; }
+  .holiday-card-heading { display: flex; align-items: center; justify-content: space-between; padding: 9px 13px; border-bottom: 1px solid #dce4f1; background: #f9fbff; }
+  .holiday-month-card:hover .holiday-card-heading, .holiday-month-card:focus-visible .holiday-card-heading { background: #edf3ff; }
+  .holiday-card-heading h3 { margin: 0; font: normal 22px var(--serif); }
+  .holiday-card-arrow { display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid #dce4f1; border-radius: 6px; background: #eff4fc; color: #344e8b; font-size: 20px; line-height: 1; }
+  .holiday-card-list { margin: 0; padding: 3px 12px 0; list-style: none; font-size: 14px; }
+  .holiday-card-list li { display: flex; align-items: baseline; gap: 7px; padding-block: 3px; }
+  .holiday-card-list li + li { border-top: 1px solid #edf1f7; }
+  .holiday-card-list time { min-width: 2ch; color: #526582; text-align: end; font-size: 13px; font-weight: bold; }
+  .holiday-marker { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 2px; min-width: 1.15em; color: #5776a9; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; white-space: nowrap; }
+  .holiday-marker svg { display: block; align-self: center; width: 1em; height: 1em; }
+  .holiday-card-list .holiday-marker { align-self: center; }
+  .holiday-footer { flex-wrap: wrap; margin-top: 17px; color: #526582; font-size: 13px; }
+  .holiday-footer p:first-child { display: flex; align-items: center; gap: 5px; }
+  .holiday-month-nav { display: flex; flex-wrap: wrap; gap: 8px; }
+  .holiday-month-nav a { padding: 6px 12px; border: 1px solid #dce4f1; border-radius: 7px; background: white; color: #344e8b; text-decoration: none; font-size: 14px; font-weight: bold; }
+  .holiday-month-layout { display: grid; align-items: start; grid-template-columns: minmax(0, 1fr) minmax(200px, 18%); gap: 16px; }
+  .holiday-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); overflow: hidden; border: 1px solid #dce4f1; border-radius: 12px; background: #dce4f1; gap: 1px; }
+  .holiday-weekday { padding: 9px 0; text-align: center; background: white; color: #526582; font-size: 13px; font-weight: bold; }
+  .holiday-day { display: flex; min-width: 0; min-height: 98px; flex-direction: column; align-items: stretch; gap: 4px; padding: 6px; border: 0; background: white; text-align: start; }
+  .holiday-day.weekend { background: #fafbfe; }
+  .holiday-day.outside { background: #f5f7fa; color: #616f86; }
+  .holiday-day[aria-pressed="true"] { background: #f1f5ff; box-shadow: inset 0 0 0 2px #789bd9; }
+  .holiday-day:focus-visible { outline-offset: -3px; }
+  .holiday-day-number { display: grid; place-items: center; align-self: start; min-width: 26px; min-height: 26px; border-radius: 50%; font-size: 14px; font-weight: bold; }
+  .holiday-day[aria-pressed="true"] .holiday-day-number { background: #344e8b; color: white; }
+  .holiday-chip { display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 5px; overflow-wrap: anywhere; font-size: 12px; line-height: 1.25; font-weight: bold; }
+  [data-kind="faith"] { --holiday-chip: #eeeafd; --holiday-text: #5d4593; }
+  [data-kind="national"] { --holiday-chip: #e8f5ee; --holiday-text: #286a53; }
+  [data-kind="cultural"] { --holiday-chip: #fff1da; --holiday-text: #775420; }
+  .holiday-chip, .holiday-key-dot { background: var(--holiday-chip); color: var(--holiday-text); }
+  .holiday-panel, .holiday-key { padding: 13px; border: 1px solid #dce4f1; border-radius: 11px; background: white; }
+  .holiday-panel h3 { margin: 0 0 8px; font: normal 21px/1.15 var(--serif); }
+  .holiday-panel p { margin: 4px 0; color: #526582; font-size: 14px; }
+  .holiday-panel .holiday-panel-label { margin: 0 0 6px; color: #344e8b; font-size: 11px; font-weight: bold; letter-spacing: .07em; text-transform: uppercase; }
+  .holiday-detail { border-top: 1px solid #dce4f1; padding-block: 8px 2px; }
+  .holiday-detail h4 { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0; font-size: 16px; }
+  .holiday-detail .holiday-idea { margin-top: 9px; padding: 8px; border-radius: 6px; background: #edf3ff; color: #20304d; }
+  .holiday-idea strong { display: block; margin-bottom: 3px; color: #344e8b; }
+  .holiday-key { margin-top: 12px; font-size: 14px; }
+  .holiday-key ul { display: grid; gap: 6px; margin: 7px 0 0; padding: 0; list-style: none; color: #526582; }
+  .holiday-key li { display: flex; align-items: center; gap: 6px; }
+  .holiday-key-dot { display: inline-block; width: 12px; height: 12px; border: 1px solid currentColor; border-radius: 3px; }
+  .holiday-mobile { display: none; }
+  @media (max-width: 1060px) {
+    .holiday-year-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .holiday-month-layout { grid-template-columns: minmax(0, 1fr); }
+    .holiday-month-layout aside { display: grid; grid-template-columns: 2fr 1fr; align-items: start; gap: 12px; }
+    .holiday-key { margin-top: 0; }
+  }
+  @media (max-width: 735px) {
+    .calendar-switch a { padding-inline: 11px; font-size: 14px; }
+    .calendar-switch a + a::before { margin-inline: -11px 11px; }
+    .holiday-hero { padding-top: 12px; }
+    .holiday-banner { padding: 20px 15px; border-radius: 13px; }
+    .holiday-banner h1 { font-size: clamp(27px, 7vw, 38px); }
+    .holiday-banner p { margin-top: 7px; font-size: 14px; }
+    .holiday-orbits, .holiday-desktop { display: none; }
+    .holiday-mobile { display: block; }
+    .holiday-mobile .event-name { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 7px; }
+    .holiday-mobile .event-time { font-size: 15px; }
+  }
 </style>
 </head>
 <body>
@@ -247,8 +327,14 @@
     </nav>
   </div>
 </header>
+<nav id="calendar-switch" class="calendar-switch" aria-label="Public calendars">
+  <div class="wrap">
+    <a id="show-school-events" href="#school-events" aria-current="true">School events</a>
+    <a id="show-holidays" href="#holidays">International holidays</a>
+  </div>
+</nav>
 <main>
-  <section class="hero" aria-labelledby="title">
+  <section id="school-hero" class="hero" aria-labelledby="title">
     <div class="wrap hero-layout">
       <div>
         <p class="eyebrow">School community / Events calendar</p>
@@ -301,15 +387,88 @@
     </div>
   </section>
   <div class="wrap layout" id="calendar-page">
-    <nav id="months" class="months" aria-label="Term months"></nav>
     <section class="agenda" aria-labelledby="month-title">
-      <div class="agenda-header" aria-live="polite" aria-atomic="true">
-        <h2 id="month-title">November</h2><p id="summary" class="summary"></p>
+      <div id="months" class="month-tabs" role="tablist" aria-label="Term months"></div>
+      <div id="school-month-panel" role="tabpanel" tabindex="0">
+        <div class="agenda-header" aria-live="polite" aria-atomic="true">
+          <h2 id="month-title">November</h2><p id="summary" class="summary"></p>
+        </div>
+        <div id="events"></div>
+        <noscript><p class="empty">Enable JavaScript to browse the event calendar.</p></noscript>
       </div>
-      <div id="events"></div>
-      <noscript><p class="empty">Enable JavaScript to browse the event calendar.</p></noscript>
     </section>
   </div>
+  <section id="holiday-hero" class="holiday-hero" aria-labelledby="holiday-title" hidden>
+    <div class="wrap">
+      <div class="holiday-banner">
+        <h1 id="holiday-title">International holidays</h1>
+        <p>Cultural festivals, faith observances and national holidays around the world.</p>
+        <svg class="holiday-orbits" viewBox="0 0 250 250" fill="none" stroke="currentColor" aria-hidden="true">
+          <circle cx="125" cy="125" r="118" opacity=".4"/><circle cx="125" cy="125" r="90" opacity=".55"/><circle cx="125" cy="125" r="68" opacity=".75"/><circle cx="125" cy="125" r="46"/><ellipse cx="125" cy="125" rx="23" ry="46"/><path d="M79 125h92m-86-22h80m-80 44h80"/>
+          <g fill="#eac583" stroke="none"><circle cx="58" cy="126" r="3"/><circle cx="214" cy="131" r="3"/><circle cx="145" cy="83" r="3"/><circle cx="147" cy="189" r="2"/></g>
+        </svg>
+      </div>
+    </div>
+  </section>
+  <section id="holidays-page" class="holidays-page" aria-labelledby="holiday-title" hidden>
+    <div class="wrap">
+      <div class="holiday-desktop">
+        <div class="holiday-toolbar">
+          <p id="holiday-year-range">January to December</p>
+          <a id="holiday-back" class="holiday-back" href="#holidays" hidden>&lsaquo; Back to year</a>
+          <nav class="holiday-toggle" aria-label="Holiday calendar view">
+            <a id="holiday-year-link" href="#holidays" aria-current="true">Year view</a>
+            <a id="holiday-month-link" href="#holidays-01">Month view</a>
+          </nav>
+        </div>
+        <div id="holiday-year-view" class="holiday-year-view">
+          <div class="holiday-heading"><h2>2027 calendar</h2><p id="holiday-year-count"></p></div>
+          <div id="holiday-year-grid" class="holiday-year-grid"></div>
+          <div class="holiday-footer">
+            <p><span class="holiday-globe-key"></span> Shared across countries or communities</p>
+            <p>Some observance dates vary by community.</p>
+          </div>
+        </div>
+        <div id="holiday-month-view" class="holiday-month-view" hidden>
+          <div class="holiday-heading">
+            <div><h2 id="holiday-month-heading"></h2><p id="holiday-month-count"></p></div>
+            <nav id="holiday-month-nav" class="holiday-month-nav" aria-label="Previous and next months"></nav>
+          </div>
+          <div class="holiday-month-layout">
+            <div id="holiday-days" class="holiday-grid" role="group" aria-labelledby="holiday-month-heading"></div>
+            <aside>
+              <div id="holiday-day-detail" class="holiday-panel" aria-live="polite"></div>
+              <div class="holiday-key">
+                <strong>Calendar key</strong>
+                <ul>
+                  <li><span class="holiday-key-dot" data-kind="faith"></span>Faith observance</li>
+                  <li><span class="holiday-key-dot" data-kind="national"></span>National holiday</li>
+                  <li><span class="holiday-key-dot" data-kind="cultural"></span>Cultural festival</li>
+                </ul>
+              </div>
+            </aside>
+          </div>
+          <div class="holiday-footer">
+            <p><span class="holiday-globe-key"></span> Shared across countries or communities</p>
+            <p>Some observance dates vary by community.</p>
+          </div>
+        </div>
+      </div>
+      <div class="holiday-mobile">
+        <section class="agenda" aria-label="2027 international holidays">
+          <div id="holiday-mobile-tabs" class="month-tabs" role="tablist" aria-label="2027 months"></div>
+          <div id="holiday-mobile-panel" role="tabpanel" tabindex="0">
+            <div class="agenda-header" aria-live="polite"><p id="holiday-mobile-summary" class="summary"></p></div>
+            <div id="holiday-mobile-events"></div>
+          </div>
+        </section>
+        <div class="holiday-footer">
+          <p><span class="holiday-globe-key"></span> Shared across countries or communities</p>
+          <p>Some observance dates vary by community.</p>
+        </div>
+      </div>
+    </div>
+  </section>
   <section class="wrap workspace" id="view-page" aria-labelledby="title" hidden>
     <a href="/events" class="event-back" id="back-to-events"><span class="back-icon" aria-hidden="true"></span><span class="back-label">back to events</span></a>
     <article class="section-card">
@@ -407,6 +566,85 @@
 
   const termViewOf = (month) => month >= 9 ? 2 : 1;
   const termMonths = { 1: [1, 2, 3, 4, 5, 6], 2: [9, 10, 11, 12] };
+  const calendarMonthName = calendarFormatter({ month: 'long' });
+  const calendarWeekday = calendarFormatter({ weekday: 'short' });
+  const calendarFullDate = calendarFormatter({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const calendarWeekStart = calendarFormatter({ day: 'numeric', month: 'short' });
+  const holidayCountries = new Intl.DisplayNames('en-GB', { type: 'region' });
+  const internationalHolidays = {
+    1: [
+      [1, "New Year’s Day", "WW", "cultural", {"idea": "Make a class wishes wall for the year ahead."}],
+      [7, "Orthodox Christmas", "WW", "faith", {"note": "Observed on 7 January by some Orthodox Christian communities.", "idea": "Invite families to share a festive story, song or tradition."}],
+      [15, "Pongal", "IN", "cultural", {"end": 18, "note": "Tamil harvest festival, 15–18 January.", "idea": "Try kolam pattern-making and invite families to share harvest stories."}],
+      [26, "India Republic Day", "IN", "national"],
+    ],
+    2: [
+      [6, "Lunar New Year", "CN VN KR", "cultural", {"note": "Celebrated across East and Southeast Asia and in diaspora communities.", "idea": "Share stories and crafts from different Lunar New Year traditions."}],
+      [9, "Carnival / Pancake Day", "WW", "cultural", {"idea": "Hold playground pancake races or make carnival masks."}],
+      [14, "Valentine’s Day", "WW", "cultural"],
+      [20, "Lantern Festival", "CN", "cultural"],
+    ],
+    3: [
+      [10, "Eid al-Fitr", "WW", "faith", {"note": "Celebrates the end of Ramadan. The date depends on moon sighting.", "idea": "Make Eid cards and invite families to explain how they celebrate."}],
+      [17, "St Patrick’s Day", "IE", "national", {"idea": "Explore Irish music, dancing or storytelling."}],
+      [21, "Nowruz", "WW", "cultural"],
+      [22, "Holi", "IN NP", "cultural", {"end": 23, "note": "Hindu festival of colours, observed on 22–23 March.", "idea": "Make a collaborative chalk mural in the playground."}],
+      [26, "Good Friday", "WW", "faith"],
+      [28, "Easter Sunday", "WW", "faith", {"idea": "Organise a family Easter trail before the school break."}],
+      [29, "Easter Monday", "WW", "faith"],
+    ],
+    4: [
+      [5, "Qingming Festival", "CN", "cultural"],
+      [14, "Vaisakhi", "WW", "faith", {"note": "A Sikh festival that also marks the spring harvest in Punjab.", "idea": "Invite Sikh families to introduce the tradition of langar, a free communal meal."}],
+      [21, "Passover begins", "WW", "faith", {"end": 29, "note": "Passover begins at sundown on 21 April and ends on 29 April in many communities.", "idea": "Invite families to share a story about the festival and its traditions."}],
+      [23, "St George’s Day", "GB-ENG", "national"],
+    ],
+    5: [
+      [1, "International Workers’ Day", "WW", "cultural"],
+      [2, "Orthodox Easter", "WW", "faith"],
+      [17, "Eid al-Adha", "WW", "faith", {"note": "Expected around 16–17 May, depending on moon sighting.", "idea": "Link a school donation drive to the festival’s tradition of giving."}],
+      [20, "Vesak", "WW", "faith", {"note": "Also called Buddha Day. Dates vary by Buddhist tradition.", "idea": "Share a story and run a class kindness activity."}],
+    ],
+    6: [
+      [9, "Dragon Boat Festival", "CN", "cultural"],
+      [19, "Juneteenth", "US", "national"],
+      [21, "Summer solstice", "WW", "cultural", {"note": "The longest day of the year in the Northern Hemisphere.", "idea": "Track the length of shadows in an outdoor science activity."}],
+      [25, "Midsummer Eve", "SE FI", "cultural"],
+    ],
+    7: [
+      [1, "Canada Day", "CA", "national"],
+      [4, "US Independence Day", "US", "national"],
+      [14, "French National Day", "FR", "national"],
+    ],
+    8: [
+      [9, "Singapore National Day", "SG", "national"],
+      [15, "India Independence Day", "IN", "national"],
+      [17, "Raksha Bandhan", "WW", "faith"],
+    ],
+    9: [
+      [6, "Labour Day", "CA US", "national"],
+      [15, "Mid-Autumn Festival", "WW", "cultural"],
+      [30, "Truth and Reconciliation Day", "CA", "national"],
+    ],
+    10: [
+      [2, "Rosh Hashanah", "WW", "faith"],
+      [11, "Yom Kippur", "WW", "faith"],
+      [29, "Diwali", "WW", "faith"],
+      [31, "Halloween", "WW", "cultural"],
+    ],
+    11: [
+      [1, "All Saints’ Day", "WW", "faith"],
+      [2, "Day of the Dead", "MX", "cultural"],
+      [25, "US Thanksgiving", "US", "national"],
+      [30, "St Andrew’s Day", "GB-SCT", "national"],
+    ],
+    12: [
+      [6, "Finland Independence Day", "FI", "national"],
+      [24, "Hanukkah begins", "WW", "faith", {"end": 31, "note": "Hanukkah begins at sundown on 24 December and ends on 1 January 2028."}],
+      [25, "Christmas Day", "WW", "faith"],
+      [26, "Boxing Day", "GB CA", "national"],
+    ],
+  };
   setupHeader();
   const path = location.pathname.replace(/\/$/, "");
   const detailRoute = /^\/events\/view\/([a-f\d-]+)$/i.exec(path);
@@ -421,6 +659,7 @@
     }[mode];
     document.title = heading + " | Vineyard School Events";
     document.querySelector("#title").textContent = heading;
+    document.querySelector("#calendar-switch").hidden = true;
     document.querySelector(".intro").hidden = true;
     document.querySelector(".filters").hidden = true;
     document.querySelector("#calendar-page").hidden = true;
@@ -428,6 +667,7 @@
     if (detailRoute) void showEventDetails(detailRoute[1]);
     else setupWorkspace(mode, editRoute?.[1]);
   } else {
+    setupPublicCalendars();
     setupCalendar();
   }
 
@@ -466,6 +706,318 @@
     });
   }
 
+  function calendarElement(tag, className, value) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (value !== undefined) node.textContent = value;
+    return node;
+  }
+
+  function calendarDate(year, month, day) {
+    return new Date(Date.UTC(year, month - 1, day));
+  }
+
+  function calendarFormatter(options) {
+    return new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', ...options });
+  }
+
+  function dateBadge(date) {
+    const badge = calendarElement('time', 'date');
+    badge.dateTime = date.toISOString().slice(0, 10);
+    badge.setAttribute('aria-label', calendarFullDate.format(date));
+    badge.append(
+      calendarElement('span', 'weekday', calendarWeekday.format(date)),
+      calendarElement('span', 'day', date.getUTCDate()),
+    );
+    return badge;
+  }
+
+  function renderCalendarWeeks(records, dateOf, renderRow) {
+    const weeks = document.createDocumentFragment();
+    let previousWeek;
+    let list;
+    for (const record of records) {
+      const date = dateOf(record);
+      const monday = calendarDate(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate() - (date.getUTCDay() + 6) % 7);
+      const weekKey = monday.toISOString();
+      if (weekKey !== previousWeek) {
+        const week = calendarElement('section');
+        list = calendarElement('ul', 'event-list');
+        week.append(calendarElement('h3', 'week', 'Week of ' + calendarWeekStart.format(monday)), list);
+        weeks.append(week);
+        previousWeek = weekKey;
+      }
+      list.append(renderRow(record, date));
+    }
+    return weeks;
+  }
+
+  function makeMonthTabs(tabList, panel, months, countEvents, eventLabel, activate) {
+    tabList.replaceChildren(...months.map(month => {
+      const button = calendarElement('button', 'action month-tab');
+      button.type = 'button';
+      button.id = tabList.id + '-' + month;
+      button.dataset.month = month;
+      button.setAttribute('role', 'tab');
+      button.setAttribute('aria-controls', panel.id);
+      const count = countEvents(month);
+      const name = calendarMonthName.format(calendarDate(2027, month, 1));
+      const countText = count + ' ' + eventLabel + (count === 1 ? '' : 's');
+      button.setAttribute('aria-label', name + ', ' + countText);
+      button.append(
+        calendarElement('span', 'month-name', name),
+        calendarElement('span', 'month-count', countText),
+      );
+      button.addEventListener('click', () => activate(month));
+      button.addEventListener('keydown', event => {
+        const offset = months.indexOf(month);
+        const target = {
+          ArrowLeft: months.at(offset - 1),
+          ArrowRight: months[(offset + 1) % months.length],
+          Home: months[0],
+          End: months.at(-1),
+        }[event.key];
+        if (!target) return;
+        event.preventDefault();
+        activate(target);
+        document.getElementById(tabList.id + '-' + target).focus({ preventScroll: true });
+      });
+      return button;
+    }));
+  }
+
+  function markMonthTab(tabList, panel, month) {
+    for (const tab of tabList.children) {
+      const selected = Number(tab.dataset.month) === month;
+      tab.setAttribute('aria-selected', String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+      if (!selected) continue;
+      panel.setAttribute('aria-labelledby', tab.id);
+      const bounds = tab.getBoundingClientRect();
+      const viewport = tabList.getBoundingClientRect();
+      if (bounds.left < viewport.left) tabList.scrollLeft += bounds.left - viewport.left - 8;
+      if (bounds.right > viewport.right) tabList.scrollLeft += bounds.right - viewport.right + 8;
+    }
+  }
+
+  function holidayRoute() {
+    return /^#holidays(?:-(0[1-9]|1[0-2]))?$/.exec(location.hash);
+  }
+
+  function setupPublicCalendars() {
+    const school = document.getElementById('show-school-events');
+    const holidays = document.getElementById('show-holidays');
+    const schoolSections = ['school-hero', 'calendar-page'].map(id => document.getElementById(id));
+    const holidaySections = ['holiday-hero', 'holidays-page'].map(id => document.getElementById(id));
+    const renderHolidays = setupHolidays();
+
+    function showCalendar() {
+      const route = holidayRoute();
+      const showHolidays = Boolean(route);
+      school.setAttribute('aria-current', String(!showHolidays));
+      holidays.setAttribute('aria-current', String(showHolidays));
+      schoolSections.forEach(section => { section.hidden = showHolidays; });
+      holidaySections.forEach(section => { section.hidden = !showHolidays; });
+      if (route) {
+        holidays.href = location.hash;
+        renderHolidays(Number(route[1]) || null);
+      }
+    }
+
+    window.addEventListener('hashchange', showCalendar);
+    showCalendar();
+  }
+
+  function holidayMarker(countries, decorative = false) {
+    const marker = calendarElement('span', 'holiday-marker');
+    if (countries === 'WW') {
+      marker.innerHTML = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="10" cy="10" r="8.5"/><ellipse cx="10" cy="10" rx="4" ry="8.5"/><path d="M1.5 10h17"/></svg>';
+      marker.setAttribute('aria-label', 'Shared across countries or communities');
+    } else {
+      const flags = countries.split(' ');
+      const flagEmoji = code => code.includes('-')
+        ? '🏴' + [...code.replace('-', '').toLowerCase()].map(char => String.fromCodePoint(0xe0000 + char.charCodeAt(0))).join('') + String.fromCodePoint(0xe007f)
+        : [...code].map(char => String.fromCodePoint(0x1f1e6 + char.charCodeAt(0) - 65)).join('');
+      marker.textContent = flags.map(flagEmoji).join(' ');
+      const name = flags.map(code => ({ 'GB-ENG': 'England', 'GB-SCT': 'Scotland' })[code] || holidayCountries.of(code)).join(', ');
+      marker.setAttribute('aria-label', name);
+      marker.title = name;
+    }
+    if (decorative) marker.setAttribute('aria-hidden', 'true');
+    else marker.setAttribute('role', 'img');
+    return marker;
+  }
+
+  function setupHolidays() {
+    const year = 2027;
+    const months = Object.keys(internationalHolidays).map(Number);
+    const get = id => document.getElementById('holiday-' + id);
+    const tabs = get('mobile-tabs');
+    const panel = get('mobile-panel');
+    const monthHash = month => '#holidays-' + String(month).padStart(2, '0');
+    const dateOf = (month, day = 1) => calendarDate(year, month, day);
+    const nameOf = month => calendarMonthName.format(dateOf(month));
+    const holidayIso = (month, day) => dateOf(month, day).toISOString().slice(0, 10);
+    const countLabel = count => count + (count === 1 ? ' celebration' : ' celebrations');
+    const kindLabel = { faith: 'Faith observance', national: 'National holiday', cultural: 'Cultural festival' };
+    const formatter = calendarFormatter({ month: 'long', year: 'numeric' });
+    const dayFormatter = calendarFormatter({ weekday: 'long', day: 'numeric', month: 'long' });
+    const mobile = matchMedia('(max-width: 735px)');
+    const localDate = new Date();
+    const defaultMonth = localDate.getFullYear() === year ? localDate.getMonth() + 1 : 1;
+    let selectedMonth = defaultMonth;
+    let selectedDay;
+    let renderedMonth;
+    let routeMonth;
+
+    document.querySelectorAll('.holiday-globe-key').forEach(node => node.replaceWith(holidayMarker('WW', true)));
+    get('year-count').textContent = Object.values(internationalHolidays).flat().length + ' selected celebrations';
+    makeMonthTabs(tabs, panel, months, month => internationalHolidays[month].length, 'celebration', month => {
+      location.hash = monthHash(month);
+    });
+
+    for (const month of months) {
+      const card = calendarElement('a', 'holiday-month-card');
+      card.href = monthHash(month);
+      const heading = calendarElement('div', 'holiday-card-heading');
+      const title = calendarElement('h3', null, nameOf(month));
+      title.id = 'holiday-card-name-' + month;
+      card.setAttribute('aria-labelledby', title.id);
+      const arrow = calendarElement('span', 'holiday-card-arrow', '›');
+      arrow.setAttribute('aria-hidden', 'true');
+      heading.append(title, arrow);
+      const list = calendarElement('ul', 'holiday-card-list');
+      for (const [day, name, countries] of internationalHolidays[month]) {
+        const row = calendarElement('li');
+        const time = calendarElement('time', null, String(day).padStart(2, '0'));
+        time.dateTime = holidayIso(month, day);
+        row.append(time, holidayMarker(countries), calendarElement('span', null, name));
+        list.append(row);
+      }
+      card.append(heading, list);
+      get('year-grid').append(card);
+    }
+
+    function holidaysOn(day) {
+      return internationalHolidays[selectedMonth].filter(([start, , , , options]) => start <= day && day <= (options?.end ?? start));
+    }
+
+    function renderDetails(day) {
+      selectedDay = day;
+      for (const button of get('days').querySelectorAll('button[data-day]')) {
+        button.setAttribute('aria-pressed', String(Number(button.dataset.day) === day));
+      }
+      const details = get('day-detail');
+      details.replaceChildren(
+        calendarElement('p', 'holiday-panel-label', 'Selected day'),
+        calendarElement('h3', null, dayFormatter.format(dateOf(selectedMonth, day))),
+      );
+      const holidays = holidaysOn(day);
+      if (!holidays.length) details.append(calendarElement('p', null, 'No celebrations listed.'));
+      for (const [, name, countries, kind, options] of holidays) {
+        const entry = calendarElement('section', 'holiday-detail');
+        const title = calendarElement('h4');
+        title.append(holidayMarker(countries), calendarElement('span', null, name));
+        entry.append(title, calendarElement('p', null, options?.note ?? kindLabel[kind]));
+        if (options?.idea) {
+          const idea = calendarElement('p', 'holiday-idea');
+          idea.append(calendarElement('strong', null, 'School event idea'), document.createTextNode(options.idea));
+          entry.append(idea);
+        }
+        details.append(entry);
+      }
+    }
+
+    function renderDesktopMonth() {
+      const month = selectedMonth;
+      const days = get('days');
+      get('month-heading').textContent = formatter.format(dateOf(month));
+      get('month-count').textContent = countLabel(internationalHolidays[month].length);
+      const nav = get('month-nav');
+      nav.replaceChildren();
+      for (const [neighbour, direction] of [[month - 1, 'previous'], [month + 1, 'next']]) {
+        if (!internationalHolidays[neighbour]) continue;
+        const link = calendarElement('a', null, direction === 'previous' ? '‹ ' + nameOf(neighbour) : nameOf(neighbour) + ' ›');
+        link.href = monthHash(neighbour);
+        nav.append(link);
+      }
+
+      days.replaceChildren();
+      for (let index = 0; index < 7; index++) {
+        days.append(calendarElement('div', 'holiday-weekday', calendarWeekday.format(calendarDate(2027, 3, index + 1))));
+      }
+      const first = (dateOf(month).getUTCDay() + 6) % 7;
+      const numberOfDays = dateOf(month + 1, 0).getUTCDate();
+      const slots = Math.ceil((first + numberOfDays) / 7) * 7;
+      for (let index = 0; index < slots; index++) {
+        const day = index - first + 1;
+        const outside = day < 1 || day > numberOfDays;
+        const cell = calendarElement(outside ? 'div' : 'button', 'holiday-day');
+        cell.classList.toggle('weekend', index % 7 >= 5);
+        cell.append(calendarElement('span', 'holiday-day-number', dateOf(month, day).getUTCDate()));
+        if (outside) {
+          cell.classList.add('outside');
+          cell.setAttribute('aria-hidden', 'true');
+        } else {
+          cell.type = 'button';
+          cell.dataset.day = day;
+          const holidays = holidaysOn(day);
+          cell.setAttribute('aria-label', [calendarFullDate.format(dateOf(month, day)), ...holidays.map(([, name]) => name)].join(', '));
+          cell.addEventListener('click', () => renderDetails(day));
+          for (const [, name, countries, kind] of holidays) {
+            const chip = calendarElement('span', 'holiday-chip');
+            chip.dataset.kind = kind;
+            chip.append(holidayMarker(countries, true), calendarElement('span', null, name));
+            cell.append(chip);
+          }
+        }
+        days.append(cell);
+      }
+      renderDetails(selectedDay);
+    }
+
+    function renderMobileMonth() {
+      markMonthTab(tabs, panel, selectedMonth);
+      const entries = internationalHolidays[selectedMonth];
+      get('mobile-summary').textContent = countLabel(entries.length);
+      get('mobile-events').replaceChildren(renderCalendarWeeks(entries, ([day]) => dateOf(selectedMonth, day),
+        ([day, name, countries, kind, options], date) => {
+          const row = calendarElement('li', 'event');
+          const content = calendarElement('div');
+          const title = calendarElement('div', 'event-name');
+          title.append(holidayMarker(countries), calendarElement('span', null, name));
+          content.append(title, calendarElement('div', 'event-time', options?.note ??
+            (options?.end ? 'Continues until ' + options.end + ' ' + nameOf(selectedMonth) : kindLabel[kind])));
+          row.append(dateBadge(date), content);
+          return row;
+        }));
+    }
+
+    function render(month) {
+      routeMonth = month;
+      selectedMonth = month ?? selectedMonth;
+      const showMonth = month !== null;
+      get('year-view').hidden = showMonth;
+      get('month-view').hidden = !showMonth;
+      get('year-range').hidden = showMonth;
+      get('back').hidden = !showMonth;
+      get('year-link').setAttribute('aria-current', String(!showMonth));
+      get('month-link').setAttribute('aria-current', String(showMonth));
+      get('month-link').href = monthHash(selectedMonth);
+      if (mobile.matches) renderMobileMonth();
+      if (showMonth && renderedMonth !== selectedMonth) {
+        renderedMonth = selectedMonth;
+        selectedDay = internationalHolidays[selectedMonth][0][0];
+        renderDesktopMonth();
+      }
+    }
+
+    mobile.addEventListener('change', () => {
+      if (holidayRoute()) render(routeMonth);
+    });
+    return render;
+  }
+
   function setupCalendar() {
     const eventsByMonth = new Map();
 
@@ -474,29 +1026,19 @@
     const nextTerm = document.querySelector('#next-term');
     const years = [...yearPicker.options].map(option => Number(option.value));
     const monthNav = document.querySelector('#months');
+    const monthPanel = document.querySelector('#school-month-panel');
+    const schoolLink = document.querySelector('#show-school-events');
     const title = document.querySelector('#month-title');
     const summary = document.querySelector('#summary');
     const eventsPanel = document.querySelector('#events');
     const termButtons = [...document.querySelectorAll('[data-term]')];
     const monthNumber = (month) => String(month).padStart(2, '0');
     const monthKey = (year, month) => year + '-' + monthNumber(month);
-    const makeFormatter = (options) => new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', ...options });
-    const monthFormatter = makeFormatter({ month: 'long' });
-    const weekdayFormatter = makeFormatter({ weekday: 'short' });
-    const fullDateFormatter = makeFormatter({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-    const weekFormatter = makeFormatter({ day: 'numeric', month: 'short' });
-    const monthName = (month) => monthFormatter.format(new Date(Date.UTC(2026, month - 1, 1)));
+    const monthName = month => calendarMonthName.format(calendarDate(2026, month, 1));
     const monthEvents = (year, month) => eventsByMonth.get(monthKey(year, month)) ?? [];
     let year = 2026;
     let month = 11;
     const lastMonth = { 1: 1, 2: 11 };
-
-    function element(tag, className, value) {
-      const node = document.createElement(tag);
-      if (className) node.className = className;
-      if (value !== undefined) node.textContent = value;
-      return node;
-    }
 
     function readLocation() {
       const match = /^#(202[5-7])-(0[1-9]|1[0-2])$/.exec(location.hash);
@@ -519,37 +1061,19 @@
       render(rebuildNav);
     }
 
-    function renderMonthButtons(months) {
-      monthNav.replaceChildren(...months.map((number) => {
-        const button = element('button', 'month');
-        const count = monthEvents(year, number).length;
-        button.type = 'button';
-        button.dataset.month = number;
-        button.setAttribute('aria-controls', 'events');
-        button.append(element('span', 'month-name', monthName(number)));
-        button.append(element('span', 'month-count', count + (count === 1 ? ' event' : ' events')));
-        button.addEventListener('click', () => selectMonth(year, number));
-        return button;
-      }));
-    }
-
     function renderEvent(event, date) {
-      const row = element('li', 'event');
-      const badge = element('time', 'date');
-      badge.dateTime = event.date;
-      badge.setAttribute('aria-label', fullDateFormatter.format(date));
-      badge.append(element('span', 'weekday', weekdayFormatter.format(date)), element('span', 'day', date.getUTCDate()));
-      const details = element('div');
-      const name = element('div', 'event-name');
-      const link = element('a', 'event-link', event.name);
+      const row = calendarElement('li', 'event');
+      const details = calendarElement('div');
+      const name = calendarElement('div', 'event-name');
+      const link = calendarElement('a', 'event-link', event.name);
       link.href = '/events/view/' + encodeURIComponent(event.id);
       name.append(link);
-      if (event.status === 'planned') name.append(element('span', 'status', 'Planned'));
+      if (event.status === 'planned') name.append(calendarElement('span', 'status', 'Planned'));
       details.append(name);
-      if (event.time) details.append(element('div', 'event-time', event.time));
-      if (event.note) details.append(element('div', 'event-description', event.note));
-      if (event.groups?.length) details.append(element('div', 'event-time', groupLabel(event.groups)));
-      row.append(badge, details);
+      if (event.time) details.append(calendarElement('div', 'event-time', event.time));
+      if (event.note) details.append(calendarElement('div', 'event-description', event.note));
+      if (event.groups?.length) details.append(calendarElement('div', 'event-time', groupLabel(event.groups)));
+      row.append(dateBadge(date), details);
       return row;
     }
 
@@ -559,29 +1083,12 @@
       title.textContent = monthName(month);
       summary.textContent = confirmed + ' confirmed · ' + (selectedEvents.length - confirmed) + ' planned';
       if (!selectedEvents.length) {
-        eventsPanel.replaceChildren(element('p', 'empty', 'No events listed.'));
+        eventsPanel.replaceChildren(calendarElement('p', 'empty', 'No events listed.'));
         return;
       }
 
-      const weeks = document.createDocumentFragment();
-      let previousWeek = '';
-      let list;
-      for (const event of selectedEvents) {
-        const date = new Date(event.date + 'T00:00:00Z');
-        const monday = new Date(date);
-        monday.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7));
-        const weekKey = monday.toISOString();
-        if (weekKey !== previousWeek) {
-          const week = element('section');
-          const heading = element('h3', 'week', 'Week of ' + weekFormatter.format(monday));
-          list = element('ul', 'event-list');
-          week.append(heading, list);
-          weeks.append(week);
-          previousWeek = weekKey;
-        }
-        list.append(renderEvent(event, date));
-      }
-      eventsPanel.replaceChildren(weeks);
+      eventsPanel.replaceChildren(renderCalendarWeeks(selectedEvents,
+        event => new Date(event.date + 'T00:00:00Z'), renderEvent));
     }
 
     const termIndex = () => year * 2 + termViewOf(month) - 1;
@@ -606,11 +1113,12 @@
       for (const button of termButtons) {
         button.setAttribute('aria-pressed', String(Number(button.dataset.term) === termViewOf(month)));
       }
-      if (rebuildNav) renderMonthButtons(termMonths[termViewOf(month)]);
-      for (const button of monthNav.querySelectorAll('button')) {
-        if (Number(button.dataset.month) === month) button.setAttribute('aria-current', 'date');
-        else button.removeAttribute('aria-current');
+      if (rebuildNav) {
+        makeMonthTabs(monthNav, monthPanel, termMonths[termViewOf(month)],
+          number => monthEvents(year, number).length, 'event', number => selectMonth(year, number));
       }
+      markMonthTab(monthNav, monthPanel, month);
+      schoolLink.href = '#' + monthKey(year, month);
       renderAgenda();
     }
 
@@ -624,13 +1132,15 @@
       button.addEventListener('click', () => selectMonth(year, lastMonth[Number(button.dataset.term)]));
     }
     window.addEventListener('hashchange', () => {
+      if (holidayRoute()) return;
       readLocation();
       render();
     });
     readLocation();
+    schoolLink.href = '#' + monthKey(year, month);
     updateTermArrows();
     title.textContent = monthName(month);
-    eventsPanel.replaceChildren(element('p', 'empty', 'Loading events…'));
+    eventsPanel.replaceChildren(calendarElement('p', 'empty', 'Loading events…'));
     eventsApi("events").then(records => {
       for (const record of records) {
         const key = record.event_date.slice(0, 7);
@@ -641,7 +1151,7 @@
         });
       }
       render();
-    }).catch(error => eventsPanel.replaceChildren(element("p", "empty", error.message)));
+    }).catch(error => eventsPanel.replaceChildren(calendarElement("p", "empty", error.message)));
   }
 
   const eventDetailDate = new Intl.DateTimeFormat("en-GB", { dateStyle: "full", timeZone: "UTC" });
