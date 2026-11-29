@@ -80,7 +80,6 @@
   :root { --calendar-gap: 40px; }
   .layout { display: grid; grid-template-columns: minmax(200px, 29fr) minmax(0, 71fr); align-items: start; gap: var(--calendar-gap); padding-block: 33px 58px; }
   .months { display: grid; gap: 12px; }
-  .month-scroll-hint { margin: 2px 5px 0; color: var(--muted); font-size: 12px; font-weight: 700; }
   .month { width: 100%; min-height: 73px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px clamp(13px, 2vw, 20px); text-align: left; border-radius: 14px; border: 1px solid var(--rule); background: var(--week); }
   .month-name { font: bold 20px/1.1 var(--serif); }
   .month-count { white-space: nowrap; }
@@ -106,7 +105,7 @@
     .eyebrow { font-size: 13px; }
     .filters { width: calc(100cqw - 10px); margin: 25px 5px 0; }
     .hero-art { align-self: start; }
-    .layout { grid-template-columns: minmax(0, 1fr); padding-top: 18px; }
+    .layout { grid-template-columns: minmax(0, 1fr); gap: 12px; padding-top: 12px; }
     .months {
       grid-auto-flow: column;
       grid-auto-columns: minmax(128px, 1fr);
@@ -118,7 +117,8 @@
     }
     .month { flex-direction: column; justify-content: center; align-items: start; min-height: 57px; padding: 7px; gap: 3px; border-radius: 9px; }
     .month-count { font-size: 12px; }
-    .agenda-header { padding-inline: 15px; }
+    .agenda-header { min-height: 44px; padding: 8px 15px; }
+    .agenda-header h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .week { padding-inline: 15px; }
     .event { padding-inline: 15px; grid-template-columns: 50px minmax(0, 1fr); gap: 12px; }
     .date { min-height: 50px; border-radius: 9px; }
@@ -301,10 +301,7 @@
     </div>
   </section>
   <div class="wrap layout" id="calendar-page">
-    <div>
-      <nav id="months" class="months" aria-label="Term months"></nav>
-      <p id="month-scroll-hint" class="month-scroll-hint" hidden>Scroll for more months <span aria-hidden="true">&harr;</span></p>
-    </div>
+    <nav id="months" class="months" aria-label="Term months"></nav>
     <section class="agenda" aria-labelledby="month-title">
       <div class="agenda-header" aria-live="polite" aria-atomic="true">
         <h2 id="month-title">November</h2><p id="summary" class="summary"></p>
@@ -477,7 +474,6 @@
     const nextTerm = document.querySelector('#next-term');
     const years = [...yearPicker.options].map(option => Number(option.value));
     const monthNav = document.querySelector('#months');
-    const monthScrollHint = document.querySelector('#month-scroll-hint');
     const title = document.querySelector('#month-title');
     const summary = document.querySelector('#summary');
     const eventsPanel = document.querySelector('#events');
@@ -563,7 +559,7 @@
       title.textContent = monthName(month);
       summary.textContent = confirmed + ' confirmed · ' + (selectedEvents.length - confirmed) + ' planned';
       if (!selectedEvents.length) {
-        eventsPanel.replaceChildren(element('p', 'empty', 'No events listed for ' + monthName(month) + ' ' + year + '.'));
+        eventsPanel.replaceChildren(element('p', 'empty', 'No events listed.'));
         return;
       }
 
@@ -586,13 +582,6 @@
         list.append(renderEvent(event, date));
       }
       eventsPanel.replaceChildren(weeks);
-    }
-
-    function updateScrollHint() {
-      const overflows = monthNav.scrollWidth > monthNav.clientWidth;
-      monthScrollHint.hidden = !overflows;
-      if (overflows) monthNav.setAttribute('aria-describedby', monthScrollHint.id);
-      else monthNav.removeAttribute('aria-describedby');
     }
 
     const termIndex = () => year * 2 + termViewOf(month) - 1;
@@ -623,12 +612,10 @@
         else button.removeAttribute('aria-current');
       }
       renderAgenda();
-      updateScrollHint();
     }
 
     previousTerm.addEventListener('click', () => stepTerm(-1));
     nextTerm.addEventListener('click', () => stepTerm(1));
-    new ResizeObserver(updateScrollHint).observe(monthNav);
     yearPicker.addEventListener('pointerdown', () => yearPicker.setAttribute('data-pointer-focus', ''));
     yearPicker.addEventListener('blur', () => yearPicker.removeAttribute('data-pointer-focus'));
     yearPicker.addEventListener('keydown', () => yearPicker.removeAttribute('data-pointer-focus'));
