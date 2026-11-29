@@ -791,13 +791,18 @@
       const selected = Number(tab.dataset.month) === month;
       tab.setAttribute('aria-selected', String(selected));
       tab.tabIndex = selected ? 0 : -1;
-      if (!selected) continue;
-      panel.setAttribute('aria-labelledby', tab.id);
-      const bounds = tab.getBoundingClientRect();
-      const viewport = tabList.getBoundingClientRect();
-      if (bounds.left < viewport.left) tabList.scrollLeft += bounds.left - viewport.left - 8;
-      if (bounds.right > viewport.right) tabList.scrollLeft += bounds.right - viewport.right + 8;
+      if (selected) panel.setAttribute('aria-labelledby', tab.id);
     }
+    revealSelectedMonth(tabList);
+  }
+
+  function revealSelectedMonth(tabList) {
+    const tab = tabList.querySelector('[aria-selected="true"]');
+    if (!tab || !tabList.clientWidth) return;
+    const bounds = tab.getBoundingClientRect();
+    const viewport = tabList.getBoundingClientRect();
+    if (bounds.left < viewport.left) tabList.scrollLeft += bounds.left - viewport.left - 8;
+    if (bounds.right > viewport.right) tabList.scrollLeft += bounds.right - viewport.right + 8;
   }
 
   function holidayRoute() {
@@ -875,6 +880,8 @@
     makeMonthTabs(tabs, panel, months, month => internationalHolidays[month].length, 'celebration', month => {
       location.hash = monthHash(month);
     });
+
+    new ResizeObserver(() => revealSelectedMonth(tabs)).observe(tabs);
 
     for (const month of months) {
       const card = calendarElement('a', 'holiday-month-card');
@@ -1122,6 +1129,7 @@
       renderAgenda();
     }
 
+    new ResizeObserver(() => revealSelectedMonth(monthNav)).observe(monthNav);
     previousTerm.addEventListener('click', () => stepTerm(-1));
     nextTerm.addEventListener('click', () => stepTerm(1));
     yearPicker.addEventListener('pointerdown', () => yearPicker.setAttribute('data-pointer-focus', ''));
