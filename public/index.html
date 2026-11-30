@@ -784,17 +784,22 @@
     const schoolSections = ['school-filters', 'calendar-page'].map(id => document.getElementById(id));
     const holidaySections = ['holiday-filters', 'holidays-page'].map(id => document.getElementById(id));
     const renderHolidays = setupHolidays();
+    let previousCalendarWasSchool = false;
 
     function showCalendar() {
       const route = holidayRoute();
       const showHolidays = Boolean(route);
+      const schoolPeriod = showHolidays && previousCalendarWasSchool
+        ? /^#(202[5-7])-(0[1-9]|1[0-2])$/.exec(school.hash)
+        : null;
+      previousCalendarWasSchool = !showHolidays;
       school.setAttribute('aria-current', String(!showHolidays));
       holidays.setAttribute('aria-current', String(showHolidays));
       schoolSections.forEach(section => { section.hidden = showHolidays; });
       holidaySections.forEach(section => { section.hidden = !showHolidays; });
       if (route) {
         holidays.href = location.hash;
-        renderHolidays(Number(route[1]) || null);
+        renderHolidays(Number(route[1]) || null, schoolPeriod);
       }
     }
 
@@ -1054,7 +1059,16 @@
     mobile.addEventListener('change', () => {
       if (holidayRoute()) render(routeMonth);
     });
-    return month => {
+    return (month, schoolPeriod) => {
+      if (schoolPeriod) {
+        year = Number(schoolPeriod[1]);
+        term = termViewOf(Number(schoolPeriod[2]));
+        if (month && !visibleMonths().includes(month)) {
+          history.replaceState(null, '', '#holidays');
+          document.getElementById('show-holidays').href = '#holidays';
+          month = null;
+        }
+      }
       routeMonth = month;
       if (loaded) {
         render(month);
