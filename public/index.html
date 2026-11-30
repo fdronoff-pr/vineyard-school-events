@@ -57,7 +57,7 @@
   .underlined::after { content: ""; position: absolute; left: 0; right: 0; bottom: -.11em; height: .1em; border-radius: 60% 35% 55% 30%; background: #ffcb18; transform: rotate(-1.6deg); }
   .intro { margin: 23px 0 0; color: var(--muted); font-size: 14px; }
   .filters { display: grid; grid-template-columns: 32px minmax(0, 1fr) 32px; gap: 4px; align-items: center; width: max(200px, calc((100cqw - var(--calendar-gap)) * .29)); margin-top: 46px; }
-  .term-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+  .term-controls { display: flex; gap: 8px; }
   .term-arrow { display: grid; place-items: center; height: 45px; padding: 0; border: 0; background: transparent; color: var(--blue); cursor: pointer; }
   .term-arrow::before { content: ""; width: 12px; height: 12px; border-block-start: 3px solid currentColor; border-inline-end: 3px solid currentColor; border-radius: 1px; transform: rotate(45deg); }
   #previous-term::before { transform: rotate(-135deg); }
@@ -79,8 +79,9 @@
   .hero-art { width: 100%; align-self: end; margin-bottom: -3px; }
   :root { --calendar-gap: 40px; }
   .layout { min-width: 0; padding-block: 24px 58px; }
-  .agenda { min-width: 0; border: 1px solid #a9c6e7; border-top: 0; border-radius: 16px; background: #fffdf8; }
-  .month-tabs { display: flex; gap: 6px; max-width: 100%; overflow-x: auto; padding: 5px 8px 0; border-radius: 15px 15px 0 0; background: linear-gradient(var(--blue), var(--blue)) bottom / 100% 1px no-repeat; scrollbar-width: none; }
+  .agenda { min-width: 0; }
+  .agenda > [role="tabpanel"] { background: #fffdf8; border-radius: 0 0 16px 16px; box-shadow: inset 0 0 0 1px #a9c6e7; }
+  .month-tabs { display: flex; align-items: end; gap: 6px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
   .month-tabs::-webkit-scrollbar { display: none; }
   .month-tab { flex: 1 0 auto; justify-items: center; gap: 2px; min-width: 102px; max-width: 170px; }
   .month-tab:focus-visible { outline-offset: -4px; }
@@ -162,6 +163,14 @@
   .month-tabs .month-tab { display: grid; padding: 6px 12px; border: 1px solid var(--rule); border-bottom: 0; }
   .month-tabs .month-tab[aria-selected="true"] { border-color: var(--blue); background: var(--blue); color: white; font-weight: bold; }
   .calendar-filters .filters { width: min(100%, 430px); margin: 12px 0 0; }
+  @media (max-width: 375px) {
+    .calendar-filters .filters { grid-template-columns: 20px minmax(0, 1fr) 20px; }
+    .term-controls { gap: 4px; }
+    .term-controls .year-picker, .term-controls .terms button { font-size: 13px; }
+    .term-controls .year-picker { padding-inline-start: 6px; gap: 2px; }
+    .term-controls .year-picker select { min-width: calc(4ch + 24px); padding-inline: 3px 20px; background-position: right 7px center; }
+    .term-controls .terms button { padding-inline: 4px; }
+  }
   #previous-holiday-term::before { transform: rotate(-135deg); }
   .calendar-filters:has(.filters[hidden] + .filters[hidden]) { display: none; }
   .month-filter { background: white; color: var(--blue); }
@@ -411,8 +420,7 @@
               <option>2025</option><option>2026</option><option selected>2027</option>
             </select></label>
             <div class="terms" role="group" aria-label="Holiday term">
-              <button type="button" data-holiday-term="0" aria-pressed="true">All year</button>
-              <button type="button" data-holiday-term="1" aria-pressed="false" aria-label="Term 1, January to June">Term 1</button>
+              <button type="button" data-holiday-term="1" aria-pressed="true" aria-label="Term 1, January to June">Term 1</button>
               <button type="button" data-holiday-term="2" aria-pressed="false" aria-label="Term 2, September to December">Term 2</button>
             </div>
           </div>
@@ -877,8 +885,7 @@
   function setupHolidays() {
     const dataYear = 2027;
     let year = dataYear;
-    let term = 0;
-    const months = Object.keys(internationalHolidays).map(Number);
+    let term = 1;
     const get = id => document.getElementById('holiday-' + id);
     const tabs = get('mobile-tabs');
     const panel = get('mobile-panel');
@@ -894,6 +901,11 @@
     const localDate = new Date();
     const defaultMonth = localDate.getFullYear() === year ? localDate.getMonth() + 1 : 1;
     let selectedMonth = defaultMonth;
+    const lastMonth = { 1: 1, 2: 11 };
+    if (termMonths[termViewOf(defaultMonth)].includes(defaultMonth)) {
+      term = termViewOf(defaultMonth);
+      lastMonth[term] = defaultMonth;
+    }
     let selectedDay;
     let renderedMonth;
     let routeMonth;
@@ -903,7 +915,7 @@
     const nextTerm = document.getElementById('next-holiday-term');
     const termButtons = [...controls.querySelectorAll('[data-holiday-term]')];
     const entriesFor = month => year === dataYear ? internationalHolidays[month] : [];
-    const visibleMonths = () => months.filter(month => !term || termMonths[term].includes(month));
+    const visibleMonths = () => termMonths[term];
     let renderedPeriod;
     let renderedGridPeriod;
 
@@ -1040,9 +1052,13 @@
 
     function render(month) {
       routeMonth = month;
+      if (month && termMonths[termViewOf(month)].includes(month)) {
+        term = termViewOf(month);
+        lastMonth[term] = month;
+      }
       const shown = visibleMonths();
-      selectedMonth = month ?? selectedMonth;
-      if (!shown.includes(selectedMonth)) selectedMonth = shown[0];
+      selectedMonth = lastMonth[term];
+      updatePeriodControls();
       const period = year + '-' + term;
       if (renderedPeriod !== period) {
         renderedPeriod = period;
@@ -1070,21 +1086,23 @@
     }
 
     const years = [...yearPicker.options].map(option => Number(option.value));
-    function applyPeriod(nextYear, nextTermNumber) {
-      year = nextYear;
-      term = nextTermNumber;
+    function updatePeriodControls() {
       yearPicker.value = year;
       for (const button of termButtons) button.setAttribute('aria-pressed', String(Number(button.dataset.holidayTerm) === term));
       previousTerm.disabled = year === years[0] && term !== 2;
       nextTerm.disabled = year === years.at(-1) && term === 2;
+    }
+    function applyPeriod(nextYear, nextTermNumber) {
+      year = nextYear;
+      term = nextTermNumber;
       if (routeMonth && !visibleMonths().includes(routeMonth)) {
-        location.hash = monthHash(visibleMonths()[0]);
+        location.hash = monthHash(lastMonth[term]);
       } else {
         render(routeMonth);
       }
     }
     function stepPeriod(direction) {
-      const index = year * 2 + (term || 1) - 1 + direction;
+      const index = year * 2 + term - 1 + direction;
       applyPeriod(Math.floor(index / 2), index % 2 + 1);
     }
     yearPicker.addEventListener('change', () => applyPeriod(Number(yearPicker.value), term));
