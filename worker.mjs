@@ -4,6 +4,7 @@ const authCookie = "sb-gnxdeoqxtbvoirlmltjf-auth-token";
 const groupCodes = ["YR", "Y1", "Y2", "Y3", "Y4", "Y5", "Y6"];
 const eventsTable = "vineyard_events";
 const suggestionsTable = "vineyard_suggestions";
+const holidaysTable = "vineyard_holidays";
 
 class RequestError extends Error {
   constructor(status, message) {
@@ -65,6 +66,9 @@ async function database(path, { token, headers, ...options } = {}) {
   });
   if (!response.ok) {
     if (response.status === 401 || response.status === 403) throw new RequestError(403, "You do not have access to this action.");
+    if (path === holidaysTable && response.status === 409) {
+      throw new RequestError(409, "A holiday with that name already exists on that date.");
+    }
     if (path === suggestionsTable && response.status === 409) {
       const problem = await response.json().catch(() => null);
       if (problem?.code === "23503") throw new RequestError(409, "The related event is no longer available. Choose another event or leave the field blank.");
@@ -155,6 +159,32 @@ function formDetails(body, isEvent) {
   return { ...details, event_date: date, event_time: eventTime, status: body.status };
 }
 
+function holidayDetails(body) {
+  const field = name => typeof body[name] === "string" ? body[name].trim() : "";
+  const name = field("name");
+  const date = field("holiday_date");
+  const end = field("end_date");
+  const note = field("note");
+  const idea = field("idea");
+  const kind = field("kind");
+  const countries = [...new Set(field("countries").toUpperCase().split(/[\s,]+/).filter(Boolean))].join(" ") || "WW";
+  const validDate = value => /^202[5-7]-(0[1-6]|09|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(value)
+    && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
+  if (!name || name.length > 120 || note.length > 500 || idea.length > 500) {
+    throw new RequestError(400, "Enter a holiday name and keep optional notes and ideas to 500 characters each.");
+  }
+  if (!validDate(date) || (end && (!validDate(end) || end < date || end.slice(0, 7) !== date.slice(0, 7)))) {
+    throw new RequestError(400, "Choose a date in a displayed school term. An end date must be on or after the start, in the same month.");
+  }
+  if (!["faith", "national", "cultural"].includes(kind)) throw new RequestError(400, "Choose a holiday type.");
+  if (!/^(?:WW|(?:[A-Z]{2}|GB-(?:ENG|SCT|WLS))(?: (?:[A-Z]{2}|GB-(?:ENG|SCT|WLS))){0,4})$/.test(countries)
+      || (countries !== "WW" && countries.split(" ").includes("WW"))) {
+    throw new RequestError(400, "Enter up to five country codes, such as IE or IN, or leave the field blank for a globe.");
+  }
+  return { name, holiday_date: date, end_date: end || null, countries, kind, note, idea };
+}
+
+const holidayQuery = holidaysTable + "?select=id,holiday_date,end_date,name,countries,kind,note,idea&order=holiday_date,name,id";
 const eventQuery = eventsTable + "?select=id,event_date,name,event_time,description,year_groups,status&order=event_date,sort_order,created_at,id";
 const suggestionQuery = suggestionsTable + "?select=id,name,description,year_groups,suggester_name,related_event_id,related_event_name,created_at&order=created_at.desc,id";
 const uuidFormat = /^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i;
@@ -284,6 +314,7 @@ async function api(request, url, path) {
   if (path === "/api/session" && method === "GET") return json({ signedIn: Boolean(await adminToken(request)) });
   if (path === "/api/logout" && method === "POST") return logout(request, url);
   if (path === "/api/events" && method === "GET") return json(await allRows(eventQuery));
+  if (path === "/api/holidays" && method === "GET") return json(await allRows(holidayQuery));
   const event = /^\/api\/events\/([^/]+)$/.exec(path);
   if (method === "GET" && event && uuidFormat.test(event[1])) return eventDetails(event[1]);
   const photo = /^\/api\/admin\/events\/([^/]+)\/photos(?:\/([^/]+))?$/.exec(path);
@@ -294,6 +325,21 @@ async function api(request, url, path) {
     const details = formDetails(await jsonBody(request, url), false);
     await database(suggestionsTable, { method, body: JSON.stringify(details) });
     return json({ success: true }, 201);
+  }
+  const holiday = /^\/api\/admin\/holidays(?:\/([^/]+))?$/.exec(path);
+  if (holiday && ((!holiday[1] && method === "POST") || (holiday[1] && uuidFormat.test(holiday[1]) && method === "DELETE"))) {
+    if (request.headers.get("Origin") !== url.origin) throw new RequestError(403, "Invalid request origin.");
+    const token = await adminToken(request);
+    if (!token) throw new RequestError(403, "Sign in with the authorised administrator account.");
+    const headers = { Prefer: "return=representation" };
+    if (method === "POST") {
+      const details = holidayDetails(await jsonBody(request, url));
+      const [saved] = await database(holidaysTable, { token, method, headers, body: JSON.stringify(details) });
+      return json(saved, 201);
+    }
+    const removed = await database(holidaysTable + "?id=eq." + holiday[1], { token, method, headers });
+    if (!removed?.length) throw new RequestError(404, "This holiday is no longer on the calendar.");
+    return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
   }
   const resource = /^\/api\/admin\/(events|suggestions)(?:\/([a-f\d-]{36}))?$/.exec(path);
   if (path !== "/api/admin" && !resource) throw new RequestError(404, "Not found.");

@@ -191,6 +191,9 @@
     .admin-filter-row { display: grid; grid-template-columns: minmax(0, 1fr); }
     .calendar-months { margin-inline: -5px; }
   }
+  #holiday-form { margin-block: 16px; }
+  #holiday-country-help { margin: -10px 0 0; color: var(--muted); }
+  #add-holiday summary { cursor: pointer; }
   .admin-list { margin: 0; padding: 0; list-style: none; }
   .admin-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--rule); padding: 12px 0; overflow-wrap: anywhere; }
   .admin-row p { margin: 4px 0; white-space: pre-wrap; }
@@ -424,6 +427,7 @@
   </div>
   <section id="holidays-page" class="holidays-page" aria-labelledby="show-holidays" hidden>
     <div class="wrap">
+      <p id="holiday-load-status" class="feedback" role="status"></p>
       <div class="holiday-desktop">
         <div class="holiday-toolbar">
           <p id="holiday-year-range">January to December</p>
@@ -554,6 +558,7 @@
       <div class="admin-tabs" role="tablist" aria-label="Event types">
         <button type="button" class="action admin-tab" id="admin-calendar-tab" role="tab" aria-controls="admin-calendar-panel" aria-selected="true">Calendar events</button>
         <button type="button" class="action admin-tab" id="admin-suggestions-tab" role="tab" aria-controls="admin-suggestions-panel" aria-selected="false" tabindex="-1">Suggested events</button>
+        <button type="button" class="action admin-tab" id="admin-holidays-tab" role="tab" aria-controls="admin-holidays-panel" aria-selected="false" tabindex="-1">International holidays</button>
       </div>
       <a id="add-event" class="action" href="/events/admin/add">Add event</a>
     </div>
@@ -570,6 +575,26 @@
     <section class="section-card admin-panel" id="admin-suggestions-panel" role="tabpanel" aria-labelledby="admin-suggestions-tab" hidden>
       <ul id="admin-suggestions" class="admin-list"></ul>
     </section>
+    <section class="section-card admin-panel" id="admin-holidays-panel" role="tabpanel" aria-labelledby="admin-holidays-tab" hidden>
+      <details id="add-holiday" class="editor">
+        <summary class="action">Add holiday</summary>
+        <form id="holiday-form" class="fields">
+          <label>Holiday name <input name="name" maxlength="120" required></label>
+          <label>Date <input name="holiday_date" type="date" min="2025-01-01" max="2027-12-31" required></label>
+          <label>End date (optional, same month) <input name="end_date" type="date" min="2025-01-01" max="2027-12-31"></label>
+          <label>Type <select name="kind" required>
+            <option value="cultural">Cultural festival</option><option value="faith">Faith observance</option><option value="national">National holiday</option>
+          </select></label>
+          <label>Country codes (optional) <input name="countries" placeholder="e.g. IE or IN, NP" maxlength="40" aria-describedby="holiday-country-help"></label>
+          <p id="holiday-country-help">Leave blank to show a globe.</p>
+          <label>Note (optional) <textarea name="note" maxlength="500" rows="2"></textarea></label>
+          <label>School event idea (optional) <textarea name="idea" maxlength="500" rows="2"></textarea></label>
+          <div class="form-actions"><button type="submit" class="action">Save holiday</button></div>
+        </form>
+      </details>
+      <p id="holiday-admin-feedback" class="feedback" role="status"></p>
+      <ul id="admin-holidays" class="admin-list"></ul>
+    </section>
   </section>
 </main>
 <script>
@@ -583,80 +608,6 @@
   const calendarFullDate = calendarFormatter({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const calendarWeekStart = calendarFormatter({ day: 'numeric', month: 'short' });
   const holidayCountries = new Intl.DisplayNames('en-GB', { type: 'region' });
-  const internationalHolidays = {
-    1: [
-      [1, "New Year’s Day", "WW", "cultural", {"idea": "Make a class wishes wall for the year ahead."}],
-      [7, "Orthodox Christmas", "WW", "faith", {"note": "Observed on 7 January by some Orthodox Christian communities.", "idea": "Invite families to share a festive story, song or tradition."}],
-      [15, "Pongal", "IN", "cultural", {"end": 18, "note": "Tamil harvest festival, 15–18 January.", "idea": "Try kolam pattern-making and invite families to share harvest stories."}],
-      [26, "India Republic Day", "IN", "national"],
-    ],
-    2: [
-      [6, "Lunar New Year", "CN VN KR", "cultural", {"note": "Celebrated across East and Southeast Asia and in diaspora communities.", "idea": "Share stories and crafts from different Lunar New Year traditions."}],
-      [9, "Carnival / Pancake Day", "WW", "cultural", {"idea": "Hold playground pancake races or make carnival masks."}],
-      [14, "Valentine’s Day", "WW", "cultural"],
-      [20, "Lantern Festival", "CN", "cultural"],
-    ],
-    3: [
-      [10, "Eid al-Fitr", "WW", "faith", {"note": "Celebrates the end of Ramadan. The date depends on moon sighting.", "idea": "Make Eid cards and invite families to explain how they celebrate."}],
-      [17, "St Patrick’s Day", "IE", "national", {"idea": "Explore Irish music, dancing or storytelling."}],
-      [21, "Nowruz", "WW", "cultural"],
-      [22, "Holi", "IN NP", "cultural", {"end": 23, "note": "Hindu festival of colours, observed on 22–23 March.", "idea": "Make a collaborative chalk mural in the playground."}],
-      [26, "Good Friday", "WW", "faith"],
-      [28, "Easter Sunday", "WW", "faith", {"idea": "Organise a family Easter trail before the school break."}],
-      [29, "Easter Monday", "WW", "faith"],
-    ],
-    4: [
-      [5, "Qingming Festival", "CN", "cultural"],
-      [14, "Vaisakhi", "WW", "faith", {"note": "A Sikh festival that also marks the spring harvest in Punjab.", "idea": "Invite Sikh families to introduce the tradition of langar, a free communal meal."}],
-      [21, "Passover begins", "WW", "faith", {"end": 29, "note": "Passover begins at sundown on 21 April and ends on 29 April in many communities.", "idea": "Invite families to share a story about the festival and its traditions."}],
-      [23, "St George’s Day", "GB-ENG", "national"],
-    ],
-    5: [
-      [1, "International Workers’ Day", "WW", "cultural"],
-      [2, "Orthodox Easter", "WW", "faith"],
-      [17, "Eid al-Adha", "WW", "faith", {"note": "Expected around 16–17 May, depending on moon sighting.", "idea": "Link a school donation drive to the festival’s tradition of giving."}],
-      [20, "Vesak", "WW", "faith", {"note": "Also called Buddha Day. Dates vary by Buddhist tradition.", "idea": "Share a story and run a class kindness activity."}],
-    ],
-    6: [
-      [9, "Dragon Boat Festival", "CN", "cultural"],
-      [19, "Juneteenth", "US", "national"],
-      [21, "Summer solstice", "WW", "cultural", {"note": "The longest day of the year in the Northern Hemisphere.", "idea": "Track the length of shadows in an outdoor science activity."}],
-      [25, "Midsummer Eve", "SE FI", "cultural"],
-    ],
-    7: [
-      [1, "Canada Day", "CA", "national"],
-      [4, "US Independence Day", "US", "national"],
-      [14, "French National Day", "FR", "national"],
-    ],
-    8: [
-      [9, "Singapore National Day", "SG", "national"],
-      [15, "India Independence Day", "IN", "national"],
-      [17, "Raksha Bandhan", "WW", "faith"],
-    ],
-    9: [
-      [6, "Labour Day", "CA US", "national"],
-      [15, "Mid-Autumn Festival", "WW", "cultural"],
-      [30, "Truth and Reconciliation Day", "CA", "national"],
-    ],
-    10: [
-      [2, "Rosh Hashanah", "WW", "faith"],
-      [11, "Yom Kippur", "WW", "faith"],
-      [29, "Diwali", "WW", "faith"],
-      [31, "Halloween", "WW", "cultural"],
-    ],
-    11: [
-      [1, "All Saints’ Day", "WW", "faith"],
-      [2, "Day of the Dead", "MX", "cultural"],
-      [25, "US Thanksgiving", "US", "national"],
-      [30, "St Andrew’s Day", "GB-SCT", "national"],
-    ],
-    12: [
-      [6, "Finland Independence Day", "FI", "national"],
-      [24, "Hanukkah begins", "WW", "faith", {"end": 31, "note": "Hanukkah begins at sundown on 24 December and ends on 1 January 2028."}],
-      [25, "Christmas Day", "WW", "faith"],
-      [26, "Boxing Day", "GB CA", "national"],
-    ],
-  };
   setupHeader();
   const path = location.pathname.replace(/\/$/, "");
   const detailRoute = /^\/events\/view\/([a-f\d-]+)$/i.exec(path);
@@ -856,7 +807,7 @@
         ? '🏴' + [...code.replace('-', '').toLowerCase()].map(char => String.fromCodePoint(0xe0000 + char.charCodeAt(0))).join('') + String.fromCodePoint(0xe007f)
         : [...code].map(char => String.fromCodePoint(0x1f1e6 + char.charCodeAt(0) - 65)).join('');
       marker.textContent = flags.map(flagEmoji).join(' ');
-      const name = flags.map(code => ({ 'GB-ENG': 'England', 'GB-SCT': 'Scotland' })[code] || holidayCountries.of(code)).join(', ');
+      const name = flags.map(code => ({ 'GB-ENG': 'England', 'GB-SCT': 'Scotland', 'GB-WLS': 'Wales' })[code] || holidayCountries.of(code)).join(', ');
       marker.setAttribute('aria-label', name);
       marker.title = name;
     }
@@ -866,8 +817,10 @@
   }
 
   function setupHolidays() {
-    const dataYear = 2027;
-    let year = dataYear;
+    let year = 2027;
+    const holidaysByMonth = new Map();
+    let loaded = false;
+    let loading = false;
     let term = 1;
     const get = id => document.getElementById('holiday-' + id);
     const tabs = get('mobile-tabs');
@@ -897,7 +850,7 @@
     const previousTerm = document.getElementById('previous-holiday-term');
     const nextTerm = document.getElementById('next-holiday-term');
     const termButtons = [...controls.querySelectorAll('[data-holiday-term]')];
-    const entriesFor = month => year === dataYear ? internationalHolidays[month] : [];
+    const entriesFor = month => holidaysByMonth.get(holidayIso(month, 1).slice(0, 7)) ?? [];
     const visibleMonths = () => termMonths[term];
     let renderedPeriod;
     let renderedGridPeriod;
@@ -1095,7 +1048,32 @@
     mobile.addEventListener('change', () => {
       if (holidayRoute()) render(routeMonth);
     });
-    return render;
+    return month => {
+      routeMonth = month;
+      if (loaded) {
+        render(month);
+        return;
+      }
+      if (loading) return;
+      loading = true;
+      const status = get('load-status');
+      feedback(status, "Loading holidays…");
+      eventsApi("holidays").then(records => {
+        for (const holiday of records) {
+          const period = holiday.holiday_date.slice(0, 7);
+          if (!holidaysByMonth.has(period)) holidaysByMonth.set(period, []);
+          holidaysByMonth.get(period).push([
+            Number(holiday.holiday_date.slice(8)), holiday.name, holiday.countries, holiday.kind,
+            { end: holiday.end_date ? Number(holiday.end_date.slice(8)) : undefined, note: holiday.note || undefined, idea: holiday.idea },
+          ]);
+        }
+        loaded = true;
+        renderedPeriod = undefined;
+        renderedGridPeriod = undefined;
+        feedback(status, "");
+        if (holidayRoute()) render(routeMonth);
+      }).catch(error => feedback(status, error.message, true)).finally(() => { loading = false; });
+    };
   }
 
   function setupCalendar() {
@@ -1463,6 +1441,88 @@
     });
   }
 
+  function setupHolidayAdmin() {
+    const editor = document.querySelector("#add-holiday");
+    const form = document.querySelector("#holiday-form");
+    const save = form.querySelector('[type="submit"]');
+    const status = document.querySelector("#holiday-admin-feedback");
+    const list = document.querySelector("#admin-holidays");
+    const formatDate = calendarFormatter({ dateStyle: "medium" });
+    let holidays;
+    let loading = false;
+
+    function render() {
+      const rows = [...holidays].sort((a, b) => a.holiday_date.localeCompare(b.holiday_date) || a.name.localeCompare(b.name));
+      list.replaceChildren(...rows.map(holiday => {
+        const row = calendarElement("li", "admin-row");
+        const details = calendarElement("div");
+        const title = calendarElement("strong");
+        title.append(holidayMarker(holiday.countries), " ", holiday.name);
+        const start = new Date(holiday.holiday_date + "T00:00:00Z");
+        const date = holiday.end_date ? formatDate.formatRange(start, new Date(holiday.end_date + "T00:00:00Z")) : formatDate.format(start);
+        details.append(title, calendarElement("p", null, date));
+        const remove = calendarElement("button", "action action-danger", "Remove");
+        remove.type = "button";
+        remove.setAttribute("aria-label", "Remove " + holiday.name);
+        remove.addEventListener("click", async () => {
+          if (!window.confirm("Remove “" + holiday.name + "” from the public calendar?")) return;
+          remove.disabled = true;
+          try {
+            await eventsApi("admin/holidays/" + encodeURIComponent(holiday.id), { method: "DELETE" });
+            holidays = holidays.filter(record => record.id !== holiday.id);
+            row.remove();
+            if (!holidays.length) render();
+            feedback(status, "Holiday removed.");
+          } catch (error) {
+            feedback(status, error.message, true);
+            remove.disabled = false;
+          }
+        });
+        row.append(details, remove);
+        return row;
+      }));
+      if (!rows.length) list.append(calendarElement("li", null, "No international holidays listed."));
+    }
+
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      if (!holidays || save.disabled) return;
+      save.disabled = true;
+      try {
+        const holiday = await eventsApi("admin/holidays", {
+          method: "POST", body: JSON.stringify(Object.fromEntries(new FormData(form))),
+        });
+        holidays.push(holiday);
+        render();
+        form.reset();
+        editor.open = false;
+        editor.querySelector("summary").focus();
+        feedback(status, "Holiday added to the public calendar.");
+      } catch (error) {
+        feedback(status, error.message, true);
+      } finally {
+        save.disabled = false;
+      }
+    });
+
+    return async function load() {
+      if (holidays || loading) return;
+      loading = true;
+      save.disabled = true;
+      feedback(status, "Loading holidays…");
+      try {
+        holidays = await eventsApi("holidays");
+        render();
+        feedback(status, "");
+      } catch (error) {
+        feedback(status, error.message, true);
+      } finally {
+        loading = false;
+        save.disabled = !holidays;
+      }
+    };
+  }
+
   function setupAdmin() {
     const listFeedback = document.querySelector("#admin-feedback");
     const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
@@ -1475,6 +1535,7 @@
     const calendarMonths = document.querySelector("#calendar-month-filters");
     const monthName = new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: "UTC" });
     const periodFilters = document.querySelector("#admin-period-filters");
+    const loadHolidays = setupHolidayAdmin();
     let calendarEvents = [];
     let suggestions = [];
     let selectedType = "events";
@@ -1487,17 +1548,22 @@
         candidate.tabIndex = selected ? 0 : -1;
         document.getElementById(candidate.getAttribute("aria-controls")).hidden = !selected;
       }
-      selectedType = tab === tabs[0] ? "events" : "suggestions";
+      selectedType = tab === tabs[0] ? "events" : tab === tabs[1] ? "suggestions" : "holidays";
       addEvent.hidden = selectedType !== "events";
-      document.getElementById(tab.getAttribute("aria-controls")).prepend(periodFilters);
-      renderSelectedList();
+      listFeedback.hidden = selectedType === "holidays";
+      if (selectedType === "holidays") {
+        void loadHolidays();
+      } else {
+        document.getElementById(tab.getAttribute("aria-controls")).prepend(periodFilters);
+        renderSelectedList();
+      }
       if (focus) tab.focus();
     }
 
     for (const [index, tab] of tabs.entries()) {
       tab.addEventListener("click", () => selectTab(tab));
       tab.addEventListener("keydown", event => {
-        const target = { ArrowLeft: tabs[1 - index], ArrowRight: tabs[1 - index], Home: tabs[0], End: tabs[1] }[event.key];
+        const target = { ArrowLeft: tabs.at(index - 1), ArrowRight: tabs[(index + 1) % tabs.length], Home: tabs[0], End: tabs[1] }[event.key];
         if (!target) return;
         event.preventDefault();
         selectTab(target);
@@ -1589,6 +1655,7 @@
     }
 
     function renderSelectedList() {
+      if (selectedType === "holidays") return;
       const year = yearFilter.value;
       const monthsInTerm = termMonths[termFilter.value];
       for (const button of calendarMonths.querySelectorAll("button")) {
@@ -1658,6 +1725,7 @@
       calendarMonths.scrollLeft += Math.max(0, selectedMonthButton.getBoundingClientRect().right - calendarMonths.getBoundingClientRect().right);
     }
     if (params.get("tab") === "suggestions") selectTab(tabs[1], false);
+    if (params.get("tab") === "holidays") selectTab(tabs[2], false);
     const saved = params.get("created") === "1" ? "Event created and added to the calendar."
       : params.get("updated") === "1" ? "Event updated." : "";
     if (saved) history.replaceState(null, "", "/events/admin");
