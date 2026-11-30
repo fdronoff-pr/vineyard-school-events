@@ -164,16 +164,14 @@
   .month-tabs .month-tab { display: grid; padding: 6px 12px; border: 1px solid var(--rule); border-bottom: 0; }
   .month-tabs .month-tab[aria-selected="true"] { border-color: var(--blue); background: var(--blue); color: white; font-weight: bold; }
   .calendar-filters .filters {
-    --term-arrow-width: 32px;
-    --previous-term-offset: min(var(--gutter), calc(var(--term-arrow-width) + 4px));
-    grid-template-columns: calc(var(--previous-term-offset) - 4px) minmax(0, 1fr) var(--term-arrow-width);
+    --previous-term-offset: min(var(--gutter), 36px);
+    --term-arrow-width: calc(var(--previous-term-offset) - 4px);
+    grid-template-columns: var(--term-arrow-width) minmax(0, 1fr) var(--term-arrow-width);
     width: min(calc(100% + var(--previous-term-offset)), 430px);
     margin: 12px 0 0;
     margin-inline-start: calc(-1 * var(--previous-term-offset));
   }
-  .calendar-filters .term-arrow:first-child::before { justify-self: end; }
   @media (max-width: 375px) {
-    .calendar-filters .filters { --term-arrow-width: 20px; }
     .term-controls { gap: 4px; }
     .term-controls .year-picker, .term-controls .terms button { font-size: 13px; }
     .term-controls .year-picker { padding-inline-start: 6px; gap: 2px; }
