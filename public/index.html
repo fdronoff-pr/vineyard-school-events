@@ -87,6 +87,14 @@
   .month-tab:focus-visible { outline-offset: -4px; }
   .month-count { white-space: nowrap; font-size: 12px; }
   .month-tab[aria-selected="true"] .month-count { visibility: hidden; }
+  .month-tab[aria-selected="true"]::before { content: ""; block-size: 1lh; }
+  .month-tab[aria-selected="true"] .month-name {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: calc(1em + 2px);
+  }
   .agenda-header { min-height: 68px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; background: var(--blue); color: white; padding: 12px 25px; }
   .agenda-header h2 { margin: 0; font: bold 24px/1 var(--serif); }
   .summary { margin: 0; font-size: 18px; }
