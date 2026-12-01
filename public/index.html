@@ -621,6 +621,7 @@
 
   const termViewOf = (month) => month >= 9 ? 2 : 1;
   const termMonths = { 1: [1, 2, 3, 4, 5, 6], 2: [9, 10, 11, 12] };
+  const celebrationMonths = { 1: [1, 2, 3, 4, 5, 6, 7, 8], 2: termMonths[2] };
   const calendarMonthName = calendarFormatter({ month: 'long' });
   const calendarWeekday = calendarFormatter({ weekday: 'short' });
   const calendarFullDate = calendarFormatter({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -850,7 +851,6 @@
   }
 
   function setupHolidays() {
-    const celebrationMonths = { 1: [1, 2, 3, 4, 5, 6, 7, 8], 2: termMonths[2] };
     let year = 2027;
     const holidaysByMonth = new Map();
     let loaded = false;
@@ -1500,7 +1500,7 @@
     });
   }
 
-  function setupHolidayAdmin() {
+  function setupHolidayAdmin(matchesPeriod) {
     const editor = document.querySelector("#add-holiday");
     const form = document.querySelector("#holiday-form");
     const save = form.querySelector('[type="submit"]');
@@ -1511,7 +1511,8 @@
     let loading = false;
 
     function render() {
-      const rows = [...holidays].sort((a, b) => a.holiday_date.localeCompare(b.holiday_date) || a.name.localeCompare(b.name));
+      if (!holidays) return;
+      const rows = holidays.filter(holiday => matchesPeriod(holiday.holiday_date.slice(0, 7))).sort((a, b) => a.holiday_date.localeCompare(b.holiday_date) || a.name.localeCompare(b.name));
       list.replaceChildren(...rows.map(holiday => {
         const row = calendarElement("li", "admin-row");
         const details = calendarElement("div");
@@ -1529,8 +1530,7 @@
           try {
             await eventsApi("admin/holidays/" + encodeURIComponent(holiday.id), { method: "DELETE" });
             holidays = holidays.filter(record => record.id !== holiday.id);
-            row.remove();
-            if (!holidays.length) render();
+            render();
             feedback(status, "Holiday removed.");
           } catch (error) {
             feedback(status, error.message, true);
@@ -1540,7 +1540,7 @@
         row.append(details, remove);
         return row;
       }));
-      if (!rows.length) list.append(calendarElement("li", null, "No international celebrations listed."));
+      if (!rows.length) list.append(calendarElement("li", null, "No international celebrations match these filters."));
     }
 
     form.addEventListener("submit", async event => {
@@ -1564,7 +1564,7 @@
       }
     });
 
-    return async function load() {
+    async function load() {
       if (holidays || loading) return;
       loading = true;
       save.disabled = true;
@@ -1579,7 +1579,9 @@
         loading = false;
         save.disabled = !holidays;
       }
-    };
+    }
+
+    return { load, render };
   }
 
   function setupAdmin() {
@@ -1594,7 +1596,7 @@
     const calendarMonths = document.querySelector("#calendar-month-filters");
     const monthName = new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: "UTC" });
     const periodFilters = document.querySelector("#admin-period-filters");
-    const loadHolidays = setupHolidayAdmin();
+    const holidayAdmin = setupHolidayAdmin(matchesPeriod);
     let calendarEvents = [];
     let suggestions = [];
     let selectedType = "events";
@@ -1610,19 +1612,18 @@
       selectedType = tab === tabs[0] ? "events" : tab === tabs[1] ? "suggestions" : "holidays";
       addEvent.hidden = selectedType !== "events";
       listFeedback.hidden = selectedType === "holidays";
-      if (selectedType === "holidays") {
-        void loadHolidays();
-      } else {
-        document.getElementById(tab.getAttribute("aria-controls")).prepend(periodFilters);
-        renderSelectedList();
-      }
+      document.getElementById(tab.getAttribute("aria-controls")).prepend(periodFilters);
+      if (selectedMonth && !monthsForSelectedTerm().includes(Number(selectedMonth))) selectedMonth = "";
+      renderCalendarMonths();
+      renderSelectedList();
+      if (selectedType === "holidays") void holidayAdmin.load();
       if (focus) tab.focus();
     }
 
     for (const [index, tab] of tabs.entries()) {
       tab.addEventListener("click", () => selectTab(tab));
       tab.addEventListener("keydown", event => {
-        const target = { ArrowLeft: tabs.at(index - 1), ArrowRight: tabs[(index + 1) % tabs.length], Home: tabs[0], End: tabs[1] }[event.key];
+        const target = { ArrowLeft: tabs.at(index - 1), ArrowRight: tabs[(index + 1) % tabs.length], Home: tabs[0], End: tabs.at(-1) }[event.key];
         if (!target) return;
         event.preventDefault();
         selectTab(target);
@@ -1713,26 +1714,34 @@
       target.replaceChildren(...(records.length ? records.map(record => adminRow(record, type)) : [empty]));
     }
 
+    function monthsForSelectedTerm() {
+      return (selectedType === "holidays" ? celebrationMonths : termMonths)[termFilter.value];
+    }
+
+    function matchesPeriod(period) {
+      const month = period.slice(5, 7);
+      return period.startsWith(yearFilter.value + "-") &&
+        (selectedMonth ? month === selectedMonth : monthsForSelectedTerm().includes(Number(month)));
+    }
+
     function renderSelectedList() {
-      if (selectedType === "holidays") return;
-      const year = yearFilter.value;
-      const monthsInTerm = termMonths[termFilter.value];
       for (const button of calendarMonths.querySelectorAll("button")) {
         button.setAttribute("aria-pressed", String(button.dataset.month === selectedMonth));
       }
-      const records = (selectedType === "events" ? calendarEvents : suggestions).filter(record => {
-        const period = selectedType === "events" ? record.event_date.slice(0, 7) : submissionPeriod.format(new Date(record.created_at));
-        const month = period.slice(5, 7);
-        return period.startsWith(year + "-") &&
-          (selectedMonth ? month === selectedMonth : monthsInTerm.includes(Number(month)));
-      });
+      if (selectedType === "holidays") {
+        holidayAdmin.render();
+        return;
+      }
+      const records = (selectedType === "events" ? calendarEvents : suggestions).filter(record => matchesPeriod(
+        selectedType === "events" ? record.event_date.slice(0, 7) : submissionPeriod.format(new Date(record.created_at)),
+      ));
       renderList(selectedType, records, selectedType === "events"
         ? "No calendar events match these filters." : "No suggested events match these filters.");
     }
 
     function renderCalendarMonths() {
-      const term = termFilter.value;
-      const entries = [["", "Whole term"], ...termMonths[term].map(month => [
+      termFilter.options[0].textContent = selectedType === "holidays" ? "Term 1 (Jan–Aug)" : "Term 1 (Jan–Jun)";
+      const entries = [["", "Whole term"], ...monthsForSelectedTerm().map(month => [
         String(month).padStart(2, "0"), monthName.format(new Date(Date.UTC(2026, month - 1, 1))),
       ])];
       calendarMonths.replaceChildren(...entries.map(([month, label]) => {
