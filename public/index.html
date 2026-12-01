@@ -842,7 +842,6 @@
     const holidaysByMonth = new Map();
     let loaded = false;
     let loading = false;
-    let matchSchoolPeriod = false;
     let term = 1;
     const get = id => document.getElementById('holiday-' + id);
     const tabs = get('mobile-tabs');
@@ -1074,15 +1073,6 @@
       if (holidayRoute()) render(routeMonth);
     });
     function renderOpenedPeriod() {
-      if (matchSchoolPeriod) {
-        const hasHolidays = candidate => visibleMonths().some(month =>
-          holidaysByMonth.has(String(candidate) + '-' + String(month).padStart(2, '0')));
-        if (!hasHolidays(year)) {
-          const nearestYear = years.filter(hasHolidays).sort((a, b) => Math.abs(a - year) - Math.abs(b - year))[0];
-          if (nearestYear !== undefined) year = nearestYear;
-        }
-        matchSchoolPeriod = false;
-      }
       if (routeMonth) {
         const hash = monthHash(routeMonth);
         if (location.hash !== hash) history.replaceState(null, '', hash);
@@ -1093,7 +1083,6 @@
 
     return (month, schoolPeriod, routeYear) => {
       if (schoolPeriod) {
-        matchSchoolPeriod = true;
         year = Number(schoolPeriod[1]);
         term = termViewOf(Number(schoolPeriod[2]));
         if (month && !visibleMonths().includes(month)) {
