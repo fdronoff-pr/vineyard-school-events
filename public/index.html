@@ -223,6 +223,17 @@
   .event-link::after { content: ""; position: absolute; inset: 0; }
   .event:hover .event-link, .event-link:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
   #title { overflow-wrap: anywhere; }
+  .event-detail-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; gap: clamp(20px, 4vw, 48px); }
+  .event-detail-copy { min-width: 0; overflow-wrap: anywhere; }
+  .event-detail-copy h1 { font-size: clamp(30px, 4vw, 46px); }
+  #detail-groups { margin-block: 12px 4px; font-weight: bold; }
+  #detail-activities { margin-top: 24px; }
+  #detail-activities h2 { font-size: 19px; margin-bottom: 6px; }
+  #detail-activity-list { margin: 0; padding-inline-start: 22px; }
+  #detail-activity-list li { margin-block: 5px; }
+  #event-photo-gallery { grid-template-columns: minmax(0, 1fr); }
+  #event-photo-gallery img { border-radius: 12px; }
+  @media (max-width: 735px) { .event-detail-layout { grid-template-columns: minmax(0, 1fr); } }
   .detail-meta { color: var(--muted); margin: 0 0 16px; }
   .photo-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr)); gap: 14px; max-width: 1050px; }
   .photo-gallery figure { min-width: 0; margin: 0; }
@@ -548,14 +559,21 @@
       </div>
     </div>
   </section>
-  <section class="wrap workspace" id="view-page" aria-labelledby="title" hidden>
+  <section class="wrap workspace" id="view-page" aria-labelledby="detail-title" hidden>
     <a href="/events" class="event-back" id="back-to-events"><span class="back-icon" aria-hidden="true"></span><span class="back-label">back to events</span></a>
-    <article class="section-card">
-      <p id="detail-feedback" class="feedback" role="status"></p>
-      <p class="detail-meta" id="detail-meta" hidden></p>
-      <p class="event-description" id="detail-description" hidden></p>
-      <section id="detail-photos" aria-labelledby="event-photos-title" hidden>
-        <h2 id="event-photos-title">Photos</h2>
+    <article class="section-card event-detail-layout">
+      <div class="event-detail-copy">
+        <h1 id="detail-title">Event details</h1>
+        <p id="detail-feedback" class="feedback" role="status"></p>
+        <p id="detail-groups" hidden></p>
+        <p class="detail-meta" id="detail-meta" hidden></p>
+        <p class="event-description" id="detail-description" hidden></p>
+        <section id="detail-activities" aria-labelledby="detail-activities-title" hidden>
+          <h2 id="detail-activities-title">Suggested activities</h2>
+          <ul id="detail-activity-list"></ul>
+        </section>
+      </div>
+      <section id="detail-photos" aria-label="Event pictures" hidden>
         <div id="event-photo-gallery" class="photo-gallery"></div>
       </section>
     </article>
@@ -605,7 +623,8 @@
 </div></fieldset>
         <label>Date <input type="date" name="event_date" required min="2025-01-01" max="2027-12-31"></label>
         <label>Time (optional) <input name="event_time" maxlength="80" placeholder="For example, 3:15–4:30pm"></label>
-        <label>Status <select name="status"><option value="confirmed">Confirmed</option><option value="planned">Planned</option></select></label>
+        <label>Status <select name="status"><option value="confirmed">Confirmed</option><option value="planned">Planned</option><option value="suggested">Suggested</option></select></label>
+        <label>Suggested activities (optional, up to three lines)<textarea name="activity_ideas" rows="3" maxlength="605"></textarea></label>
         <label>Photos (optional) <input type="file" name="event_photos" accept="image/jpeg,image/png,image/webp" multiple></label>
         <div id="existing-event-photos" class="photo-gallery" aria-label="Existing photos" hidden></div>
         <div class="form-actions">
@@ -691,7 +710,10 @@
     document.querySelector("#school-filters").hidden = true;
     document.querySelector("#calendar-page").hidden = true;
     document.querySelector("#" + mode + "-page").hidden = false;
-    if (detailRoute) void showEventDetails(detailRoute[1]);
+    if (detailRoute) {
+      document.querySelector("#school-hero").hidden = true;
+      void showEventDetails(detailRoute[1]);
+    }
     else setupWorkspace(mode, editRoute?.[1]);
   } else {
     setupPublicCalendars();
@@ -1260,7 +1282,7 @@
       const link = calendarElement('a', 'event-link', event.name);
       link.href = '/events/view/' + encodeURIComponent(event.id);
       name.append(link);
-      if (event.status === 'planned') name.append(calendarElement('span', 'status', 'Planned'));
+      if (event.status !== 'confirmed') name.append(calendarElement('span', 'status', eventStatusLabel(event.status)));
       details.append(name);
       if (event.time) details.append(calendarElement('div', 'event-time', event.time));
       if (event.note) details.append(calendarElement('div', 'event-description', event.note));
@@ -1273,7 +1295,9 @@
       const selectedEvents = monthEvents(year, month);
       const confirmed = selectedEvents.filter((event) => event.status === 'confirmed').length;
       title.textContent = selectedEvents.length + (selectedEvents.length === 1 ? ' event' : ' events');
-      summary.textContent = confirmed + ' confirmed · ' + (selectedEvents.length - confirmed) + ' planned';
+      const planned = selectedEvents.filter(event => event.status === 'planned').length;
+      const suggested = selectedEvents.length - confirmed - planned;
+      summary.textContent = confirmed + ' confirmed · ' + planned + ' planned' + (suggested ? ' · ' + suggested + ' suggested' : '');
       if (loadMessage || !selectedEvents.length) {
         eventsPanel.replaceChildren(calendarElement('p', 'empty', loadMessage || 'No events listed.'));
         return;
@@ -1317,7 +1341,9 @@
           const row = calendarElement('li');
           const day = calendarElement('time', null, event.date.slice(8));
           day.dateTime = event.date;
-          row.append(day, calendarElement('span', null, event.name));
+          const label = calendarElement('span', null, event.name);
+          if (event.status === 'suggested') label.append(calendarElement('span', 'status', 'Suggested'));
+          row.append(day, label);
           rows.append(row);
         }
         card.append(heading, rows);
@@ -1356,8 +1382,9 @@
         const count = calendarElement('span', 'school-calendar-count holiday-chip', String(dayEvents.length));
         count.dataset.kind = 'national';
         return [count, ...dayEvents.map(event => {
-          const chip = calendarElement('span', 'holiday-chip school-calendar-chip', event.name);
-          chip.dataset.kind = event.status === 'planned' ? 'cultural' : 'national';
+          const label = event.status === 'suggested' ? event.name + ' · Suggested' : event.name;
+          const chip = calendarElement('span', 'holiday-chip school-calendar-chip', label);
+          chip.dataset.kind = event.status === 'confirmed' ? 'national' : 'cultural';
           return chip;
         })];
       }, renderDay);
@@ -1439,17 +1466,22 @@
     feedback(status, "Loading event…");
     try {
       const { event, photos } = await eventsApi("events/" + eventId);
-      document.querySelector("#title").textContent = event.name;
+      document.querySelector("#detail-title").textContent = event.name;
       document.title = event.name + " | Vineyard School Events";
       document.querySelector("#back-to-events").href = "/events#" + event.event_date.slice(0, 7);
       const details = document.querySelector("#detail-meta");
       details.textContent = [
         eventDetailDate.format(new Date(event.event_date + "T00:00:00Z")),
         event.event_time,
-        groupLabel(event.year_groups),
-        event.status === "planned" ? "Planned" : "Confirmed",
+        eventStatusLabel(event.status),
       ].filter(Boolean).join(" · ");
       details.hidden = false;
+      const groups = document.querySelector("#detail-groups");
+      groups.textContent = "Year groups: " + (groupLabel(event.year_groups) || "To be confirmed");
+      groups.hidden = false;
+      const activities = event.activity_ideas ?? [];
+      document.querySelector("#detail-activities").hidden = !activities.length;
+      document.querySelector("#detail-activity-list").replaceChildren(...activities.map(idea => calendarElement("li", null, idea)));
       const description = document.querySelector("#detail-description");
       description.hidden = !event.description;
       description.textContent = event.description;
@@ -1483,6 +1515,10 @@
     } finally {
       URL.revokeObjectURL(url);
     }
+  }
+
+  function eventStatusLabel(status) {
+    return { confirmed: "Confirmed", planned: "Planned", suggested: "Suggested" }[status] ?? "";
   }
 
   function groupLabel(groups) {
@@ -1617,6 +1653,7 @@
         }
         form.elements.name.value = record.name;
         form.elements.description.value = record.description;
+        form.elements.activity_ideas.value = (record.activity_ideas ?? []).join("\n");
         for (const input of form.elements.year_groups) input.checked = record.year_groups.includes(input.value);
         sync();
         feedback(output, "");
@@ -1632,6 +1669,7 @@
       if (submit.disabled) return;
       const details = formPayload(form);
       delete details.event_photos;
+      details.activity_ideas = details.activity_ideas.split("\n").map(line => line.trim()).filter(Boolean);
       if (suggestionId) details.suggestion_id = suggestionId;
       submit.disabled = true;
       feedback(output, "Saving event…");
@@ -1790,7 +1828,7 @@
       const parts = [
         record.event_date ? dateFormat.format(new Date(record.event_date + "T00:00:00Z")) : "Suggested " + submissionDate.format(new Date(record.created_at)),
         record.event_time,
-        record.status === "planned" ? "Planned" : record.status === "confirmed" ? "Confirmed" : "",
+        eventStatusLabel(record.status),
         groupLabel(record.year_groups),
         type === "suggestions" && record.suggester_name ? "Suggested by " + record.suggester_name : "",
       ].filter(Boolean);

@@ -153,10 +153,16 @@ function formDetails(body, isEvent) {
     throw new RequestError(400, "Choose a valid calendar date outside July and August, between 2025 and 2027.");
   }
   const eventTime = typeof body.event_time === "string" ? body.event_time.trim() : "";
-  if (eventTime.length > 80 || !["confirmed", "planned"].includes(body.status)) {
+  if (eventTime.length > 80 || !["confirmed", "planned", "suggested"].includes(body.status)) {
     throw new RequestError(400, "Enter a valid time and status.");
   }
-  return { ...details, event_date: date, event_time: eventTime, status: body.status };
+  const ideas = body.activity_ideas;
+  if (ideas !== undefined && (!Array.isArray(ideas) || ideas.length > 3
+      || ideas.some(idea => typeof idea !== "string" || !idea.trim() || idea.length > 200))) {
+    throw new RequestError(400, "Enter up to three suggested activities, with at most 200 characters each.");
+  }
+  return { ...details, event_date: date, event_time: eventTime, status: body.status,
+    ...(ideas === undefined ? {} : { activity_ideas: ideas.map(idea => idea.trim()) }) };
 }
 
 function holidayDetails(body) {
@@ -214,7 +220,7 @@ const photosTable = "vineyard_event_photos";
 const photoLimit = 1572864;
 
 async function eventDetails(id) {
-  const [event] = await database(eventQuery + "&id=eq." + id);
+  const [event] = await database(eventQuery.replace("&order=", ",activity_ideas&order=") + "&id=eq." + id);
   if (!event) throw new RequestError(404, "This event is no longer on the calendar.");
   const photos = await allRows(photosTable + "?select=id&event_id=eq." + id + "&order=created_at,id");
   return json({ event, photos });
