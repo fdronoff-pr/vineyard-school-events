@@ -315,8 +315,46 @@ async function managePhoto(request, url, eventId, photoId) {
   throw new RequestError(405, "Method not allowed.");
 }
 
+async function addCelebrationEvent(request, url, holidayId) {
+  const { event_date: date } = await jsonBody(request, url);
+  const token = await adminToken(request);
+  if (!token) throw new RequestError(403, "Sign in with the authorised administrator account.");
+  const linkedEvent = () => database(eventsTable + "?select=id&source_holiday_id=eq." + holidayId, { token });
+  const [existing] = await linkedEvent();
+  if (existing) return json({ id: existing.id, created: false });
+
+  const [holiday] = await database(holidayQuery + "&id=eq." + holidayId);
+  if (!holiday) throw new RequestError(404, "This celebration is no longer listed.");
+  if (typeof date !== "string" || date < holiday.holiday_date || date > (holiday.end_date ?? holiday.holiday_date)) {
+    throw new RequestError(400, "Choose a day from this celebration.");
+  }
+
+  const note = holiday.note.split("\n").filter(line => !line.startsWith("Association: ")).join(" ").trim();
+  const description = note && note !== "UNESCO-listed international observance."
+    ? note : "Pupils explore what " + holiday.name + " marks and why people observe it.";
+  const idea = holiday.idea.trim();
+  const activity = idea.length <= 200 && idea ? idea : "Find out what " + holiday.name + " marks and share one thing you learned.";
+  const details = formDetails({
+    name: holiday.name, event_date: date, description, year_groups: groupCodes, status: "suggested",
+    activity_ideas: [activity],
+  }, true);
+  const [saved] = await database(eventsTable + "?on_conflict=source_holiday_id", {
+    token, method: "POST",
+    headers: { Prefer: "resolution=ignore-duplicates,return=representation" },
+    body: JSON.stringify({ ...details, source_holiday_id: holidayId }),
+  });
+  if (saved) return json({ id: saved.id, created: true }, 201);
+  const [concurrent] = await linkedEvent();
+  if (!concurrent) throw new RequestError(409, "The event list changed. Please try again.");
+  return json({ id: concurrent.id, created: false });
+}
+
 async function api(request, url, path) {
   const method = request.method;
+  const celebrationEvent = /^\/api\/admin\/holidays\/([^/]+)\/event$/.exec(path);
+  if (method === "POST" && celebrationEvent && uuidFormat.test(celebrationEvent[1])) {
+    return addCelebrationEvent(request, url, celebrationEvent[1]);
+  }
   if (path === "/api/session" && method === "GET") return json({ signedIn: Boolean(await adminToken(request)) });
   if (path === "/api/logout" && method === "POST") return logout(request, url);
   if (path === "/api/events" && method === "GET") return json(await allRows(eventQuery));

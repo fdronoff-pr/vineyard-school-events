@@ -325,6 +325,11 @@
   .holiday-month-layout { display: grid; align-items: start; grid-template-columns: minmax(0, 1fr) minmax(200px, 18%); gap: 16px; }
   .holiday-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); overflow: hidden; border: 1px solid #dce4f1; border-radius: 12px; background: #dce4f1; gap: 1px; }
   .holiday-weekday { padding: 9px 0; text-align: center; background: white; color: #526582; font-size: 13px; font-weight: bold; }
+  .celebration-add { display: none; }
+  body[data-events-admin] .celebration-add { display: block; margin-top: 8px; }
+  .celebration-add .action { font-size: 13px; padding: 6px 10px; }
+  .celebration-add .feedback { font-size: 13px; }
+  .celebration-add a { color: var(--blue); }
   .holiday-day { display: flex; min-width: 0; min-height: 98px; flex-direction: column; align-items: stretch; gap: 4px; padding: 6px; border: 0; background: white; text-align: start; }
   .holiday-day.weekend { background: #fafbfe; }
   .holiday-day.outside { background: #f5f7fa; color: #616f86; }
@@ -738,6 +743,7 @@
     eventsApi("session").then(({ signedIn }) => {
       login.hidden = signedIn;
       logout.hidden = !signedIn;
+      document.body.toggleAttribute("data-events-admin", signedIn);
       if (signedIn) {
         eventAction.textContent = "Event console";
         eventAction.href = "/events/admin";
@@ -1040,6 +1046,36 @@
       return entriesFor(selectedMonth).filter(([start, , , , options]) => start <= day && day <= (options?.end ?? start));
     }
 
+    function addEventControl(holidayId, date) {
+      const area = calendarElement('div', 'celebration-add');
+      const button = calendarElement('button', 'action', 'Add as event');
+      button.type = 'button';
+      const status = calendarElement('p', 'feedback');
+      status.setAttribute('role', 'status');
+      status.hidden = true;
+      button.addEventListener('click', async () => {
+        button.disabled = true;
+        feedback(status, 'Adding suggested event…');
+        try {
+          const result = await eventsApi('admin/holidays/' + encodeURIComponent(holidayId) + '/event', {
+            method: 'POST', body: JSON.stringify({ event_date: date }),
+          });
+          button.hidden = true;
+          feedback(status, result.created ? 'Added as Suggested. ' : 'Already on the calendar. ');
+          const link = calendarElement('a', null, 'View event');
+          link.href = '/events/view/' + encodeURIComponent(result.id);
+          const edit = calendarElement('a', null, 'Edit event');
+          edit.href = '/events/admin/edit/' + encodeURIComponent(result.id);
+          status.append(link, ' · ', edit);
+        } catch (error) {
+          feedback(status, error.message, true);
+          button.disabled = false;
+        }
+      });
+      area.append(button, status);
+      return area;
+    }
+
     function renderDetails(day) {
       selectedDay = day;
       for (const button of get('days').querySelectorAll('button[data-day]')) {
@@ -1062,6 +1098,7 @@
           idea.append(calendarElement('strong', null, 'School event idea'), document.createTextNode(options.idea));
           entry.append(idea);
         }
+        entry.append(addEventControl(options.id, holidayIso(selectedMonth, day)));
         details.append(entry);
       }
     }
@@ -1099,6 +1136,7 @@
           title.append(holidayMarker(countries), calendarElement('span', null, name));
           const fallback = options?.end ? 'Continues until ' + options.end + ' ' + nameOf(selectedMonth) : kindLabel[kind];
           content.append(title, calendarElement('div', 'event-time', holidayDescription(countries, options?.note, fallback)));
+          content.append(addEventControl(options.id, holidayIso(selectedMonth, day)));
           row.append(dateBadge(date), content);
           return row;
         }));
@@ -1200,7 +1238,7 @@
           if (!holidaysByMonth.has(period)) holidaysByMonth.set(period, []);
           holidaysByMonth.get(period).push([
             Number(holiday.holiday_date.slice(8)), holiday.name, holiday.countries, holiday.kind,
-            { end: holiday.end_date ? Number(holiday.end_date.slice(8)) : undefined, note: holiday.note || undefined, idea: holiday.idea },
+            { id: holiday.id, end: holiday.end_date ? Number(holiday.end_date.slice(8)) : undefined, note: holiday.note || undefined, idea: holiday.idea },
           ]);
         }
         loaded = true;
