@@ -96,7 +96,7 @@
     font-size: calc(1em + 2px);
   }
   .agenda-header { min-height: 68px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; background: var(--blue); color: white; padding: 12px 25px; }
-  .agenda-header h2 { margin: 0; font: bold 24px/1 var(--serif); }
+  .agenda-header h2 { font-weight: normal; }
   .summary { margin: 0; font-size: 18px; }
   .week { margin: 0; background: var(--week); padding: 8px 30px; font-size: 13px; text-transform: uppercase; letter-spacing: .075em; }
   .event-list { list-style: none; padding: 0; margin: 0; }
@@ -432,7 +432,7 @@
       <div id="months" class="month-tabs" role="tablist" aria-label="Term months"></div>
       <div id="school-month-panel" role="tabpanel" tabindex="0">
         <div class="agenda-header" aria-live="polite" aria-atomic="true">
-          <h2 id="month-title">November</h2><p id="summary" class="summary"></p>
+          <h2 id="month-title" class="summary"></h2><p id="summary" class="summary"></p>
         </div>
         <div id="events"></div>
         <noscript><p class="empty">Enable JavaScript to browse the event calendar.</p></noscript>
@@ -840,6 +840,7 @@
     const holidaysByMonth = new Map();
     let loaded = false;
     let loading = false;
+    let matchSchoolPeriod = false;
     let term = 1;
     const get = id => document.getElementById('holiday-' + id);
     const tabs = get('mobile-tabs');
@@ -1067,8 +1068,22 @@
     mobile.addEventListener('change', () => {
       if (holidayRoute()) render(routeMonth);
     });
+    function renderOpenedPeriod() {
+      if (matchSchoolPeriod) {
+        const hasHolidays = candidate => visibleMonths().some(month =>
+          holidaysByMonth.has(String(candidate) + '-' + String(month).padStart(2, '0')));
+        if (!hasHolidays(year)) {
+          const nearestYear = years.filter(hasHolidays).sort((a, b) => Math.abs(a - year) - Math.abs(b - year))[0];
+          if (nearestYear !== undefined) year = nearestYear;
+        }
+        matchSchoolPeriod = false;
+      }
+      render(routeMonth);
+    }
+
     return (month, schoolPeriod) => {
       if (schoolPeriod) {
+        matchSchoolPeriod = true;
         year = Number(schoolPeriod[1]);
         term = termViewOf(Number(schoolPeriod[2]));
         if (month && !visibleMonths().includes(month)) {
@@ -1079,7 +1094,7 @@
       }
       routeMonth = month;
       if (loaded) {
-        render(month);
+        renderOpenedPeriod();
         return;
       }
       if (loading) return;
@@ -1099,7 +1114,7 @@
         renderedPeriod = undefined;
         renderedGridPeriod = undefined;
         feedback(status, "");
-        if (holidayRoute()) render(routeMonth);
+        if (holidayRoute()) renderOpenedPeriod();
       }).catch(error => feedback(status, error.message, true)).finally(() => { loading = false; });
     };
   }
@@ -1120,7 +1135,6 @@
     const termButtons = [...document.querySelectorAll('#school-filters [data-term]')];
     const monthNumber = (month) => String(month).padStart(2, '0');
     const monthKey = (year, month) => year + '-' + monthNumber(month);
-    const monthName = month => calendarMonthName.format(calendarDate(2026, month, 1));
     const monthEvents = (year, month) => eventsByMonth.get(monthKey(year, month)) ?? [];
     let year = 2026;
     let month = 11;
@@ -1166,7 +1180,7 @@
     function renderAgenda() {
       const selectedEvents = monthEvents(year, month);
       const confirmed = selectedEvents.filter((event) => event.status === 'confirmed').length;
-      title.textContent = monthName(month);
+      title.textContent = selectedEvents.length + (selectedEvents.length === 1 ? ' event' : ' events');
       summary.textContent = confirmed + ' confirmed · ' + (selectedEvents.length - confirmed) + ' planned';
       if (!selectedEvents.length) {
         eventsPanel.replaceChildren(calendarElement('p', 'empty', 'No events listed.'));
@@ -1226,7 +1240,6 @@
     readLocation();
     schoolLink.href = '#' + monthKey(year, month);
     updateTermArrows();
-    title.textContent = monthName(month);
     eventsPanel.replaceChildren(calendarElement('p', 'empty', 'Loading events…'));
     eventsApi("events").then(records => {
       for (const record of records) {
