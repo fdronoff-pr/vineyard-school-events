@@ -256,7 +256,7 @@
 
   .holidays-page { padding-block: 13px 50px; background: #f4f7fc; color: #20304d; }
   .holiday-toolbar, .holiday-heading, .holiday-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; }
-  .holiday-toolbar { min-height: 45px; color: #526582; }
+  .holiday-toolbar { min-height: 45px; margin-bottom: 8px; color: #526582; }
   .holiday-toolbar p, .holiday-heading p, .holiday-footer p { margin: 0; }
   .holiday-back { color: #344e8b; font-weight: bold; text-decoration: none; }
   .holiday-toggle { display: flex; gap: 2px; margin-inline-start: auto; padding: 3px; border: 1px solid #dce4f1; border-radius: 8px; background: white; }
@@ -446,16 +446,14 @@
     <div class="wrap">
       <p id="holiday-load-status" class="feedback" role="status"></p>
       <div class="holiday-desktop">
-        <div class="holiday-toolbar">
-          <p id="holiday-year-range">January to December</p>
-          <a id="holiday-back" class="holiday-back" href="#holidays" hidden>&lsaquo; Back to year</a>
-          <nav class="holiday-toggle" aria-label="Holiday calendar view">
-            <a id="holiday-year-link" href="#holidays" aria-current="true">Year view</a>
-            <a id="holiday-month-link" href="#holidays-01">Month view</a>
-          </nav>
-        </div>
         <div id="holiday-year-view" class="holiday-year-view">
-          <div class="holiday-heading"><h2 id="holiday-year-heading">2027 calendar</h2><p id="holiday-year-count"></p></div>
+          <div class="holiday-toolbar">
+            <p id="holiday-year-count"></p>
+            <nav class="holiday-toggle" aria-label="Holiday calendar view">
+              <a href="#holidays" aria-current="true">Year view</a>
+              <a id="holiday-month-link" href="#holidays-01">Month view</a>
+            </nav>
+          </div>
           <div id="holiday-year-grid" class="holiday-year-grid"></div>
           <div class="holiday-footer">
             <p><span class="holiday-globe-key"></span> Shared across countries or communities</p>
@@ -463,6 +461,7 @@
           </div>
         </div>
         <div id="holiday-month-view" class="holiday-month-view" hidden>
+          <a class="holiday-back" href="#holidays">&lsaquo; Back to year view</a>
           <div class="holiday-heading">
             <div><h2 id="holiday-month-heading"></h2><p id="holiday-month-count"></p></div>
             <nav id="holiday-month-nav" class="holiday-month-nav" aria-label="Previous and next months"></nav>
@@ -884,7 +883,6 @@
 
     function renderYear() {
       get('year-grid').replaceChildren();
-      get('year-heading').textContent = year + ' calendar';
       const shown = visibleMonths();
       get('year-count').textContent = countLabel(shown.reduce((sum, month) => sum + entriesFor(month).length, 0));
       for (const month of shown) {
@@ -1022,7 +1020,6 @@
       if (renderedPeriod !== period) {
         renderedPeriod = period;
         renderYear();
-        get('year-range').textContent = nameOf(shown[0]) + ' to ' + nameOf(shown.at(-1));
         makeMonthTabs(tabs, panel, shown, number => entriesFor(number).length, 'celebration', number => {
           location.hash = monthHash(number);
         });
@@ -1030,10 +1027,6 @@
       const showMonth = month !== null;
       get('year-view').hidden = showMonth;
       get('month-view').hidden = !showMonth;
-      get('year-range').hidden = showMonth;
-      get('back').hidden = !showMonth;
-      get('year-link').setAttribute('aria-current', String(!showMonth));
-      get('month-link').setAttribute('aria-current', String(showMonth));
       get('month-link').href = monthHash(selectedMonth);
       if (mobile.matches) renderMobileMonth();
       if (showMonth && (renderedMonth !== selectedMonth || renderedGridPeriod !== period)) {
