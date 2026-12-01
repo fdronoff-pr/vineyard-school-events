@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vineyard School Events</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400..800&amp;display=swap">
 <style>
   :root {
     color-scheme: light;
@@ -14,12 +17,12 @@
     --week: #e9eff2;
     --date: #d4eaff;
     --rule: #c4d8e6;
-    --serif: Georgia, "Times New Roman", serif;
+    --heading-font: "Segoe UI", "Open Sans", Arial, sans-serif;
     --gutter: clamp(16px, 3.5vw, 36px);
   }
   *, *::before, *::after { box-sizing: border-box; }
   html { scrollbar-gutter: stable; }
-  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.45 "Trebuchet MS", Arial, sans-serif; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.45 "Open Sans", Arial, sans-serif; }
   button, select { font: inherit; color: inherit; cursor: pointer; }
   select {
     appearance: none;
@@ -36,9 +39,9 @@
   .wrap { width: min(100%, 1430px); margin-inline: auto; padding-inline: var(--gutter); }
   .brand { background: var(--blue); color: white; }
   .lockup { display: flex; align-items: center; gap: 19px; min-height: 91px; }
-  .crest { position: relative; display: grid; place-items: center; width: 82px; height: 64px; font: 39px var(--serif); }
+  .crest { position: relative; display: grid; place-items: center; width: 82px; height: 64px; font: 39px var(--heading-font); }
   .crest-leaf { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .school-name { font: bold 17px/1.19 var(--serif); letter-spacing: .235em; }
+  .school-name { font: bold 17px/1.19 var(--heading-font); letter-spacing: .235em; }
   .hero {
     background-color: #e4f2fb;
     background-image:
@@ -52,7 +55,7 @@
   .hero-layout { container-type: inline-size; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) clamp(145px, 25vw, 255px); align-items: center; gap: 20px; min-height: 296px; padding-block: 34px 20px; }
   .eyebrow, .intro { font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
   .eyebrow { margin: 0 0 18px; color: var(--blue); font-size: 16px; }
-  h1 { margin: 0; font: bold clamp(36px, 5.8vw, 62px)/1.05 var(--serif); letter-spacing: -.035em; }
+  h1 { margin: 0; font: bold clamp(36px, 5.8vw, 62px)/1.05 var(--heading-font); letter-spacing: -.035em; }
   .underlined { position: relative; display: inline-block; }
   .underlined::after { content: ""; position: absolute; left: 0; right: 0; bottom: -.11em; height: .1em; border-radius: 60% 35% 55% 30%; background: #ffcb18; transform: rotate(-1.6deg); }
   .intro { margin: 23px 0 0; color: var(--muted); font-size: 14px; }
@@ -151,7 +154,7 @@
   .editor { width: min(100%, 680px); margin: 0; }
   .section-card { padding: clamp(16px, 3vw, 26px); border: 1px solid var(--rule); border-radius: 14px; background: #fffdf8; }
   .section-card + .section-card { margin-top: 20px; }
-  .section-card h2 { margin: 0 0 14px; font: bold 24px var(--serif); }
+  .section-card h2 { margin: 0 0 14px; font: bold 24px var(--heading-font); }
   .fields { display: grid; gap: 15px; }
   .fields > label { display: grid; gap: 5px; font-weight: bold; }
   .fields input:not([type=checkbox]), .fields textarea, .fields select { min-width: 0; width: 100%; padding: 9px 10px; border: 1px solid #7387a4; border-radius: 7px; background-color: white; color: var(--ink); font: inherit; }
@@ -260,14 +263,14 @@
   .holiday-toggle a { padding: 5px 10px; border-radius: 5px; text-decoration: none; color: #526582; font-size: 14px; font-weight: bold; }
   .holiday-toggle a[aria-current="true"] { color: white; background: #344e8b; }
   .holiday-heading { margin-block: 14px 16px; }
-  .holiday-heading h2 { margin: 0; font: normal 36px/1.12 var(--serif); }
+  .holiday-heading h2 { margin: 0; font: normal 36px/1.12 var(--heading-font); }
   .holiday-heading p { margin-top: 4px; color: #526582; }
   .holiday-year-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
   .holiday-month-card { display: block; min-width: 0; padding-bottom: 10px; overflow: hidden; border: 1px solid #dce4f1; border-radius: 13px; background: white; text-decoration: none; color: inherit; }
   .holiday-month-card:hover { border-color: #8ba6d7; }
   .holiday-card-heading { display: flex; align-items: center; justify-content: space-between; padding: 9px 13px; border-bottom: 1px solid #dce4f1; background: #f9fbff; }
   .holiday-month-card:hover .holiday-card-heading, .holiday-month-card:focus-visible .holiday-card-heading { background: #edf3ff; }
-  .holiday-card-heading h3 { margin: 0; font: normal 22px var(--serif); }
+  .holiday-card-heading h3 { margin: 0; font: normal 22px var(--heading-font); }
   .holiday-card-arrow { display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid #dce4f1; border-radius: 6px; background: #eff4fc; color: #344e8b; font-size: 20px; line-height: 1; }
   .holiday-card-list { margin: 0; padding: 3px 12px 0; list-style: none; font-size: 14px; }
   .holiday-card-list li { display: flex; align-items: baseline; gap: 7px; padding-block: 3px; }
@@ -296,7 +299,7 @@
   [data-kind="cultural"] { --holiday-chip: #fff1da; --holiday-text: #775420; }
   .holiday-chip, .holiday-key-dot { background: var(--holiday-chip); color: var(--holiday-text); }
   .holiday-panel, .holiday-key { padding: 13px; border: 1px solid #dce4f1; border-radius: 11px; background: white; }
-  .holiday-panel h3 { margin: 0 0 8px; font: normal 21px/1.15 var(--serif); }
+  .holiday-panel h3 { margin: 0 0 8px; font: normal 21px/1.15 var(--heading-font); }
   .holiday-panel p { margin: 4px 0; color: #526582; font-size: 14px; }
   .holiday-panel .holiday-panel-label { margin: 0 0 6px; color: #344e8b; font-size: 11px; font-weight: bold; letter-spacing: .07em; text-transform: uppercase; }
   .holiday-detail { border-top: 1px solid #dce4f1; padding-block: 8px 2px; }
