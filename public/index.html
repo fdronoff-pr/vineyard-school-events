@@ -278,7 +278,9 @@
   .holiday-card-list time { min-width: 2ch; color: #526582; text-align: end; font-size: 13px; font-weight: bold; }
   .holiday-marker { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 2px; min-width: 1.15em; color: #5776a9; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; white-space: nowrap; }
   .holiday-marker svg { display: block; align-self: center; width: 1em; height: 1em; }
-  .holiday-card-list .holiday-marker { align-self: center; }
+  .holiday-card-list .holiday-marker { align-self: start; }
+  .holiday-card-copy { min-width: 0; overflow-wrap: anywhere; }
+  .holiday-card-association { display: block; color: var(--muted); font-size: 11px; }
   .holiday-footer { flex-wrap: wrap; margin-top: 17px; color: #526582; font-size: 13px; }
   .holiday-footer p:first-child { display: flex; align-items: center; gap: 5px; }
   .holiday-month-nav { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -399,7 +401,7 @@
 <nav id="calendar-switch" class="calendar-switch" aria-label="Public calendars">
   <div class="wrap">
     <a id="show-school-events" href="#school-events" aria-current="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 18h16M4 18v-8l6-5 6 5v8M8 18v-4h4v4M10 5V2h5v2h-5"/><circle cx="10" cy="10" r="1"/></svg>School events</a>
-    <a id="show-holidays" href="#holidays"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="10" cy="10" r="8"/><ellipse cx="10" cy="10" rx="3.6" ry="8"/><path d="M2 10h16"/></svg>International holidays</a>
+    <a id="show-holidays" href="#holidays"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="10" cy="10" r="8"/><ellipse cx="10" cy="10" rx="3.6" ry="8"/><path d="M2 10h16"/></svg>International celebrations</a>
   </div>
 </nav>
   <div class="wrap calendar-filters">
@@ -423,7 +425,7 @@
               <option>2025</option><option>2026</option><option selected>2027</option><option>2028</option>
             </select></label>
             <div class="terms" role="group" aria-label="Holiday term">
-              <button type="button" data-holiday-term="1" aria-pressed="true" aria-label="Term 1, January to June">Term 1</button>
+              <button type="button" data-holiday-term="1" aria-pressed="true" aria-label="Term 1, January to August">Term 1</button>
               <button type="button" data-holiday-term="2" aria-pressed="false" aria-label="Term 2, September to December">Term 2</button>
             </div>
           </div>
@@ -487,7 +489,7 @@
         </div>
       </div>
       <div class="holiday-mobile">
-        <section class="agenda" aria-label="2027 international holidays">
+        <section class="agenda" aria-label="International celebrations">
           <div id="holiday-mobile-tabs" class="month-tabs" role="tablist" aria-label="2027 months"></div>
           <div id="holiday-mobile-panel" role="tabpanel" tabindex="0">
             <div class="agenda-header" aria-live="polite"><p id="holiday-mobile-summary" class="summary"></p></div>
@@ -574,7 +576,7 @@
       <div class="admin-tabs" role="tablist" aria-label="Event types">
         <button type="button" class="action admin-tab" id="admin-calendar-tab" role="tab" aria-controls="admin-calendar-panel" aria-selected="true">Calendar events</button>
         <button type="button" class="action admin-tab" id="admin-suggestions-tab" role="tab" aria-controls="admin-suggestions-panel" aria-selected="false" tabindex="-1">Suggested events</button>
-        <button type="button" class="action admin-tab" id="admin-holidays-tab" role="tab" aria-controls="admin-holidays-panel" aria-selected="false" tabindex="-1">International holidays</button>
+        <button type="button" class="action admin-tab" id="admin-holidays-tab" role="tab" aria-controls="admin-holidays-panel" aria-selected="false" tabindex="-1">International celebrations</button>
       </div>
       <a id="add-event" class="action" href="/events/admin/add">Add event</a>
     </div>
@@ -817,6 +819,16 @@
     showCalendar();
   }
 
+  function holidayCountryNames(countries) {
+    const subdivisions = { 'GB-ENG': 'England', 'GB-SCT': 'Scotland', 'GB-WLS': 'Wales' };
+    return countries.split(' ').map(code => subdivisions[code] || holidayCountries.of(code)).join(', ');
+  }
+
+  function holidayDescription(countries, note, fallback) {
+    if (countries === 'WW' || note?.startsWith('Association: ')) return note || fallback;
+    return holidayCountryNames(countries) + ' · ' + (note || fallback);
+  }
+
   function holidayMarker(countries, decorative = false) {
     const marker = calendarElement('span', 'holiday-marker');
     if (countries === 'WW') {
@@ -828,7 +840,7 @@
         ? '🏴' + [...code.replace('-', '').toLowerCase()].map(char => String.fromCodePoint(0xe0000 + char.charCodeAt(0))).join('') + String.fromCodePoint(0xe007f)
         : [...code].map(char => String.fromCodePoint(0x1f1e6 + char.charCodeAt(0) - 65)).join('');
       marker.textContent = flags.map(flagEmoji).join(' ');
-      const name = flags.map(code => ({ 'GB-ENG': 'England', 'GB-SCT': 'Scotland', 'GB-WLS': 'Wales' })[code] || holidayCountries.of(code)).join(', ');
+      const name = holidayCountryNames(countries);
       marker.setAttribute('aria-label', name);
       marker.title = name;
     }
@@ -838,6 +850,7 @@
   }
 
   function setupHolidays() {
+    const celebrationMonths = { 1: [1, 2, 3, 4, 5, 6, 7, 8], 2: termMonths[2] };
     let year = 2027;
     const holidaysByMonth = new Map();
     let loaded = false;
@@ -859,7 +872,7 @@
     const defaultMonth = localDate.getFullYear() === year ? localDate.getMonth() + 1 : 1;
     let selectedMonth = defaultMonth;
     const lastMonth = { 1: 1, 2: 11 };
-    if (termMonths[termViewOf(defaultMonth)].includes(defaultMonth)) {
+    if (celebrationMonths[termViewOf(defaultMonth)].includes(defaultMonth)) {
       term = termViewOf(defaultMonth);
       lastMonth[term] = defaultMonth;
     }
@@ -872,7 +885,7 @@
     const nextTerm = document.getElementById('next-holiday-term');
     const termButtons = [...controls.querySelectorAll('[data-holiday-term]')];
     const entriesFor = month => holidaysByMonth.get(holidayIso(month, 1).slice(0, 7)) ?? [];
-    const visibleMonths = () => termMonths[term];
+    const visibleMonths = () => celebrationMonths[term];
     let renderedPeriod;
     let renderedGridPeriod;
 
@@ -895,11 +908,15 @@
         arrow.setAttribute('aria-hidden', 'true');
         heading.append(title, arrow);
         const list = calendarElement('ul', 'holiday-card-list');
-        for (const [day, name, countries] of entriesFor(month)) {
+        for (const [day, name, countries, , details] of entriesFor(month)) {
           const row = calendarElement('li');
           const time = calendarElement('time', null, String(day).padStart(2, '0'));
           time.dateTime = holidayIso(month, day);
-          row.append(time, holidayMarker(countries), calendarElement('span', null, name));
+          const copy = calendarElement('span', 'holiday-card-copy', name);
+          const association = details?.note?.match(/^Association: ([^\n]+)/)?.[1]
+            ?? (countries === 'WW' ? null : holidayCountryNames(countries));
+          if (association) copy.append(calendarElement('span', 'holiday-card-association', association));
+          row.append(time, holidayMarker(countries, true), copy);
           list.append(row);
         }
         card.append(heading, list);
@@ -927,7 +944,7 @@
         const entry = calendarElement('section', 'holiday-detail');
         const title = calendarElement('h4');
         title.append(holidayMarker(countries), calendarElement('span', null, name));
-        entry.append(title, calendarElement('p', null, options?.note ?? kindLabel[kind]));
+        entry.append(title, calendarElement('p', null, holidayDescription(countries, options?.note, kindLabel[kind])));
         if (options?.idea) {
           const idea = calendarElement('p', 'holiday-idea');
           idea.append(calendarElement('strong', null, 'School event idea'), document.createTextNode(options.idea));
@@ -944,7 +961,7 @@
       get('month-count').textContent = countLabel(entriesFor(month).length);
       const nav = get('month-nav');
       nav.replaceChildren();
-      const calendarMonths = [...termMonths[1], ...termMonths[2]];
+      const calendarMonths = [...celebrationMonths[1], ...celebrationMonths[2]];
       const index = (year - years[0]) * calendarMonths.length + calendarMonths.indexOf(month);
       for (const direction of [-1, 1]) {
         const adjacent = index + direction;
@@ -1005,8 +1022,8 @@
           const content = calendarElement('div');
           const title = calendarElement('div', 'event-name');
           title.append(holidayMarker(countries), calendarElement('span', null, name));
-          content.append(title, calendarElement('div', 'event-time', options?.note ??
-            (options?.end ? 'Continues until ' + options.end + ' ' + nameOf(selectedMonth) : kindLabel[kind])));
+          const fallback = options?.end ? 'Continues until ' + options.end + ' ' + nameOf(selectedMonth) : kindLabel[kind];
+          content.append(title, calendarElement('div', 'event-time', holidayDescription(countries, options?.note, fallback)));
           row.append(dateBadge(date), content);
           return row;
         }));
@@ -1014,7 +1031,7 @@
 
     function render(month) {
       routeMonth = month;
-      if (month && termMonths[termViewOf(month)].includes(month)) {
+      if (month && celebrationMonths[termViewOf(month)].includes(month)) {
         term = termViewOf(month);
         lastMonth[term] = month;
       }
@@ -1523,7 +1540,7 @@
         row.append(details, remove);
         return row;
       }));
-      if (!rows.length) list.append(calendarElement("li", null, "No international holidays listed."));
+      if (!rows.length) list.append(calendarElement("li", null, "No international celebrations listed."));
     }
 
     form.addEventListener("submit", async event => {

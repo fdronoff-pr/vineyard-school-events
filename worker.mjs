@@ -168,13 +168,13 @@ function holidayDetails(body) {
   const idea = field("idea");
   const kind = field("kind");
   const countries = [...new Set(field("countries").toUpperCase().split(/[\s,]+/).filter(Boolean))].join(" ") || "WW";
-  const validDate = value => /^202[5-7]-(0[1-6]|09|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(value)
+  const validDate = value => /^202[5-7]-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(value)
     && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
   if (!name || name.length > 120 || note.length > 500 || idea.length > 500) {
     throw new RequestError(400, "Enter a holiday name and keep optional notes and ideas to 500 characters each.");
   }
   if (!validDate(date) || (end && (!validDate(end) || end < date || end.slice(0, 7) !== date.slice(0, 7)))) {
-    throw new RequestError(400, "Choose a date in a displayed school term. An end date must be on or after the start, in the same month.");
+    throw new RequestError(400, "Choose a valid date from 2025 to 2027. An end date must be on or after the start, in the same month.");
   }
   if (!["faith", "national", "cultural"].includes(kind)) throw new RequestError(400, "Choose a holiday type.");
   if (!/^(?:WW|(?:[A-Z]{2}|GB-(?:ENG|SCT|WLS))(?: (?:[A-Z]{2}|GB-(?:ENG|SCT|WLS))){0,4})$/.test(countries)
