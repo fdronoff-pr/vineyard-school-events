@@ -325,7 +325,8 @@
   .holiday-month-layout { display: grid; align-items: start; grid-template-columns: minmax(0, 1fr) minmax(200px, 18%); gap: 16px; }
   .holiday-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); overflow: hidden; border: 1px solid #dce4f1; border-radius: 12px; background: white; }
   .holiday-weekday { padding: 9px 0; text-align: center; background: white; color: #526582; font-size: 13px; font-weight: bold; }
-  .celebration-add { margin-top: 8px; }
+  .celebration-add { display: none; }
+  body[data-events-admin] .celebration-add { display: block; margin-top: 8px; }
   .celebration-add .action { font-size: 13px; padding: 6px 10px; }
   .celebration-add .feedback { font-size: 13px; }
   .celebration-add a { color: var(--blue); }
@@ -1055,13 +1056,6 @@
       status.setAttribute('role', 'status');
       status.hidden = true;
       button.addEventListener('click', async () => {
-        if (!document.body.hasAttribute('data-events-admin')) {
-          feedback(status, 'Sign in as an admin to add this event. ');
-          const login = calendarElement('a', null, 'Sign in');
-          login.href = '/events/login';
-          status.append(login);
-          return;
-        }
         button.disabled = true;
         feedback(status, 'Adding suggested event…');
         try {
