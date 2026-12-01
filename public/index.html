@@ -420,7 +420,7 @@
           <button type="button" class="term-arrow" id="previous-holiday-term" aria-label="Previous term"></button>
           <div class="term-controls">
             <label class="year-picker">Year <select id="holiday-year">
-              <option>2025</option><option>2026</option><option selected>2027</option>
+              <option>2025</option><option>2026</option><option selected>2027</option><option>2028</option>
             </select></label>
             <div class="terms" role="group" aria-label="Holiday term">
               <button type="button" data-holiday-term="1" aria-pressed="true" aria-label="Term 1, January to June">Term 1</button>
@@ -785,7 +785,7 @@
   }
 
   function holidayRoute() {
-    return /^#holidays(?:-(0[1-9]|1[0-2]))?$/.exec(location.hash);
+    return /^#holidays(?:-(?:(202[5-8])-)?(0[1-9]|1[0-2]))?$/.exec(location.hash);
   }
 
   function setupPublicCalendars() {
@@ -809,7 +809,7 @@
       holidaySections.forEach(section => { section.hidden = !showHolidays; });
       if (route) {
         holidays.href = location.hash;
-        renderHolidays(Number(route[1]) || null, schoolPeriod);
+        renderHolidays(Number(route[2]) || null, schoolPeriod, Number(route[1]) || null);
       }
     }
 
@@ -847,7 +847,7 @@
     const get = id => document.getElementById('holiday-' + id);
     const tabs = get('mobile-tabs');
     const panel = get('mobile-panel');
-    const monthHash = month => '#holidays-' + String(month).padStart(2, '0');
+    const monthHash = (month, targetYear = year) => '#holidays-' + targetYear + '-' + String(month).padStart(2, '0');
     const dateOf = (month, day = 1) => calendarDate(year, month, day);
     const nameOf = month => calendarMonthName.format(dateOf(month));
     const holidayIso = (month, day) => dateOf(month, day).toISOString().slice(0, 10);
@@ -945,10 +945,16 @@
       get('month-count').textContent = countLabel(entriesFor(month).length);
       const nav = get('month-nav');
       nav.replaceChildren();
-      for (const [neighbour, direction] of [[month - 1, 'previous'], [month + 1, 'next']]) {
-        if (!visibleMonths().includes(neighbour)) continue;
-        const link = calendarElement('a', null, direction === 'previous' ? '‹ ' + nameOf(neighbour) : nameOf(neighbour) + ' ›');
-        link.href = monthHash(neighbour);
+      const calendarMonths = [...termMonths[1], ...termMonths[2]];
+      const index = (year - years[0]) * calendarMonths.length + calendarMonths.indexOf(month);
+      for (const direction of [-1, 1]) {
+        const adjacent = index + direction;
+        if (adjacent < 0 || adjacent >= years.length * calendarMonths.length) continue;
+        const targetYear = years[Math.floor(adjacent / calendarMonths.length)];
+        const targetMonth = calendarMonths[adjacent % calendarMonths.length];
+        const name = nameOf(targetMonth);
+        const link = calendarElement('a', null, direction < 0 ? '‹ ' + name : name + ' ›');
+        link.href = monthHash(targetMonth, targetYear);
         nav.append(link);
       }
 
@@ -1047,11 +1053,14 @@
     function applyPeriod(nextYear, nextTermNumber) {
       year = nextYear;
       term = nextTermNumber;
-      if (routeMonth && !visibleMonths().includes(routeMonth)) {
-        location.hash = monthHash(lastMonth[term]);
-      } else {
-        render(routeMonth);
+      if (routeMonth) {
+        const hash = monthHash(visibleMonths().includes(routeMonth) ? routeMonth : lastMonth[term]);
+        if (location.hash !== hash) {
+          location.hash = hash;
+          return;
+        }
       }
+      render(routeMonth);
     }
     function stepPeriod(direction) {
       const index = year * 2 + term - 1 + direction;
@@ -1074,10 +1083,15 @@
         }
         matchSchoolPeriod = false;
       }
+      if (routeMonth) {
+        const hash = monthHash(routeMonth);
+        if (location.hash !== hash) history.replaceState(null, '', hash);
+        document.getElementById('show-holidays').href = hash;
+      }
       render(routeMonth);
     }
 
-    return (month, schoolPeriod) => {
+    return (month, schoolPeriod, routeYear) => {
       if (schoolPeriod) {
         matchSchoolPeriod = true;
         year = Number(schoolPeriod[1]);
@@ -1087,6 +1101,8 @@
           document.getElementById('show-holidays').href = '#holidays';
           month = null;
         }
+      } else if (routeYear) {
+        year = routeYear;
       }
       routeMonth = month;
       if (loaded) {
