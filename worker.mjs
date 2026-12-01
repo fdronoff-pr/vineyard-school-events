@@ -325,7 +325,8 @@ async function addCelebrationEvent(request, url, holidayId) {
 
   const [holiday] = await database(holidayQuery + "&id=eq." + holidayId);
   if (!holiday) throw new RequestError(404, "This celebration is no longer listed.");
-  if (typeof date !== "string" || date < holiday.holiday_date || date > (holiday.end_date ?? holiday.holiday_date)) {
+  const summer = ["07", "08"].includes(holiday.holiday_date.slice(5, 7));
+  if (typeof date !== "string" || (!summer && (date < holiday.holiday_date || date > (holiday.end_date ?? holiday.holiday_date)))) {
     throw new RequestError(400, "Choose a day from this celebration.");
   }
 
@@ -369,6 +370,16 @@ async function api(request, url, path) {
     const details = formDetails(await jsonBody(request, url), false);
     await database(suggestionsTable, { method, body: JSON.stringify(details) });
     return json({ success: true }, 201);
+  }
+  if (path === "/api/admin/holidays" && method === "GET") {
+    const token = await adminToken(request);
+    if (!token) throw new RequestError(403, "Sign in with the authorised administrator account.");
+    const [holidays, events] = await Promise.all([
+      allRows(holidayQuery, token),
+      allRows(eventsTable + "?select=id,source_holiday_id&source_holiday_id=not.is.null&order=id", token),
+    ]);
+    const links = new Map(events.map(event => [event.source_holiday_id, event.id]));
+    return json(holidays.map(holiday => ({ ...holiday, linked_event_id: links.get(holiday.id) ?? null })));
   }
   const holiday = /^\/api\/admin\/holidays(?:\/([^/]+))?$/.exec(path);
   if (holiday && ((!holiday[1] && method === "POST") || (holiday[1] && uuidFormat.test(holiday[1]) && method === "DELETE"))) {

@@ -1728,7 +1728,7 @@
     });
   }
 
-  function setupHolidayAdmin(matchesPeriod) {
+  function setupHolidayAdmin(matchesPeriod, refreshEvents) {
     const editor = document.querySelector("#add-holiday");
     const form = document.querySelector("#holiday-form");
     const save = form.querySelector('[type="submit"]');
@@ -1765,7 +1765,51 @@
             remove.disabled = false;
           }
         });
-        row.append(details, remove);
+        const actions = calendarElement("div", "form-actions");
+        if (holiday.linked_event_id) {
+          const link = calendarElement("a", "action action-secondary", "View event");
+          link.href = "/events/view/" + encodeURIComponent(holiday.linked_event_id);
+          link.setAttribute("aria-label", "View event for " + holiday.name);
+          actions.append(link);
+        } else {
+          const add = calendarElement("button", "action action-secondary", "Add event");
+          add.type = "button";
+          add.setAttribute("aria-label", "Add event for " + holiday.name);
+          const summer = ["07", "08"].includes(holiday.holiday_date.slice(5, 7));
+          const schoolDate = document.createElement("input");
+          schoolDate.type = "date";
+          schoolDate.min = "2025-01-01";
+          schoolDate.max = "2027-12-31";
+          schoolDate.setAttribute("aria-label", "School event date for " + holiday.name);
+          schoolDate.hidden = true;
+          add.addEventListener("click", async () => {
+            if (summer && !schoolDate.value) {
+              schoolDate.hidden = false;
+              schoolDate.focus();
+              feedback(status, "Choose a school-calendar date outside July and August, then select Add event.");
+              return;
+            }
+            add.disabled = true;
+            remove.disabled = true;
+            try {
+              const result = await eventsApi("admin/holidays/" + encodeURIComponent(holiday.id) + "/event", {
+                method: "POST", body: JSON.stringify({ event_date: summer ? schoolDate.value : holiday.holiday_date }),
+              });
+              holiday.linked_event_id = result.id;
+              render();
+              feedback(status, result.created ? "Added as Suggested in School Events." : "Already on the School Events calendar.");
+              void refreshEvents();
+            } catch (error) {
+              feedback(status, error.message, true);
+            } finally {
+              remove.disabled = false;
+              add.disabled = false;
+            }
+          });
+          actions.append(schoolDate, add);
+        }
+        actions.append(remove);
+        row.append(details, actions);
         return row;
       }));
       if (!rows.length) list.append(calendarElement("li", null, "No international celebrations match these filters."));
@@ -1798,7 +1842,7 @@
       save.disabled = true;
       feedback(status, "Loading holidays…");
       try {
-        holidays = await eventsApi("holidays");
+        holidays = await eventsApi("admin/holidays");
         render();
         feedback(status, "");
       } catch (error) {
@@ -1809,7 +1853,12 @@
       }
     }
 
-    return { load, render };
+    function unlink(eventId) {
+      const celebration = holidays?.find(holiday => holiday.linked_event_id === eventId);
+      if (celebration) celebration.linked_event_id = null;
+    }
+
+    return { load, render, unlink };
   }
 
   function setupAdmin() {
@@ -1824,7 +1873,7 @@
     const calendarMonths = document.querySelector("#calendar-month-filters");
     const monthName = new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: "UTC" });
     const periodFilters = document.querySelector("#admin-period-filters");
-    const holidayAdmin = setupHolidayAdmin(matchesPeriod);
+    const holidayAdmin = setupHolidayAdmin(matchesPeriod, loadLists);
     let calendarEvents = [];
     let suggestions = [];
     let selectedType = "events";
@@ -1922,6 +1971,7 @@
           remove.disabled = true;
           try {
             await eventsApi("admin/" + type + "/" + record.id, { method: "DELETE" });
+            if (type === "events") holidayAdmin.unlink(record.id);
             await loadLists(type === "events" ? "Event removed." : "Suggestion removed.");
           } catch (error) {
             feedback(listFeedback, error.message, true);
