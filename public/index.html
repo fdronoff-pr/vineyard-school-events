@@ -529,7 +529,7 @@
           <div class="holiday-toolbar">
             <p id="holiday-year-count"></p>
             <nav class="holiday-toggle" aria-label="Holiday calendar view">
-              <a href="#holidays" aria-current="true">Year view</a>
+              <a id="holiday-year-link" href="#holidays" aria-current="true">Year view</a>
               <a id="holiday-month-link" href="#holidays-01">Month view</a>
             </nav>
           </div>
@@ -540,7 +540,7 @@
           </div>
         </div>
         <div id="holiday-month-view" class="holiday-month-view" hidden>
-          <a class="holiday-back" href="#holidays">&lsaquo; Back to year view</a>
+          <a id="holiday-back" class="holiday-back" href="#holidays">&lsaquo; Back to year view</a>
           <div class="holiday-heading">
             <div><h2 id="holiday-month-heading"></h2><p id="holiday-month-count"></p></div>
             <nav id="holiday-month-nav" class="holiday-month-nav" aria-label="Previous and next months"></nav>
@@ -886,7 +886,7 @@
   }
 
   function holidayRoute() {
-    return /^#holidays(?:-(?:(202[5-8])-)?(0[1-9]|1[0-2]))?$/.exec(location.hash);
+    return /^#holidays(?:-(?:(202[5-8])-)?(?:(0[1-9]|1[0-2])|term-([12])))?$/.exec(location.hash);
   }
 
   function setupPublicCalendars() {
@@ -910,7 +910,7 @@
       holidaySections.forEach(section => { section.hidden = !showHolidays; });
       if (route) {
         holidays.href = location.hash;
-        renderHolidays(Number(route[2]) || null, schoolPeriod, Number(route[1]) || null);
+        renderHolidays(Number(route[2]) || null, schoolPeriod, Number(route[1]) || null, Number(route[3]) || null);
       }
     }
 
@@ -1002,6 +1002,7 @@
     const get = id => document.getElementById('holiday-' + id);
     const tabs = get('mobile-tabs');
     const panel = get('mobile-panel');
+    const yearHash = () => '#holidays-' + year + '-term-' + term;
     const monthHash = (month, targetYear = year) => '#holidays-' + targetYear + '-' + String(month).padStart(2, '0');
     const dateOf = (month, day = 1) => calendarDate(year, month, day);
     const nameOf = month => calendarMonthName.format(dateOf(month));
@@ -1185,6 +1186,11 @@
         });
       }
       const showMonth = month !== null;
+      const hash = showMonth ? monthHash(selectedMonth) : yearHash();
+      if (location.hash !== hash) history.replaceState(null, '', hash);
+      document.getElementById('show-holidays').href = hash;
+      get('back').href = yearHash();
+      get('year-link').href = yearHash();
       get('year-view').hidden = showMonth;
       get('month-view').hidden = !showMonth;
       get('month-link').href = monthHash(selectedMonth);
@@ -1227,30 +1233,18 @@
     mobile.addEventListener('change', () => {
       if (holidayRoute()) render(routeMonth);
     });
-    function renderOpenedPeriod() {
-      if (routeMonth) {
-        const hash = monthHash(routeMonth);
-        if (location.hash !== hash) history.replaceState(null, '', hash);
-        document.getElementById('show-holidays').href = hash;
-      }
-      render(routeMonth);
-    }
-
-    return (month, schoolPeriod, routeYear) => {
+    return (month, schoolPeriod, routeYear, routeTerm) => {
       if (schoolPeriod) {
         year = Number(schoolPeriod[1]);
         term = termViewOf(Number(schoolPeriod[2]));
-        if (month && !visibleMonths().includes(month)) {
-          history.replaceState(null, '', '#holidays');
-          document.getElementById('show-holidays').href = '#holidays';
-          month = null;
-        }
-      } else if (routeYear) {
-        year = routeYear;
+        if (month && !visibleMonths().includes(month)) month = null;
+      } else {
+        if (routeYear) year = routeYear;
+        if (routeTerm) term = routeTerm;
       }
       routeMonth = month;
       if (loaded) {
-        renderOpenedPeriod();
+        render(routeMonth);
         return;
       }
       if (loading) return;
@@ -1270,7 +1264,7 @@
         renderedPeriod = undefined;
         renderedGridPeriod = undefined;
         feedback(status, "");
-        if (holidayRoute()) renderOpenedPeriod();
+        if (holidayRoute()) render(routeMonth);
       }).catch(error => feedback(status, error.message, true)).finally(() => { loading = false; });
     };
   }
@@ -2071,6 +2065,8 @@
     }
 
     function renderSelectedList() {
+      const currentPath = adminReturnPath();
+      if (location.pathname + location.search !== currentPath) history.replaceState(null, "", currentPath);
       previousTerm.disabled = periodIndex() === 0;
       nextTerm.disabled = periodIndex() === periodCount - 1;
       for (const button of calendarMonths.querySelectorAll("button")) {
@@ -2149,17 +2145,14 @@
     const periods = params.get("tab") === "holidays" ? celebrationMonths : termMonths;
     selectedMonth = params.get("month") === "all" ? ""
       : periods[termFilter.value].includes(month) ? period.slice(5, 7) : "06";
-    renderCalendarMonths();
-    renderSelectedList();
+    const requestedTab = params.get("tab");
+    selectTab(requestedTab === "holidays" ? tabs[2] : requestedTab === "suggestions" ? tabs[1] : tabs[0], false);
     const selectedMonthButton = [...calendarMonths.querySelectorAll("button")].find(button => button.dataset.month === selectedMonth);
     if (selectedMonthButton) {
       calendarMonths.scrollLeft += Math.max(0, selectedMonthButton.getBoundingClientRect().right - calendarMonths.getBoundingClientRect().right);
     }
-    if (params.get("tab") === "suggestions") selectTab(tabs[1], false);
-    if (params.get("tab") === "holidays") selectTab(tabs[2], false);
     const saved = params.get("created") === "1" ? "Event created and added to the calendar."
       : params.get("updated") === "1" ? "Event updated." : "";
-    if (saved) history.replaceState(null, "", "/events/admin");
     feedback(listFeedback, "Loading events and suggestions…");
     void loadLists(saved);
   }
