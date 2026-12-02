@@ -230,6 +230,9 @@
   .event:hover .event-link, .event-link:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
   #title { overflow-wrap: anywhere; }
   .event-detail-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; gap: clamp(20px, 4vw, 48px); }
+  .event-detail-side { min-width: 0; }
+  .event-detail-edit { display: none; }
+  body[data-events-admin] .event-detail-edit:not([hidden]) { display: inline-block; margin-bottom: 12px; }
   .event-detail-copy { min-width: 0; overflow-wrap: anywhere; }
   .event-detail-copy h1 { font-size: clamp(30px, 4vw, 46px); }
   #detail-groups { margin-block: 12px 4px; font-weight: bold; }
@@ -586,9 +589,12 @@
           <ul id="detail-activity-list"></ul>
         </section>
       </div>
-      <section id="detail-photos" aria-label="Event pictures" hidden>
-        <div id="event-photo-gallery" class="photo-gallery"></div>
-      </section>
+      <div class="event-detail-side">
+        <a id="detail-edit" class="action action-secondary event-detail-edit" hidden>Edit</a>
+        <section id="detail-photos" aria-label="Event pictures" hidden>
+          <div id="event-photo-gallery" class="photo-gallery"></div>
+        </section>
+      </div>
     </article>
   </section>
   <section class="wrap workspace" id="suggest-page" hidden>
@@ -1075,7 +1081,7 @@
           button.hidden = true;
           feedback(status, result.created ? 'Added as Suggested. ' : 'Already on the calendar. ');
           const link = calendarElement('a', null, 'View event');
-          link.href = '/events/view/' + encodeURIComponent(result.id);
+          link.href = withReturn('/events/view/' + encodeURIComponent(result.id), '/events' + location.hash);
           const edit = calendarElement('a', null, 'Edit event');
           edit.href = '/events/admin/edit/' + encodeURIComponent(result.id);
           status.append(link, ' · ', edit);
@@ -1330,7 +1336,7 @@
       const details = calendarElement('div');
       const name = calendarElement('div', 'event-name');
       const link = calendarElement('a', 'event-link', event.name);
-      link.href = '/events/view/' + encodeURIComponent(event.id);
+      link.href = withReturn('/events/view/' + encodeURIComponent(event.id), '/events' + calendarHash(year, month, view));
       name.append(link);
       if (event.status !== 'confirmed') name.append(calendarElement('span', 'status', eventStatusLabel(event.status)));
       details.append(name);
@@ -1511,6 +1517,22 @@
     return figure;
   }
 
+  function withReturn(path, returnTo) {
+    return path + '?' + new URLSearchParams({ returnTo });
+  }
+
+  function readReturnPath(...allowedPaths) {
+    const value = new URLSearchParams(location.search).get("returnTo");
+    if (!value) return null;
+    try {
+      const url = new URL(value, location.origin);
+      return url.origin === location.origin && allowedPaths.includes(url.pathname)
+        ? url.pathname + url.search + url.hash : null;
+    } catch {
+      return null;
+    }
+  }
+
   async function showEventDetails(eventId) {
     const status = document.querySelector("#detail-feedback");
     feedback(status, "Loading event…");
@@ -1518,7 +1540,13 @@
       const { event, photos } = await eventsApi("events/" + eventId);
       document.querySelector("#detail-title").textContent = event.name;
       document.title = event.name + " | Vineyard School Events";
-      document.querySelector("#back-to-events").href = "/events#" + event.event_date.slice(0, 7);
+      const back = document.querySelector("#back-to-events");
+      const returnPath = readReturnPath("/events/admin", "/events");
+      back.href = returnPath || "/events#" + event.event_date.slice(0, 7);
+      if (returnPath?.startsWith("/events/admin")) back.querySelector(".back-label").textContent = "back to event console";
+      const edit = document.querySelector("#detail-edit");
+      edit.href = withReturn("/events/admin/edit/" + encodeURIComponent(eventId), location.pathname + location.search);
+      edit.hidden = false;
       const details = document.querySelector("#detail-meta");
       details.textContent = [
         eventDetailDate.format(new Date(event.event_date + "T00:00:00Z")),
@@ -1660,11 +1688,13 @@
     const output = document.querySelector("#editor-feedback");
     const submit = form.querySelector('[type="submit"]');
     const suggestionId = editId ? null : new URLSearchParams(location.search).get("suggestion");
+    const returnPath = editId ? readReturnPath("/events/admin", "/events/view/" + editId) : null;
     const removedPhotos = new Set();
     const sync = groupControls(form);
 
     if (suggestionId !== null) document.querySelector("#cancel-editor").href = "/events/admin?tab=suggestions";
     if (editId) submit.textContent = "Save changes";
+    if (returnPath) document.querySelector("#cancel-editor").href = returnPath;
     if (editId || suggestionId !== null) {
       submit.disabled = true;
       feedback(output, editId ? "Loading event…" : "Loading suggestion…");
@@ -1730,7 +1760,13 @@
         await eventsApi(editId ? "admin/events/" + editId : "admin/events", {
           method: editId ? "PATCH" : "POST", body: JSON.stringify(details),
         });
-        location.replace("/events/admin?" + (editId ? "updated=1" : "created=1") + "&period=" + details.event_date.slice(0, 7));
+        if (returnPath) {
+          const destination = new URL(returnPath, location.origin);
+          if (destination.pathname === "/events/admin") destination.searchParams.set("updated", "1");
+          location.replace(destination.href);
+        } else {
+          location.replace("/events/admin?" + (editId ? "updated=1" : "created=1") + "&period=" + details.event_date.slice(0, 7));
+        }
       } catch (error) {
         feedback(output, error.message, true);
         submit.disabled = false;
@@ -1738,7 +1774,7 @@
     });
   }
 
-  function setupHolidayAdmin(matchesPeriod, refreshEvents) {
+  function setupHolidayAdmin(matchesPeriod, refreshEvents, adminReturnPath) {
     const editor = document.querySelector("#add-holiday");
     const form = document.querySelector("#holiday-form");
     const save = form.querySelector('[type="submit"]');
@@ -1778,7 +1814,7 @@
         const actions = calendarElement("div", "form-actions");
         if (holiday.linked_event_id) {
           const link = calendarElement("a", "action action-secondary", "View event");
-          link.href = "/events/view/" + encodeURIComponent(holiday.linked_event_id);
+          link.href = withReturn("/events/view/" + encodeURIComponent(holiday.linked_event_id), adminReturnPath());
           link.setAttribute("aria-label", "View event for " + holiday.name);
           actions.append(link);
         } else {
@@ -1887,11 +1923,18 @@
     const calendarMonths = document.querySelector("#calendar-month-filters");
     const monthName = new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: "UTC" });
     const periodFilters = document.querySelector("#admin-period-filters");
-    const holidayAdmin = setupHolidayAdmin(matchesPeriod, loadLists);
+    const holidayAdmin = setupHolidayAdmin(matchesPeriod, loadLists, adminReturnPath);
     let calendarEvents = [];
     let suggestions = [];
     let selectedType = "events";
     let selectedMonth = "";
+
+    function adminReturnPath() {
+      const month = selectedMonth || (termFilter.value === "1" ? "01" : "09");
+      const params = new URLSearchParams({ tab: selectedType, period: yearFilter.value + "-" + month });
+      if (!selectedMonth) params.set("month", "all");
+      return "/events/admin?" + params;
+    }
 
     function selectTab(tab, focus = true) {
       for (const candidate of tabs) {
@@ -1947,7 +1990,7 @@
         if (related) {
           const note = document.createElement("p");
           const link = document.createElement("a");
-          link.href = "/events/view/" + encodeURIComponent(related.id);
+          link.href = withReturn("/events/view/" + encodeURIComponent(related.id), adminReturnPath());
           link.textContent = related.name;
           note.append("Related event: ", link);
           details.append(note);
@@ -1969,10 +2012,13 @@
       } else {
         const edit = document.createElement("a");
         edit.className = "action action-secondary";
-        edit.href = "/events/admin/edit/" + encodeURIComponent(record.id);
+        const viewEvent = calendarElement("a", "action action-secondary", "View event");
+        viewEvent.href = withReturn("/events/view/" + encodeURIComponent(record.id), adminReturnPath());
+        viewEvent.setAttribute("aria-label", "View " + record.name);
+        edit.href = withReturn("/events/admin/edit/" + encodeURIComponent(record.id), adminReturnPath());
         edit.textContent = "Edit";
         edit.setAttribute("aria-label", "Edit " + record.name);
-        actions.append(edit);
+        actions.append(viewEvent, edit);
       }
       if (type === "suggestions" || record.event_date > new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/London" })) {
         const remove = document.createElement("button");
@@ -2092,7 +2138,9 @@
     const month = Number(period.slice(5, 7));
     yearFilter.value = String(Math.max(supportedYears[0], Math.min(periodYear, supportedYears.at(-1))));
     termFilter.value = String(termViewOf(month));
-    selectedMonth = termMonths[termFilter.value].includes(month) ? period.slice(5, 7) : "06";
+    const periods = params.get("tab") === "holidays" ? celebrationMonths : termMonths;
+    selectedMonth = params.get("month") === "all" ? ""
+      : periods[termFilter.value].includes(month) ? period.slice(5, 7) : "06";
     renderCalendarMonths();
     renderSelectedList();
     const selectedMonthButton = [...calendarMonths.querySelectorAll("button")].find(button => button.dataset.month === selectedMonth);
