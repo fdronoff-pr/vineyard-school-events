@@ -448,7 +448,7 @@ export default {
       if (photoRequest) return await servePhoto(photo[1], request.method);
       if (adminPage && !await adminToken(request)) return redirect(url, "/events/login?access=denied");
       if (editor?.[1] === "photos") return redirect(url, "/events/admin/edit/" + editor[2]);
-      if (path === "/login" && !url.searchParams.has("access") && await adminToken(request)) return redirect(url, "/events/admin");
+      if (path === "/login" && await adminToken(request)) return redirect(url, "/events/admin");
       url.pathname = path === "/hero-background.jpg" ? path : "/";
       url.search = "";
       const assetRequest = new Request(url, request);

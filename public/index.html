@@ -728,7 +728,7 @@
   const calendarFullDate = calendarFormatter({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const calendarWeekStart = calendarFormatter({ day: 'numeric', month: 'short' });
   const holidayCountries = new Intl.DisplayNames('en-GB', { type: 'region' });
-  setupHeader();
+  const adminSession = setupHeader();
   const path = location.pathname.replace(/\/$/, "");
   const detailRoute = /^\/events\/view\/([a-f\d-]+)$/i.exec(path);
   const editRoute = /^\/events\/admin\/edit\/([a-f\d-]+)$/i.exec(path);
@@ -772,7 +772,7 @@
     const eventAction = document.querySelector("#event-action");
     const login = document.querySelector("#login-link");
     const logout = document.querySelector("#logout-button");
-    eventsApi("session").then(({ signedIn }) => {
+    const session = eventsApi("session").then(({ signedIn }) => {
       login.hidden = signedIn;
       logout.hidden = !signedIn;
       document.body.toggleAttribute("data-events-admin", signedIn);
@@ -780,7 +780,8 @@
         eventAction.textContent = "Event console";
         eventAction.href = "/events/admin";
       }
-    }).catch(() => {});
+      return signedIn;
+    }).catch(() => false);
     logout.addEventListener("click", async () => {
       logout.disabled = true;
       try {
@@ -791,6 +792,7 @@
         logout.disabled = false;
       }
     });
+    return session;
   }
 
   function calendarElement(tag, className, value) {
@@ -1657,12 +1659,31 @@
     return { ...Object.fromEntries(data), year_groups: data.getAll("year_groups") };
   }
 
+  async function completeAdminSignIn() {
+    const state = new URLSearchParams(location.search).get("access");
+    const output = document.querySelector("#login-feedback");
+    if (state) feedback(output, "Checking your sign-in…");
+    if (await adminSession) {
+      location.replace("/events/admin");
+      return;
+    }
+    if (!state) return;
+    for (const delay of [250, 500, 1000]) {
+      await new Promise(resolve => setTimeout(resolve, delay));
+      const session = await eventsApi("session").catch(() => null);
+      if (session?.signedIn) {
+        location.replace("/events/admin");
+        return;
+      }
+    }
+    feedback(output, state === "denied"
+      ? "Use the authorised administrator’s Google account to sign in."
+      : "Google sign-in could not be completed. Please try again.", true);
+  }
+
   function setupWorkspace(mode, editId) {
     if (mode === "login") {
-      const state = new URLSearchParams(location.search).get("access");
-      if (state) feedback(document.querySelector("#login-feedback"), state === "denied"
-        ? "Use the authorised administrator’s Google account to sign in."
-        : "Google sign-in could not be completed. Please try again.", true);
+      void completeAdminSignIn();
       return;
     }
     if (mode === "admin") {
