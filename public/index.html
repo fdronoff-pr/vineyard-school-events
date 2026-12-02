@@ -63,7 +63,7 @@
   .term-controls { display: flex; gap: 8px; }
   .term-arrow { display: grid; place-items: center; height: 45px; padding: 0; border: 0; background: transparent; color: var(--blue); cursor: pointer; }
   .term-arrow::before { content: ""; width: 12px; height: 12px; border-block-start: 3px solid currentColor; border-inline-end: 3px solid currentColor; border-radius: 1px; transform: rotate(45deg); }
-  #previous-term::before { transform: rotate(-135deg); }
+  #previous-term::before, #admin-previous-term::before { transform: rotate(-135deg); }
   .term-arrow:hover:enabled { color: var(--ink); }
   .term-arrow:disabled { opacity: .45; cursor: default; }
   .term-controls .year-picker { flex: 1 1 108px; padding-inline-start: 10px; gap: 5px; font-size: 14px; }
@@ -195,10 +195,16 @@
   .month-filter[aria-pressed="true"] { background: var(--blue); color: white; }
   .section-card.admin-panel { margin-top: 0; border-top: 0; border-radius: 0 0 14px 14px; }
   .admin-filter-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; margin-bottom: 18px; padding: 10px; border: 1px solid var(--rule); border-radius: 8px; background: #e8f2fc; }
-  .admin-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .admin-filters { display: flex; align-items: center; gap: 5px; }
+  .admin-filter-selectors { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .admin-filters .term-arrow { flex: 0 0 22px; }
   .admin-filters label { display: flex; align-items: center; gap: 6px; }
   .admin-filters label, #admin-year, .calendar-months .month-filter { font-weight: normal; }
   .admin-filters select { max-width: 100%; min-height: 40px; padding: 5px 28px 5px 8px; border: 1px solid var(--rule); border-radius: 7px; background-color: white; }
+  @media (max-width: 430px) {
+    .admin-filter-selectors { gap: 4px; font-size: 13px; }
+    .admin-filters select { background-position: right 6px center; padding-inline: 5px 17px; }
+  }
   .calendar-months { display: flex; gap: 7px; max-width: 100%; overflow-x: auto; padding: 5px; scrollbar-width: thin; scrollbar-color: #6187b1 transparent; }
   .calendar-months { margin: -5px -5px -5px auto; }
   .month-filter { flex: 0 0 auto; white-space: nowrap; border-color: var(--rule); color: var(--ink); padding-inline: 11px; }
@@ -654,8 +660,12 @@
     <section class="section-card admin-panel" id="admin-calendar-panel" role="tabpanel" aria-labelledby="admin-calendar-tab">
       <div class="admin-filter-row" id="admin-period-filters">
         <div class="admin-filters">
-          <label>Year <select id="admin-year"><option>2025</option><option>2026</option><option>2027</option></select></label>
-          <select id="admin-term" aria-label="Term"><option value="1">Term 1 (Jan–Jun)</option><option value="2">Term 2 (Sep–Dec)</option></select>
+          <button type="button" class="term-arrow" id="admin-previous-term" aria-label="Previous term"></button>
+          <div class="admin-filter-selectors">
+            <label>Year <select id="admin-year"><option>2025</option><option>2026</option><option>2027</option></select></label>
+            <select id="admin-term" aria-label="Term"><option value="1">Term 1 (Jan–Jun)</option><option value="2">Term 2 (Sep–Dec)</option></select>
+          </div>
+          <button type="button" class="term-arrow" id="admin-next-term" aria-label="Next term"></button>
         </div>
         <div id="calendar-month-filters" class="calendar-months" role="group" aria-label="Month"></div>
       </div>
@@ -1869,6 +1879,10 @@
     const tabs = [...document.querySelectorAll(".admin-tab")];
     const yearFilter = document.querySelector("#admin-year");
     const termFilter = document.querySelector("#admin-term");
+    const previousTerm = document.querySelector("#admin-previous-term");
+    const nextTerm = document.querySelector("#admin-next-term");
+    const periodIndex = () => yearFilter.selectedIndex * termFilter.options.length + termFilter.selectedIndex;
+    const periodCount = yearFilter.options.length * termFilter.options.length;
     const addEvent = document.querySelector("#add-event");
     const calendarMonths = document.querySelector("#calendar-month-filters");
     const monthName = new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: "UTC" });
@@ -2003,6 +2017,8 @@
     }
 
     function renderSelectedList() {
+      previousTerm.disabled = periodIndex() === 0;
+      nextTerm.disabled = periodIndex() === periodCount - 1;
       for (const button of calendarMonths.querySelectorAll("button")) {
         button.setAttribute("aria-pressed", String(button.dataset.month === selectedMonth));
       }
@@ -2036,12 +2052,24 @@
       }));
     }
 
-    yearFilter.addEventListener("change", renderSelectedList);
-    termFilter.addEventListener("change", () => {
+    function renderTermChange() {
       selectedMonth = "";
       renderCalendarMonths();
       renderSelectedList();
-    });
+    }
+
+    function stepTerm(direction) {
+      const index = periodIndex() + direction;
+      if (index < 0 || index >= periodCount) return;
+      yearFilter.selectedIndex = Math.floor(index / termFilter.options.length);
+      termFilter.selectedIndex = index % termFilter.options.length;
+      renderTermChange();
+    }
+
+    previousTerm.addEventListener("click", () => stepTerm(-1));
+    nextTerm.addEventListener("click", () => stepTerm(1));
+    yearFilter.addEventListener("change", renderSelectedList);
+    termFilter.addEventListener("change", renderTermChange);
 
     async function loadLists(message = "") {
       try {
@@ -2066,6 +2094,7 @@
     termFilter.value = String(termViewOf(month));
     selectedMonth = termMonths[termFilter.value].includes(month) ? period.slice(5, 7) : "06";
     renderCalendarMonths();
+    renderSelectedList();
     const selectedMonthButton = [...calendarMonths.querySelectorAll("button")].find(button => button.dataset.month === selectedMonth);
     if (selectedMonthButton) {
       calendarMonths.scrollLeft += Math.max(0, selectedMonthButton.getBoundingClientRect().right - calendarMonths.getBoundingClientRect().right);
