@@ -1581,7 +1581,7 @@
       groups.textContent = "Year groups: " + (groupLabel(event.year_groups) || "To be confirmed");
       groups.hidden = false;
       const activities = event.activity_ideas ?? [];
-      document.querySelector("#detail-activities").hidden = !activities.length;
+      document.querySelector("#detail-activities").hidden = false;
       document.querySelector("#detail-activity-list").replaceChildren(...activities.map(idea => calendarElement("li", null, idea)));
       const description = document.querySelector("#detail-description");
       description.hidden = !event.description;

@@ -333,11 +333,8 @@ async function addCelebrationEvent(request, url, holidayId) {
   const note = holiday.note.split("\n").filter(line => !line.startsWith("Association: ")).join(" ").trim();
   const description = note && note !== "UNESCO-listed international observance."
     ? note : "Pupils explore what " + holiday.name + " marks and why people observe it.";
-  const idea = holiday.idea.trim();
-  const activity = idea.length <= 200 && idea ? idea : "Find out what " + holiday.name + " marks and share one thing you learned.";
   const details = formDetails({
     name: holiday.name, event_date: date, description, year_groups: groupCodes, status: "suggested",
-    activity_ideas: [activity],
   }, true);
   const [saved] = await database(eventsTable + "?on_conflict=source_holiday_id", {
     token, method: "POST",
