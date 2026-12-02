@@ -156,12 +156,17 @@ function formDetails(body, isEvent) {
   if (eventTime.length > 80 || !["confirmed", "planned", "suggested"].includes(body.status)) {
     throw new RequestError(400, "Enter a valid time and status.");
   }
+  const eventDescription = typeof body.event_description === "string" ? body.event_description.trim() : "";
+  if (body.event_description !== undefined && (typeof body.event_description !== "string" || eventDescription.length > 500)) {
+    throw new RequestError(400, "Event Description must be 500 characters or fewer.");
+  }
   const ideas = body.activity_ideas;
   if (ideas !== undefined && (!Array.isArray(ideas) || ideas.length > 3
       || ideas.some(idea => typeof idea !== "string" || !idea.trim() || idea.length > 200))) {
     throw new RequestError(400, "Enter up to three suggested activities, with at most 200 characters each.");
   }
   return { ...details, event_date: date, event_time: eventTime, status: body.status,
+    ...(body.event_description === undefined ? {} : { event_description: eventDescription }),
     ...(ideas === undefined ? {} : { activity_ideas: ideas.map(idea => idea.trim()) }) };
 }
 
@@ -191,7 +196,7 @@ function holidayDetails(body) {
 }
 
 const holidayQuery = holidaysTable + "?select=id,holiday_date,end_date,name,countries,kind,note,idea&order=holiday_date,name,id";
-const eventQuery = eventsTable + "?select=id,event_date,name,event_time,description,year_groups,status&order=event_date,sort_order,created_at,id";
+const eventQuery = eventsTable + "?select=id,event_date,name,event_time,description,event_description,year_groups,status&order=event_date,sort_order,created_at,id";
 const suggestionQuery = suggestionsTable + "?select=id,name,description,year_groups,suggester_name,related_event_id,related_event_name,created_at&order=created_at.desc,id";
 const uuidFormat = /^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i;
 
