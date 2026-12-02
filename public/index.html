@@ -166,8 +166,8 @@
   .group-options label { display: inline-flex; align-items: center; gap: 4px; }
   .form-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
   .admin-toolbar { display: flex; min-height: 64px; align-items: end; justify-content: space-between; gap: 6px; border-bottom: 1px solid var(--blue); }
-  .admin-toolbar #add-event { align-self: flex-start; }
-  .admin-toolbar #add-event[hidden] { display: none; }
+  .admin-toolbar .admin-add-action { align-self: flex-start; }
+  .admin-toolbar .admin-add-action[hidden] { display: none; }
   .admin-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
   .admin-tab, .month-tabs .month-tab { position: relative; border-radius: 9px 9px 0 0; border-color: var(--rule); border-bottom: 0; background: #f3f8fe; color: var(--blue); font-weight: normal; }
   .admin-tab[aria-selected="true"] { background: #fffdf8; color: var(--blue); font-weight: bold; }
@@ -210,13 +210,12 @@
   .month-filter { flex: 0 0 auto; white-space: nowrap; border-color: var(--rule); color: var(--ink); padding-inline: 11px; }
   @media (max-width: 740px) {
     .admin-toolbar { flex-direction: column; align-items: flex-start; }
-    .admin-toolbar #add-event { order: -1; align-self: flex-end; margin-bottom: 6px; }
+    .admin-toolbar .admin-add-action { order: -1; align-self: flex-end; margin-bottom: 6px; }
     .admin-filter-row { display: grid; grid-template-columns: minmax(0, 1fr); }
     .calendar-months { margin-inline: -5px; }
   }
   #holiday-form { margin-block: 16px; }
   #holiday-country-help { margin: -10px 0 0; color: var(--muted); }
-  #add-holiday summary { cursor: pointer; }
   .admin-list { margin: 0; padding: 0; list-style: none; }
   .admin-row { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(55%); align-items: center; gap: 12px; border-top: 1px solid var(--rule); padding: 12px 0; overflow-wrap: anywhere; }
   .admin-row > .form-actions { min-width: 0; justify-content: flex-end; }
@@ -673,7 +672,8 @@
         <button type="button" class="action admin-tab" id="admin-suggestions-tab" role="tab" aria-controls="admin-suggestions-panel" aria-selected="false" tabindex="-1">Suggested events</button>
         <button type="button" class="action admin-tab" id="admin-holidays-tab" role="tab" aria-controls="admin-holidays-panel" aria-selected="false" tabindex="-1">International celebrations</button>
       </div>
-      <a id="add-event" class="action" href="/events/admin/add">Add event</a>
+      <a id="add-event" class="action admin-add-action" href="/events/admin/add">Add event</a>
+      <button id="add-celebration" class="action admin-add-action" type="button" aria-controls="add-holiday" aria-expanded="false" hidden>Add Celebration</button>
     </div>
     <section class="section-card admin-panel" id="admin-calendar-panel" role="tabpanel" aria-labelledby="admin-calendar-tab">
       <div class="admin-filter-row" id="admin-period-filters">
@@ -693,8 +693,7 @@
       <ul id="admin-suggestions" class="admin-list"></ul>
     </section>
     <section class="section-card admin-panel" id="admin-holidays-panel" role="tabpanel" aria-labelledby="admin-holidays-tab" hidden>
-      <details id="add-holiday" class="editor">
-        <summary class="action">Add holiday</summary>
+      <div id="add-holiday" class="editor" hidden>
         <form id="holiday-form" class="fields">
           <label>Holiday name <input name="name" maxlength="120" required></label>
           <label>Date <input name="holiday_date" type="date" min="2025-01-01" max="2027-12-31" required></label>
@@ -708,7 +707,7 @@
           <label>School event idea (optional) <textarea name="idea" maxlength="500" rows="2"></textarea></label>
           <div class="form-actions"><button type="submit" class="action">Save holiday</button></div>
         </form>
-      </details>
+      </div>
       <p id="holiday-admin-feedback" class="feedback" role="status"></p>
       <ul id="admin-holidays" class="admin-list"></ul>
     </section>
@@ -1801,6 +1800,14 @@
 
   function setupHolidayAdmin(matchesPeriod, refreshEvents, adminReturnPath) {
     const editor = document.querySelector("#add-holiday");
+    const addCelebration = document.querySelector("#add-celebration");
+    function showEditor(open) {
+      editor.hidden = !open;
+      addCelebration.setAttribute("aria-expanded", String(open));
+      if (open) editor.querySelector('input[name="name"]').focus();
+      else addCelebration.focus();
+    }
+    addCelebration.addEventListener("click", () => showEditor(editor.hidden));
     const form = document.querySelector("#holiday-form");
     const save = form.querySelector('[type="submit"]');
     const status = document.querySelector("#holiday-admin-feedback");
@@ -1898,8 +1905,7 @@
         holidays.push(holiday);
         render();
         form.reset();
-        editor.open = false;
-        editor.querySelector("summary").focus();
+        showEditor(false);
         feedback(status, "Holiday added to the public calendar.");
       } catch (error) {
         feedback(status, error.message, true);
@@ -1946,6 +1952,7 @@
     const periodIndex = () => yearFilter.selectedIndex * termFilter.options.length + termFilter.selectedIndex;
     const periodCount = yearFilter.options.length * termFilter.options.length;
     const addEvent = document.querySelector("#add-event");
+    const addCelebration = document.querySelector("#add-celebration");
     const calendarMonths = document.querySelector("#calendar-month-filters");
     const monthName = new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: "UTC" });
     const periodFilters = document.querySelector("#admin-period-filters");
@@ -1971,6 +1978,7 @@
       }
       selectedType = tab === tabs[0] ? "events" : tab === tabs[1] ? "suggestions" : "holidays";
       addEvent.hidden = selectedType !== "events";
+      addCelebration.hidden = selectedType !== "holidays";
       listFeedback.hidden = selectedType === "holidays";
       document.getElementById(tab.getAttribute("aria-controls")).prepend(periodFilters);
       if (selectedMonth && !monthsForSelectedTerm().includes(Number(selectedMonth))) selectedMonth = "";
