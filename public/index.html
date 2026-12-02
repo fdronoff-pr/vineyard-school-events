@@ -219,6 +219,7 @@
   #add-holiday summary { cursor: pointer; }
   .admin-list { margin: 0; padding: 0; list-style: none; }
   .admin-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--rule); padding: 12px 0; overflow-wrap: anywhere; }
+  .admin-row[data-linked-event] { background: #f0f6fc; }
   .admin-row p { margin: 4px 0; white-space: pre-wrap; }
   .feedback { margin: 8px 0; color: var(--muted); }
   .feedback[data-error] { color: #8b2535; }
@@ -1793,6 +1794,7 @@
       const rows = holidays.filter(holiday => matchesPeriod(holiday.holiday_date.slice(0, 7))).sort((a, b) => a.holiday_date.localeCompare(b.holiday_date) || a.name.localeCompare(b.name));
       list.replaceChildren(...rows.map(holiday => {
         const row = calendarElement("li", "admin-row");
+        row.toggleAttribute("data-linked-event", Boolean(holiday.linked_event_id));
         const details = calendarElement("div");
         const title = calendarElement("strong");
         title.append(holidayMarker(holiday.countries), " ", holiday.name);
