@@ -236,8 +236,10 @@
   .event-detail-side { min-width: 0; }
   .event-detail-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
   .event-detail-toolbar .event-back { margin-bottom: 0; }
-  .event-detail-edit { display: none; padding: 5px 14px; font-size: 13px; }
-  body[data-events-admin] .event-detail-edit:not([hidden]) { display: inline-block; }
+  .event-detail-actions { display: none; }
+  body[data-events-admin] .event-detail-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+  .event-detail-actions .action { padding: 5px 14px; font-size: 13px; }
+  .event-detail-actions [hidden] { display: none; }
   .event-detail-copy { min-width: 0; overflow-wrap: anywhere; }
   .event-detail-copy h1 { font-size: clamp(30px, 4vw, 46px); }
   #detail-groups { margin-block: 12px 4px; font-weight: bold; }
@@ -583,7 +585,10 @@
   <section class="wrap workspace" id="view-page" aria-labelledby="detail-title" hidden>
     <div class="event-detail-toolbar">
       <a href="/events" class="event-back" id="back-to-events"><span class="back-icon" aria-hidden="true"></span><span class="back-label">back to events</span></a>
-      <a id="detail-edit" class="action action-secondary event-detail-edit" hidden>Edit</a>
+      <div class="event-detail-actions">
+        <a id="detail-edit" class="action action-secondary" hidden>Edit</a>
+        <button id="detail-remove" class="action action-danger" type="button" hidden>Remove</button>
+      </div>
     </div>
     <article class="section-card event-detail-layout">
       <div class="event-detail-copy">
@@ -1548,6 +1553,21 @@
       const edit = document.querySelector("#detail-edit");
       edit.href = withReturn("/events/admin/edit/" + encodeURIComponent(eventId), location.pathname + location.search);
       edit.hidden = false;
+      const remove = document.querySelector("#detail-remove");
+      if (canRemoveCalendarEvent(event.event_date)) {
+        remove.hidden = false;
+        remove.addEventListener("click", async () => {
+          if (!window.confirm("Remove “" + event.name + "”?")) return;
+          remove.disabled = true;
+          try {
+            await eventsApi("admin/events/" + encodeURIComponent(eventId), { method: "DELETE" });
+            location.replace(back.href);
+          } catch (error) {
+            feedback(status, error.message, true);
+            remove.disabled = false;
+          }
+        });
+      }
       const details = document.querySelector("#detail-meta");
       details.textContent = [
         eventDetailDate.format(new Date(event.event_date + "T00:00:00Z")),
@@ -1594,6 +1614,10 @@
     } finally {
       URL.revokeObjectURL(url);
     }
+  }
+
+  function canRemoveCalendarEvent(date) {
+    return date > new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/London" });
   }
 
   function eventStatusLabel(status) {
@@ -2022,7 +2046,7 @@
         edit.setAttribute("aria-label", "Edit " + record.name);
         actions.append(viewEvent, edit);
       }
-      if (type === "suggestions" || record.event_date > new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/London" })) {
+      if (type === "suggestions" || canRemoveCalendarEvent(record.event_date)) {
         const remove = document.createElement("button");
         remove.type = "button";
         remove.className = "action action-danger";
