@@ -705,7 +705,10 @@
           <p id="holiday-country-help">Leave blank to show a globe.</p>
           <label>Note (optional) <textarea name="note" maxlength="500" rows="2"></textarea></label>
           <label>School event idea (optional) <textarea name="idea" maxlength="500" rows="2"></textarea></label>
-          <div class="form-actions"><button type="submit" class="action">Save holiday</button></div>
+          <div class="form-actions">
+            <button type="submit" class="action">Save holiday</button>
+            <button id="cancel-celebration" type="button" class="action action-secondary">Cancel</button>
+          </div>
         </form>
       </div>
       <p id="holiday-admin-feedback" class="feedback" role="status"></p>
@@ -1810,6 +1813,11 @@
     addCelebration.addEventListener("click", () => showEditor(editor.hidden));
     const form = document.querySelector("#holiday-form");
     const save = form.querySelector('[type="submit"]');
+    const cancel = document.querySelector("#cancel-celebration");
+    cancel.addEventListener("click", () => {
+      form.reset();
+      showEditor(false);
+    });
     const status = document.querySelector("#holiday-admin-feedback");
     const list = document.querySelector("#admin-holidays");
     const formatDate = calendarFormatter({ dateStyle: "medium" });
@@ -1898,6 +1906,7 @@
       event.preventDefault();
       if (!holidays || save.disabled) return;
       save.disabled = true;
+      cancel.disabled = true;
       try {
         const holiday = await eventsApi("admin/holidays", {
           method: "POST", body: JSON.stringify(Object.fromEntries(new FormData(form))),
@@ -1911,6 +1920,7 @@
         feedback(status, error.message, true);
       } finally {
         save.disabled = false;
+        cancel.disabled = false;
       }
     });
 
