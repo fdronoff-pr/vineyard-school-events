@@ -231,8 +231,10 @@
   #title { overflow-wrap: anywhere; }
   .event-detail-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; gap: clamp(20px, 4vw, 48px); }
   .event-detail-side { min-width: 0; }
-  .event-detail-edit { display: none; }
-  body[data-events-admin] .event-detail-edit:not([hidden]) { display: inline-block; margin-bottom: 12px; }
+  .event-detail-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .event-detail-toolbar .event-back { margin-bottom: 0; }
+  .event-detail-edit { display: none; padding: 5px 14px; font-size: 13px; }
+  body[data-events-admin] .event-detail-edit:not([hidden]) { display: inline-block; }
   .event-detail-copy { min-width: 0; overflow-wrap: anywhere; }
   .event-detail-copy h1 { font-size: clamp(30px, 4vw, 46px); }
   #detail-groups { margin-block: 12px 4px; font-weight: bold; }
@@ -576,7 +578,10 @@
     </div>
   </section>
   <section class="wrap workspace" id="view-page" aria-labelledby="detail-title" hidden>
-    <a href="/events" class="event-back" id="back-to-events"><span class="back-icon" aria-hidden="true"></span><span class="back-label">back to events</span></a>
+    <div class="event-detail-toolbar">
+      <a href="/events" class="event-back" id="back-to-events"><span class="back-icon" aria-hidden="true"></span><span class="back-label">back to events</span></a>
+      <a id="detail-edit" class="action action-secondary event-detail-edit" hidden>Edit</a>
+    </div>
     <article class="section-card event-detail-layout">
       <div class="event-detail-copy">
         <h1 id="detail-title">Event details</h1>
@@ -590,7 +595,6 @@
         </section>
       </div>
       <div class="event-detail-side">
-        <a id="detail-edit" class="action action-secondary event-detail-edit" hidden>Edit</a>
         <section id="detail-photos" aria-label="Event pictures" hidden>
           <div id="event-photo-gallery" class="photo-gallery"></div>
         </section>
