@@ -644,6 +644,7 @@
   <section class="wrap workspace" id="add-page" aria-labelledby="title" hidden>
       <form id="event-form" class="section-card editor fields">
         <label>Event name <input name="name" required maxlength="120"></label>
+        <label>Event Description (optional) <input name="event_description" maxlength="500"></label>
         <label>Event Overview (optional) <textarea name="description" maxlength="2000" rows="5"></textarea></label>
 <fieldset class="groups"><legend>Year groups</legend><div class="group-options">
 <label><input type="checkbox" data-all-groups> All classes</label>
@@ -1361,6 +1362,7 @@
         name.append(status);
       }
       details.append(name);
+      if (event.description) details.append(calendarElement('div', 'event-description', event.description));
       if (event.time) details.append(calendarElement('div', 'event-time', event.time));
       if (event.groups?.length) details.append(calendarElement('div', 'event-time', groupLabel(event.groups)));
       row.append(dateBadge(date), details);
@@ -1514,7 +1516,7 @@
         if (!eventsByMonth.has(key)) eventsByMonth.set(key, []);
         eventsByMonth.get(key).push({
           id: record.id, date: record.event_date, name: record.name, time: record.event_time,
-          groups: record.year_groups, status: record.status,
+          description: record.event_description, groups: record.year_groups, status: record.status,
         });
       }
       loadMessage = "";
@@ -1835,6 +1837,7 @@
           if (!record) throw new Error("This suggestion is no longer available.");
         }
         form.elements.name.value = record.name;
+        form.elements.event_description.value = record.event_description ?? "";
         form.elements.description.value = editId ? plainOverview(record.description) : record.description ?? "";
         form.elements.activity_ideas.value = (record.activity_ideas ?? []).join("\n");
         for (const input of form.elements.year_groups) input.checked = record.year_groups.includes(input.value);
