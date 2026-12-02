@@ -103,7 +103,7 @@
   .summary { margin: 0; font-size: 18px; }
   .week { margin: 0; background: var(--week); padding: 8px 30px; font-size: 13px; text-transform: uppercase; letter-spacing: .075em; }
   .event-list { list-style: none; padding: 0; margin: 0; }
-  .event { display: grid; grid-template-columns: 67px minmax(0, 1fr); align-items: center; gap: 21px; padding: 10px 30px; min-height: 79px; }
+  .event { display: grid; grid-template-columns: 67px minmax(0, 1fr); align-items: start; gap: 21px; padding: 10px 30px; min-height: 79px; }
   .event + .event { border-top: 1px solid #e5e9ed; }
   .event-list > .event:last-child { padding-bottom: 18px; min-height: 93px; }
   .date { display: grid; padding-block: 6px; align-content: center; justify-items: center; min-height: 62px; border-radius: 13px; background: var(--date); color: #0c2161; }
@@ -112,6 +112,7 @@
   .event-name { font-size: clamp(17px, 2.1vw, 23px); line-height: 1.2; font-weight: 800; }
   .event-time { color: #284375; font-size: 17px; margin-top: 2px; }
   .status { margin-inline-start: 8px; font-size: .8rem; font-weight: 700; color: #654410; background: #fff0cc; border-radius: 8px; padding: 2px 6px; }
+  .status[data-status='confirmed'] { color: #235a41; background: #e4f2e9; }
   .empty { padding: 24px 30px 34px; margin: 0; color: var(--muted); }
   @media (max-width: 735px) {
     .hero-layout { grid-template-columns: minmax(0, 1fr) 150px; min-height: 235px; }
@@ -160,13 +161,6 @@
   .fields input:not([type=checkbox]), .fields textarea, .fields select { min-width: 0; width: 100%; padding: 9px 10px; border: 1px solid #7387a4; border-radius: 7px; background-color: white; color: var(--ink); font: inherit; }
   .fields select { padding-inline-end: 28px; }
   .fields textarea { resize: vertical; }
-  .description-field { min-width: 0; }
-  .description-field > span { display: block; margin-bottom: 5px; font-weight: bold; }
-  .description-toolbar { display: flex; flex-wrap: wrap; gap: 5px; padding: 6px; border-bottom: 1px solid var(--rule); border-radius: 6px 6px 0 0; background: #f3f8fe; }
-  .description-toolbar .action { padding: 4px 9px; font-size: 13px; }
-  .description-control { border: 1px solid #7387a4; border-radius: 7px; background: white; }
-  .description-editor { min-height: 7em; padding: 9px 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .description-editor:focus-visible { outline: 3px solid #b36b05; outline-offset: -2px; }
   .groups { margin: 0; padding: 9px 12px; border: 1px solid var(--rule); border-radius: 8px; }
   .groups legend { font-weight: bold; }
   .group-options { display: flex; gap: 9px 14px; flex-wrap: wrap; }
@@ -232,8 +226,8 @@
   .feedback { margin: 8px 0; color: var(--muted); }
   .feedback[data-error] { color: #8b2535; }
   .event-description { white-space: pre-wrap; overflow-wrap: anywhere; }
-  .event-description :is(p, ul, ol), .description-editor :is(p, ul, ol) { margin-block: 0 .45em; }
-  .event-description :is(ul, ol), .description-editor :is(ul, ol) { padding-inline-start: 1.65em; }
+  .event-description :is(p, ul, ol) { margin-block: 0 .45em; }
+  .event-description :is(ul, ol) { padding-inline-start: 1.65em; }
   #detail-description { margin-block: 1em; }
   .event-name { overflow-wrap: anywhere; }
   .event { position: relative; }
@@ -650,19 +644,7 @@
   <section class="wrap workspace" id="add-page" aria-labelledby="title" hidden>
       <form id="event-form" class="section-card editor fields">
         <label>Event name <input name="name" required maxlength="120"></label>
-        <div class="description-field">
-          <span id="event-description-label">Description (optional)</span>
-          <div class="description-control">
-            <div class="description-toolbar" role="group" aria-label="Description formatting">
-              <button type="button" class="action action-secondary" data-format="bold"><strong>Bold</strong></button>
-              <button type="button" class="action action-secondary" data-format="italic"><em>Italic</em></button>
-              <button type="button" class="action action-secondary" data-format="insertUnorderedList">Bulleted list</button>
-              <button type="button" class="action action-secondary" data-format="insertOrderedList">Numbered list</button>
-            </div>
-            <div id="event-description-editor" class="description-editor" contenteditable="true" role="textbox"
-                 aria-labelledby="event-description-label" aria-multiline="true"></div>
-          </div>
-        </div>
+        <label>Event Overview (optional) <textarea name="description" maxlength="2000" rows="5"></textarea></label>
 <fieldset class="groups"><legend>Year groups</legend><div class="group-options">
 <label><input type="checkbox" data-all-groups> All classes</label>
 <label><input type="checkbox" name="year_groups" value="YR"> YR</label>
@@ -1372,14 +1354,14 @@
       const link = calendarElement('a', 'event-link', event.name);
       link.href = withReturn('/events/view/' + encodeURIComponent(event.id), '/events' + calendarHash(year, month, view));
       name.append(link);
-      if (event.status !== 'confirmed') name.append(calendarElement('span', 'status', eventStatusLabel(event.status)));
+      const statusLabel = eventStatusLabel(event.status);
+      if (statusLabel) {
+        const status = calendarElement('span', 'status', statusLabel);
+        status.dataset.status = event.status;
+        name.append(status);
+      }
       details.append(name);
       if (event.time) details.append(calendarElement('div', 'event-time', event.time));
-      if (event.note) {
-        const description = calendarElement('div', 'event-description');
-        renderDescription(description, event.note);
-        details.append(description);
-      }
       if (event.groups?.length) details.append(calendarElement('div', 'event-time', groupLabel(event.groups)));
       row.append(dateBadge(date), details);
       return row;
@@ -1532,7 +1514,7 @@
         if (!eventsByMonth.has(key)) eventsByMonth.set(key, []);
         eventsByMonth.get(key).push({
           id: record.id, date: record.event_date, name: record.name, time: record.event_time,
-          note: record.description, groups: record.year_groups, status: record.status,
+          groups: record.year_groups, status: record.status,
         });
       }
       loadMessage = "";
@@ -1715,55 +1697,21 @@
     copyDescription(template.content, target);
   }
 
-  function setupDescriptionEditor(form) {
-    const editor = form.querySelector("#event-description-editor");
-    const toolbar = form.querySelector(".description-toolbar");
-    let originalValue = "";
-    let originalMarkup = "";
-    let selection;
-    document.addEventListener("selectionchange", () => {
-      const current = window.getSelection();
-      if (current.rangeCount && editor.contains(current.anchorNode) && editor.contains(current.focusNode)) {
-        selection = current.getRangeAt(0).cloneRange();
-      }
-    });
-    toolbar.addEventListener("mousedown", event => {
-      if (event.target.closest("[data-format]")) event.preventDefault();
-    });
-    toolbar.addEventListener("click", event => {
-      const button = event.target.closest("[data-format]");
-      if (!button) return;
-      const restore = document.activeElement !== editor;
-      editor.focus();
-      if (restore && selection && editor.contains(selection.commonAncestorContainer)) {
-        const current = window.getSelection();
-        current.removeAllRanges();
-        current.addRange(selection);
-      }
-      document.execCommand(button.dataset.format);
-    });
-    editor.addEventListener("paste", event => {
-      event.preventDefault();
-      document.execCommand("insertText", false, event.clipboardData.getData("text/plain"));
-    });
-    editor.addEventListener("drop", event => event.preventDefault());
-    return {
-      load(value) {
-        originalValue = value ?? "";
-        renderDescription(editor, originalValue);
-        originalMarkup = editor.innerHTML;
-      },
-      value() {
-        if (editor.innerHTML === originalMarkup) return originalValue;
-        const text = editor.innerText.trim();
-        if (!text) return "";
-        const safe = document.createElement("div");
-        copyDescription(editor, safe);
-        return safe.querySelector("b, strong, i, em, u, ul, ol") || text.startsWith(richDescriptionPrefix)
-          ? richDescriptionPrefix + safe.innerHTML
-          : text;
-      },
-    };
+  function plainOverview(value) {
+    if (!value?.startsWith(richDescriptionPrefix)) return value ?? "";
+    const content = document.createElement("div");
+    renderDescription(content, value);
+    for (const list of content.querySelectorAll("ul, ol")) {
+      Array.from(list.children).forEach((item, index) => {
+        if (item.localName === "li") item.prepend(list.localName === "ol" ? (index + 1) + ". " : "• ");
+      });
+    }
+    for (const br of content.querySelectorAll("br")) br.replaceWith("\n");
+    for (const block of content.querySelectorAll("div, p, ul, ol, li")) {
+      if (block.localName !== "li") block.before("\n");
+      block.after("\n");
+    }
+    return content.textContent.replace(/\n{3,}/g, "\n\n").trim();
   }
 
   async function completeAdminSignIn() {
@@ -1846,7 +1794,6 @@
     const returnPath = editId ? readReturnPath("/events/admin", "/events/view/" + editId) : null;
     const removedPhotos = new Set();
     const sync = groupControls(form);
-    const description = setupDescriptionEditor(form);
 
     if (suggestionId !== null) document.querySelector("#cancel-editor").href = "/events/admin?tab=suggestions";
     if (editId) submit.textContent = "Save changes";
@@ -1888,7 +1835,7 @@
           if (!record) throw new Error("This suggestion is no longer available.");
         }
         form.elements.name.value = record.name;
-        description.load(record.description);
+        form.elements.description.value = editId ? plainOverview(record.description) : record.description ?? "";
         form.elements.activity_ideas.value = (record.activity_ideas ?? []).join("\n");
         for (const input of form.elements.year_groups) input.checked = record.year_groups.includes(input.value);
         sync();
@@ -1904,12 +1851,6 @@
       event.preventDefault();
       if (submit.disabled) return;
       const details = formPayload(form);
-      details.description = description.value();
-      if (details.description.length > 2000) {
-        feedback(output, "Shorten the description before saving. Text and formatting must fit within 2,000 characters.", true);
-        form.querySelector("#event-description-editor").focus();
-        return;
-      }
       delete details.event_photos;
       details.activity_ideas = details.activity_ideas.split("\n").map(line => line.trim()).filter(Boolean);
       if (suggestionId) details.suggestion_id = suggestionId;
