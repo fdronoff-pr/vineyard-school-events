@@ -447,6 +447,8 @@
   .holiday-chip, .holiday-key-dot { background: var(--holiday-chip); color: var(--holiday-text); }
   .holiday-panel, .holiday-key { padding: 13px; border: 1px solid #dce4f1; border-radius: 11px; background: white; }
   .holiday-panel h3 { margin: 0 0 8px; font: normal 21px/1.15 var(--heading-font); }
+  .holiday-panel .selected-day-heading { color: #141414; font: 700 16px/1.2 "Open Sans", Arial, sans-serif; }
+  .selected-day-weekday { display: block; margin-top: 1px; color: #383838; font-size: 14px; font-weight: normal; }
   .holiday-panel p { margin: 4px 0; color: #526582; font-size: 14px; }
   .holiday-panel .holiday-panel-label { margin: 0 0 6px; color: #344e8b; font-size: 11px; font-weight: bold; letter-spacing: .07em; text-transform: uppercase; }
   .holiday-detail { border-top: 1px solid #dce4f1; padding-block: 8px 2px; }
@@ -811,6 +813,8 @@
   const calendarMonthName = calendarFormatter({ month: 'long' });
   const calendarWeekday = calendarFormatter({ weekday: 'short' });
   const calendarFullDate = calendarFormatter({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const selectedDayDate = calendarFormatter({ day: 'numeric', month: 'long', year: 'numeric' });
+  const selectedDayWeekday = calendarFormatter({ weekday: 'long' });
   const calendarWeekStart = calendarFormatter({ day: 'numeric', month: 'short' });
   const holidayCountries = new Intl.DisplayNames('en-GB', { type: 'region' });
   const richDescriptionPrefix = '<!--vineyard-rich-text-->';
@@ -895,6 +899,15 @@
 
   function calendarFormatter(options) {
     return new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', ...options });
+  }
+
+  function selectedDayHeading(date) {
+    const heading = calendarElement('h3', 'selected-day-heading');
+    const time = calendarElement('time', null, selectedDayDate.format(date) + ' ');
+    time.dateTime = date.toISOString().slice(0, 10);
+    time.append(calendarElement('span', 'selected-day-weekday', selectedDayWeekday.format(date)));
+    heading.append(time);
+    return heading;
   }
 
   function dateBadge(date) {
@@ -1135,7 +1148,6 @@
     const countLabel = count => count + (count === 1 ? ' celebration' : ' celebrations');
     const kindLabel = { faith: 'Faith observance', national: 'National holiday', cultural: 'Cultural festival' };
     const formatter = calendarFormatter({ month: 'long', year: 'numeric' });
-    const dayFormatter = calendarFormatter({ weekday: 'long', day: 'numeric', month: 'long' });
     const mobile = matchMedia('(max-width: 735px)');
     const localDate = new Date();
     const defaultMonth = localDate.getFullYear() === year ? localDate.getMonth() + 1 : 1;
@@ -1236,7 +1248,7 @@
       const details = get('day-detail');
       details.replaceChildren(
         calendarElement('p', 'holiday-panel-label', 'Selected day'),
-        calendarElement('h3', null, dayFormatter.format(dateOf(selectedMonth, day))),
+        selectedDayHeading(dateOf(selectedMonth, day)),
       );
       const holidays = holidaysOn(day);
       if (!holidays.length) details.append(calendarElement('p', null, 'No celebrations listed.'));
@@ -1551,7 +1563,7 @@
           button.setAttribute('aria-pressed', String(Number(button.dataset.day) === day));
         }
         detail.replaceChildren(calendarElement('p', 'holiday-panel-label', 'Selected day'),
-          calendarElement('h3', null, calendarFullDate.format(dateOf(day))));
+          selectedDayHeading(dateOf(day)));
         const dayEvents = entriesOn(day);
         if (loadMessage || !dayEvents.length) {
           detail.append(calendarElement('p', null, loadMessage || 'No events listed.'));
