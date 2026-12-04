@@ -313,8 +313,15 @@
   }
   .calendar-switch {
     --active-tab-border: 3px;
+    position: relative;
     padding-block-end: var(--active-tab-border);
-    background: linear-gradient(var(--blue), var(--blue)) left bottom / 100% var(--active-tab-border) no-repeat;
+  }
+  .calendar-switch::before {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    border-block-end: var(--active-tab-border) solid var(--blue);
+    pointer-events: none;
   }
   .calendar-switch[hidden], [hidden].holidays-page, .holiday-year-view[hidden], .holiday-month-view[hidden] { display: none; }
   .calendar-switch .wrap { display: flex; align-items: end; gap: 6px; min-height: 54px; }
@@ -2110,7 +2117,7 @@
     const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
     const submissionDate = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Europe/London" });
     const submissionPeriod = new Intl.DateTimeFormat("sv-SE", { year: "numeric", month: "2-digit", timeZone: "Europe/London" });
-    const tabs = [...document.querySelectorAll(".admin-tab")];
+    const tabs = [...document.querySelectorAll("#admin-page .admin-tabs [role='tab']")];
     const yearFilter = document.querySelector("#admin-year");
     const termFilter = document.querySelector("#admin-term");
     const previousTerm = document.querySelector("#admin-previous-term");
@@ -2334,14 +2341,15 @@
     const params = new URLSearchParams(location.search);
     const ukDate = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/London" });
     const requestedPeriod = params.get("period");
-    const period = /^\d{4}-(0[1-9]|1[0-2])$/.test(requestedPeriod ?? "") ? requestedPeriod : ukDate.slice(0, 7);
+    const hasRequestedPeriod = /^\d{4}-(0[1-9]|1[0-2])$/.test(requestedPeriod ?? "");
+    const period = hasRequestedPeriod ? requestedPeriod : ukDate.slice(0, 7);
     const supportedYears = [...yearFilter.options].map(option => Number(option.value));
     const periodYear = Number(period.slice(0, 4));
     const month = Number(period.slice(5, 7));
     yearFilter.value = String(Math.max(supportedYears[0], Math.min(periodYear, supportedYears.at(-1))));
     termFilter.value = String(termViewOf(month));
     const periods = params.get("tab") === "holidays" ? celebrationMonths : termMonths;
-    selectedMonth = params.get("month") === "all" ? ""
+    selectedMonth = !hasRequestedPeriod || params.get("month") === "all" ? ""
       : periods[termFilter.value].includes(month) ? period.slice(5, 7) : "06";
     const requestedTab = params.get("tab");
     selectTab(requestedTab === "holidays" ? tabs[2] : requestedTab === "suggestions" ? tabs[1] : tabs[0], false);
