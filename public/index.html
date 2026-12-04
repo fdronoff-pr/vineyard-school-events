@@ -260,6 +260,23 @@
   }
   #holiday-form { margin-block: 16px; }
   #holiday-country-help { margin: -10px 0 0; color: var(--muted); }
+  .suggestion-list { border: 1px solid var(--rule); border-radius: 12px; background: #fffdf8; overflow: hidden; }
+  .suggestion-list table { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: left; }
+  .suggestion-list th:first-child { width: 40%; }
+  .suggestion-list :is(th, td) { padding: 12px 16px; overflow-wrap: anywhere; }
+  .suggestion-list th { background: #f3f8fe; }
+  .suggestion-list td { border-top: 1px solid var(--rule); }
+  .suggestion-list tbody tr:hover, .suggestion-list tr:focus-within { background: #f0f6fc; }
+  .suggestion-list a { font-weight: 700; }
+  @media (max-width: 600px) {
+    .suggestion-list th:first-child { width: 34%; }
+    .suggestion-list :is(th, td) { padding: 10px 6px; font-size: 13px; vertical-align: top; }
+  }
+  #admin-suggestion-detail .admin-row { border-top: 0; padding-block: 0; }
+  #admin-suggestion-detail .section-card { margin-block-start: 16px; }
+  @media (max-width: 530px) {
+    #admin-suggestion-detail .admin-row { grid-template-columns: minmax(0, 1fr); }
+  }
   .admin-list { margin: 0; padding: 0; list-style: none; }
   .admin-row { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(55%); align-items: center; gap: 12px; border-top: 1px solid var(--rule); padding: 12px 0; overflow-wrap: anywhere; }
   .admin-row > .form-actions { min-width: 0; justify-content: flex-end; }
@@ -801,7 +818,21 @@
           </section>
         </div>
       </section>
-      <section class="admin-calendar-panel" id="admin-suggestions-panel" role="tabpanel" aria-labelledby="admin-suggestions-tab" hidden></section>
+      <section class="admin-calendar-panel" id="admin-suggestions-panel" role="tabpanel" aria-labelledby="admin-suggestions-tab" hidden>
+        <div id="admin-suggestion-list" class="suggestion-list" hidden>
+          <table aria-label="Suggested events">
+            <thead>
+              <tr><th scope="col">Event name</th><th scope="col">Suggested time</th><th scope="col">Suggested by</th><th scope="col">Submitted on</th></tr>
+            </thead>
+            <tbody id="admin-suggestion-rows"></tbody>
+          </table>
+        </div>
+        <p id="admin-suggestions-empty" hidden>No suggestions were submitted this term.</p>
+        <div id="admin-suggestion-detail" hidden>
+          <a id="admin-back-to-suggestions" class="holiday-back">‹ Back to suggested events</a>
+          <ul id="admin-suggestion-record" class="section-card admin-list"></ul>
+        </div>
+      </section>
       <section class="admin-calendar-panel" id="admin-holidays-panel" role="tabpanel" aria-labelledby="admin-holidays-tab" hidden>
       <div id="add-holiday" class="editor" hidden>
         <form id="holiday-form" class="fields">
@@ -2253,6 +2284,13 @@
     const monthGrid = get("admin-month-days");
     const dayPanel = get("admin-selected-day");
     const suggestionCount = get("admin-suggestions-count");
+    const suggestionPanel = get("admin-suggestions-panel");
+    const suggestionList = get("admin-suggestion-list");
+    const suggestionRows = get("admin-suggestion-rows");
+    const suggestionEmpty = get("admin-suggestions-empty");
+    const suggestionDetail = get("admin-suggestion-detail");
+    const suggestionRecord = get("admin-suggestion-record");
+    const backToSuggestions = get("admin-back-to-suggestions");
     const ukDate = submissionIso.format(new Date());
     const holidayAdmin = setupHolidayAdmin(renderCalendar, loadLists, adminReturnPath, openHolidayDate);
     let calendarEvents;
@@ -2262,22 +2300,24 @@
     let month;
     let day;
     let selectedType;
+    let selectedSuggestion;
     const lastMonth = { 1: 1, 2: 11 };
 
     function monthsForTerm(type = selectedType, termNumber = term) {
       return (type === "holidays" ? celebrationMonths : termMonths)[termNumber];
     }
 
-    function adminPath(targetYear, targetTerm, targetMonth, targetDay, type = selectedType) {
+    function adminPath(targetYear, targetTerm, targetMonth, targetDay, type = selectedType, suggestionId = null) {
       const monthCode = String(targetMonth || monthsForTerm(type, targetTerm)[0]).padStart(2, "0");
       const params = new URLSearchParams({ tab: type, period: targetYear + "-" + monthCode });
       if (!targetMonth) params.set("month", "all");
       if (targetDay) params.set("day", String(targetDay));
+      if (suggestionId) params.set("suggestion", suggestionId);
       return "/events/admin?" + params;
     }
 
     function adminReturnPath() {
-      return adminPath(year, term, month, day);
+      return adminPath(year, term, month, day, selectedType, selectedSuggestion);
     }
 
     function navigate(path) {
@@ -2307,7 +2347,7 @@
     function selectTab(tab) {
       const type = tab.dataset.type;
       if (type !== selectedType) {
-        const targetMonth = monthsForTerm(type).includes(month) ? month : null;
+        const targetMonth = type !== "suggestions" && monthsForTerm(type).includes(month) ? month : null;
         navigate(adminPath(year, term, targetMonth, targetMonth ? day : null, type));
       }
       tab.focus();
@@ -2340,9 +2380,8 @@
       const meta = document.createElement("p");
       meta.textContent = parts.join(" · ");
       details.append(meta);
-      if (type === "suggestions" && record.preferred_month) {
-        const name = calendarMonthName.format(calendarDate(2026, record.preferred_month, 1));
-        details.append(calendarElement("p", null, "Preferred month: " + name));
+      if (type === "suggestions") {
+        details.append(calendarElement("p", null, "Suggested time: " + suggestedTime(record)));
       }
       if (type === "suggestions" && record.related_event_name) {
         const note = document.createElement("p");
@@ -2408,10 +2447,47 @@
       return row;
     }
 
-    function recordDate(record, type = selectedType) {
-      if (type === "holidays") return record.holiday_date;
-      if (type === "suggestions") return submissionIso.format(new Date(record.created_at));
-      return record.event_date;
+    function recordDate(record) {
+      return selectedType === "holidays" ? record.holiday_date : record.event_date;
+    }
+
+    function suggestedTime(record) {
+      return record.preferred_month
+        ? calendarMonthName.format(calendarDate(year, record.preferred_month, 1))
+        : "No preference";
+    }
+
+    function renderSuggestions(records) {
+      const current = records?.find(record => record.id === selectedSuggestion);
+      if (records && selectedSuggestion && !current) {
+        selectedSuggestion = null;
+        history.replaceState(null, "", adminReturnPath());
+      }
+
+      suggestionList.hidden = !records?.length || Boolean(current);
+      suggestionEmpty.hidden = !records || records.length > 0;
+      suggestionDetail.hidden = !current;
+      if (current) {
+        backToSuggestions.href = adminPath(year, term, null, null);
+        suggestionRecord.replaceChildren(adminRow(current, "suggestions"));
+        return;
+      }
+
+      suggestionRows.replaceChildren(...(records ?? []).map(record => {
+        const row = calendarElement("tr");
+        const title = calendarElement("td");
+        const link = calendarElement("a", "admin-suggestion-link", record.name);
+        link.href = adminPath(year, term, null, null, "suggestions", record.id);
+        link.dataset.suggestion = record.id;
+        title.append(link);
+        const submitted = calendarElement("td");
+        const date = calendarElement("time", null, submissionDate.format(new Date(record.created_at)));
+        date.dateTime = record.created_at;
+        submitted.append(date);
+        row.append(title, calendarElement("td", null, suggestedTime(record)),
+          calendarElement("td", null, record.suggester_name || "Anonymous"), submitted);
+        return row;
+      }));
     }
 
     function renderTerm(months, records) {
@@ -2473,7 +2549,7 @@
         dayPanel.replaceChildren(calendarElement("p", "holiday-panel-label", "Selected day"), selectedDayHeading(dateOf(number)));
         const entries = entriesOn(number);
         if (!entries.length) {
-          const label = { events: "No events listed.", suggestions: "No suggestions submitted on this date.", holidays: "No celebrations listed." }[selectedType];
+          const label = selectedType === "holidays" ? "No celebrations listed." : "No events listed.";
           dayPanel.append(calendarElement("p", null, label));
           return;
         }
@@ -2494,8 +2570,7 @@
         return [count, ...entries.map(record => {
           const chip = calendarElement("span", "holiday-chip school-calendar-chip", record.name);
           if (selectedType === "holidays") chip.dataset.kind = record.kind;
-          else if (selectedType === "events") chip.dataset.status = record.status;
-          else chip.dataset.status = "suggested";
+          else chip.dataset.status = record.status;
           return chip;
         })];
       }, number => {
@@ -2508,17 +2583,18 @@
     }
 
     function renderCalendar() {
-      const months = monthsForTerm();
-      const suggestionMonths = monthsForTerm("suggestions");
-      const suggestionMonth = suggestionMonths.includes(month) ? month : null;
       const matchingSuggestions = suggestions?.filter(record => {
-        const date = recordDate(record, "suggestions");
-        const number = Number(date.slice(5, 7));
-        return Number(date.slice(0, 4)) === year && (suggestionMonth ? number === suggestionMonth : suggestionMonths.includes(number));
+        const date = submissionIso.format(new Date(record.created_at));
+        return Number(date.slice(0, 4)) === year && termViewOf(Number(date.slice(5, 7))) === term;
       });
       suggestionCount.textContent = matchingSuggestions ? " (" + matchingSuggestions.length + ")" : "";
-      const list = selectedType === "holidays" ? holidayAdmin.records()
-        : selectedType === "events" ? calendarEvents : suggestions;
+      if (selectedType === "suggestions") {
+        monthSummary.hidden = true;
+        renderSuggestions(matchingSuggestions);
+        return;
+      }
+      const months = monthsForTerm();
+      const list = selectedType === "holidays" ? holidayAdmin.records() : calendarEvents;
       const records = (list ?? []).map(record => ({record, date: recordDate(record)}))
         .filter(({date}) => Number(date.slice(0, 4)) === year && months.includes(Number(date.slice(5, 7))))
         .sort((a, b) => a.date.localeCompare(b.date));
@@ -2529,7 +2605,7 @@
       if (actions.parentElement !== actionsParent) actionsParent.append(actions);
       if (month) {
         const monthly = records.filter(({date}) => Number(date.slice(5, 7)) === month);
-        const unit = { events: "event", suggestions: "suggestion", holidays: "celebration" }[selectedType];
+        const unit = selectedType === "holidays" ? "celebration" : "event";
         monthCount.hidden = !list;
         monthCount.textContent = monthly.length + "\u00a0" + unit + (monthly.length === 1 ? "" : "s");
         renderMonth(monthly);
@@ -2550,8 +2626,9 @@
       const requestedMonth = Number(period.slice(5, 7));
       term = termViewOf(requestedMonth);
       const months = monthsForTerm();
-      month = validPeriod && params.get("month") !== "all"
+      month = selectedType !== "suggestions" && validPeriod && params.get("month") !== "all"
         ? (months.includes(requestedMonth) ? requestedMonth : months.at(-1)) : null;
+      selectedSuggestion = selectedType === "suggestions" ? params.get("suggestion") : null;
       day = month ? validCalendarDay(params.get("day"), year, month) : null;
       if (month) lastMonth[term] = month;
 
@@ -2561,8 +2638,10 @@
         tab.tabIndex = selected ? 0 : -1;
         get(tab.getAttribute("aria-controls")).hidden = !selected;
       }
-      calendar.dataset.type = selectedType;
-      get(selectedTab.getAttribute("aria-controls")).append(calendar);
+      if (selectedType !== "suggestions") {
+        calendar.dataset.type = selectedType;
+        get(selectedTab.getAttribute("aria-controls")).append(calendar);
+      }
       yearFilter.value = String(year);
       termButtons.forEach(button => {
         const first = button.dataset.term === "1";
@@ -2595,13 +2674,24 @@
         target.focus({preventScroll:true});
       }
     });
+    suggestionPanel.addEventListener("click", event => {
+      const link = event.target.closest(".admin-suggestion-link, #admin-back-to-suggestions");
+      if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      const previousSuggestion = selectedSuggestion;
+      navigate(link.pathname + link.search);
+      const focus = selectedSuggestion ? backToSuggestions : [...suggestionRows.querySelectorAll("a")].find(anchor =>
+        anchor.dataset.suggestion === previousSuggestion);
+      focus?.focus();
+    });
     window.addEventListener("popstate", readLocation);
 
     async function loadLists(message = "") {
       try {
         const data = await eventsApi("admin");
         calendarEvents = data.events;
-        suggestions = [...data.suggestions].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+        suggestions = [...data.suggestions].sort((a, b) =>
+          (a.preferred_month ?? 13) - (b.preferred_month ?? 13) || Date.parse(a.created_at) - Date.parse(b.created_at));
         renderCalendar();
         feedback(listFeedback, message);
       } catch (error) {
