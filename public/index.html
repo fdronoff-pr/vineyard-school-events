@@ -214,7 +214,8 @@
     margin: 32px 0 0;
     margin-inline-start: calc(-1 * var(--previous-term-offset));
   }
-  #school-calendar-total { flex: 0 1 auto; margin: 32px 0 0; color: #526582; text-align: end; }
+  .school-calendar-summary { flex: 0 0 auto; margin-block-start: 32px; text-align: end; }
+  #school-calendar-total { margin: 0; color: #526582; }
   #calendar-page { padding-block-start: 32px; }
   @media (max-width: 430px) {
     .calendar-filters { gap: 4px; }
@@ -227,6 +228,11 @@
     .term-controls .terms button { padding-inline: 4px; }
   }
   #previous-holiday-term::before { transform: rotate(-135deg); }
+  @media (max-width: 360px) {
+    #school-filters .year-control { min-width: 80px; font-size: 20px; }
+    #school-filters .terms button { padding-inline: 3px; }
+    .school-calendar-summary { max-width: 70px; overflow-wrap: anywhere; }
+  }
   .calendar-filters:not(:has(.filters:not([hidden]))) { display: none; }
   .month-filter { background: white; color: var(--blue); }
   .month-filter[aria-pressed="true"] { background: var(--blue); color: white; }
@@ -367,16 +373,21 @@
   .holiday-card-association { display: block; color: var(--muted); font-size: 11px; }
   .holiday-footer { flex-wrap: wrap; margin-top: 17px; color: #526582; font-size: 13px; }
   .holiday-footer p:first-child { display: flex; align-items: center; gap: 5px; }
-  #calendar-page {
+  .school-calendar-summary, #calendar-page {
     --event-confirmed: #23734e;
     --event-planned: #345b9a;
     --event-suggested: #8c5a17;
   }
-  #calendar-page [data-status="confirmed"] { --event-status: var(--event-confirmed); --event-fill: #e4f2e9; }
-  #calendar-page [data-status="planned"] { --event-status: var(--event-planned); --event-fill: #e8effc; }
-  #calendar-page [data-status="suggested"] { --event-status: var(--event-suggested); --event-fill: #fff1da; }
-  .school-status-key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 12px; padding: 0; list-style: none; color: var(--muted); font-size: 13px; }
+  :is(.school-calendar-summary, #calendar-page) [data-status="confirmed"] { --event-status: var(--event-confirmed); --event-fill: #e4f2e9; }
+  :is(.school-calendar-summary, #calendar-page) [data-status="planned"] { --event-status: var(--event-planned); --event-fill: #e8effc; }
+  :is(.school-calendar-summary, #calendar-page) [data-status="suggested"] { --event-status: var(--event-suggested); --event-fill: #fff1da; }
+  .school-status-key { display: flex; justify-content: end; gap: 6px 16px; margin: 3px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 13px; }
   .school-status-key li { display: flex; align-items: center; gap: 6px; }
+  @media (max-width: 620px) {
+    .school-status-key { display: grid; gap: 1px; font-size: 11px; line-height: 1.15; }
+    .school-status-key li { gap: 4px; }
+    .school-status-key .school-status-dot { width: 7px; height: 7px; }
+  }
   .school-status-dot { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--event-status); }
   .school-status-date { display: grid; flex: none; place-items: center; width: 25px; height: 25px; font-size: 12px; font-weight: bold; }
   .school-status-date[data-status], #school-calendar-days .holiday-day-number[data-status] {
@@ -555,7 +566,14 @@
           </div>
           <button type="button" class="term-arrow" id="next-term" aria-label="Next term"></button>
         </div>
-    <p id="school-calendar-total" class="summary" aria-live="polite"></p>
+    <div id="school-calendar-summary" class="school-calendar-summary">
+      <p id="school-calendar-total" class="summary" aria-live="polite"></p>
+      <ul class="school-status-key" aria-label="Event status colour key">
+        <li><span class="school-status-dot" data-status="confirmed" aria-hidden="true"></span>Confirmed</li>
+        <li><span class="school-status-dot" data-status="planned" aria-hidden="true"></span>Planned</li>
+        <li><span class="school-status-dot" data-status="suggested" aria-hidden="true"></span>Suggested</li>
+      </ul>
+    </div>
     <div class="filters" id="holiday-filters" hidden>
           <button type="button" class="term-arrow" id="previous-holiday-term" aria-label="Previous term"></button>
           <div class="term-controls">
@@ -572,11 +590,6 @@
   </div>
   <div class="wrap layout" id="calendar-page" role="tabpanel" aria-labelledby="show-school-events">
     <noscript><p class="empty">Enable JavaScript to browse the event calendar.</p></noscript>
-    <ul class="school-status-key" aria-label="Event status colour key">
-      <li><span class="school-status-dot" data-status="confirmed" aria-hidden="true"></span>Confirmed</li>
-      <li><span class="school-status-dot" data-status="planned" aria-hidden="true"></span>Planned</li>
-      <li><span class="school-status-dot" data-status="suggested" aria-hidden="true"></span>Suggested</li>
-    </ul>
     <section id="school-calendar-overview" aria-label="School events calendar">
       <div id="school-calendar-months" class="holiday-year-grid"></div>
     </section>
@@ -1000,7 +1013,7 @@
         ? schoolCalendarRoute(school.hash)
         : null;
       previousCalendarWasSchool = !showHolidays;
-      document.getElementById('school-calendar-total').hidden = showHolidays;
+      document.getElementById('school-calendar-summary').hidden = showHolidays;
       tabs.forEach((tab, index) => {
         const selected = tab === (showHolidays ? holidays : school);
         tab.setAttribute('aria-selected', String(selected));
