@@ -43,11 +43,28 @@
   .crest-leaf { position: absolute; inset: 0; width: 100%; height: 100%; }
   .school-name { font: bold 17px/1.19 var(--heading-font); letter-spacing: .235em; }
   .hero {
+    --hero-artwork: url("/events/hero-background.jpg?v=13594f4");
+    position: relative;
+    isolation: isolate;
     background-color: #e4f2fb;
-    background-image: url("/events/hero-background.jpg?v=13594f4");
+    background-image: var(--hero-artwork);
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
+  }
+  @media (min-width: 501px) {
+    .hero:has(#school-hero:not([hidden]))::before {
+      content: "";
+      position: absolute;
+      inset: auto auto 0 0;
+      z-index: -1;
+      width: min(60vw, 430px);
+      height: 118px;
+      background: var(--hero-artwork) left bottom / auto 415px no-repeat;
+      mask-image: linear-gradient(to right, #000 68%, transparent), linear-gradient(to top, #000 38%, transparent);
+      mask-composite: intersect;
+      pointer-events: none;
+    }
   }
   .hero-layout { container-type: inline-size; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) clamp(145px, 25vw, 255px); align-items: center; gap: 20px; min-height: 296px; padding-block: 34px 20px; }
   .eyebrow, .intro { font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
@@ -296,12 +313,13 @@
     .crest { width: 46px; }
     .school-name { font-size: 11px; }
   }
-  .calendar-switch { border-bottom: 1px solid var(--rule); }
+  .calendar-switch { border-bottom: 2px solid var(--blue); }
   .calendar-switch[hidden], [hidden].holidays-page, .holiday-year-view[hidden], .holiday-month-view[hidden] { display: none; }
   .calendar-switch .wrap { display: flex; align-items: end; gap: 6px; min-height: 54px; }
-  .calendar-switch .admin-tab { display: flex; align-items: end; gap: 6px; padding: 10px 12px; font-size: 18px; line-height: 1.15; white-space: nowrap; }
-  .calendar-switch .admin-tab[aria-selected="true"],
-  .calendar-switch .admin-tab[aria-selected="true"]::after { background: var(--paper); }
+  .calendar-switch .admin-tab { display: flex; align-items: end; gap: 6px; min-height: 43px; padding: 10px 12px; color: #000; font-size: 18px; line-height: 1.15; white-space: nowrap; }
+  .calendar-switch .admin-tab[aria-selected="false"] { font-size: 16px; }
+  .calendar-switch .admin-tab[aria-selected="true"] { border-color: var(--blue); border-width: 2px; padding: 9px 11px 10px; background: var(--paper); }
+  .calendar-switch .admin-tab[aria-selected="true"]::after { content: none; }
   .calendar-switch .admin-tab svg { flex: none; width: 19.2px; height: 19.2px; }
 
   .holidays-page { padding-block: 13px 50px; color: #20304d; }
@@ -394,7 +412,9 @@
   }
   @media (max-width: 735px) {
     .calendar-switch .wrap { min-height: 50px; gap: 4px; }
-    .calendar-switch .admin-tab { padding-inline: clamp(4px, calc(4vw - 9px), 10px); gap: 4px; font-size: 16px; text-align: left; white-space: normal; }
+    .calendar-switch .admin-tab { --tab-inset: clamp(4px, calc(4vw - 9px), 10px); padding-inline: var(--tab-inset); gap: 4px; font-size: 16px; text-align: left; white-space: normal; }
+    .calendar-switch .admin-tab[aria-selected="false"] { font-size: 14px; }
+    .calendar-switch .admin-tab[aria-selected="true"] { padding-inline: calc(var(--tab-inset) - 1px); }
     .calendar-switch .admin-tab svg { width: 16.8px; height: 16.8px; }
     .holiday-desktop { display: none; }
     .holiday-mobile { display: block; }
