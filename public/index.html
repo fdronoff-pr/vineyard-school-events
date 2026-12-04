@@ -196,10 +196,6 @@
   .group-options { display: flex; gap: 9px 14px; flex-wrap: wrap; }
   .group-options label { display: inline-flex; align-items: center; gap: 4px; }
   .form-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
-  .admin-toolbar { display: flex; min-height: 64px; align-items: end; justify-content: space-between; gap: 6px; border-bottom: 1px solid var(--blue); }
-  .admin-toolbar .admin-add-action { align-self: flex-start; }
-  .admin-toolbar .admin-add-action[hidden] { display: none; }
-  .admin-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
   .admin-tab, .month-tabs .month-tab { position: relative; border-radius: 9px 9px 0 0; border-color: var(--rule); border-bottom: 0; background: #f3f8fe; color: var(--blue); font-weight: normal; }
   .admin-tab[aria-selected="true"] { background: #fffdf8; color: var(--blue); font-weight: bold; }
   .admin-tab[aria-selected="true"]::after { content: ""; position: absolute; right: 0; bottom: -1px; left: 0; height: 1px; background: #fffdf8; }
@@ -234,29 +230,28 @@
     .school-calendar-summary { max-width: 70px; overflow-wrap: anywhere; }
   }
   .calendar-filters:not(:has(.filters:not([hidden]))) { display: none; }
-  .month-filter { background: white; color: var(--blue); }
-  .month-filter[aria-pressed="true"] { background: var(--blue); color: white; }
-  .section-card.admin-panel { margin-top: 0; border-top: 0; border-radius: 0 0 14px 14px; }
-  .admin-filter-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; margin-bottom: 18px; padding: 10px; border: 1px solid var(--rule); border-radius: 8px; background: #e8f2fc; }
-  .admin-filters { display: flex; align-items: center; gap: 5px; }
-  .admin-filter-selectors { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  .admin-filters .term-arrow { flex: 0 0 22px; }
-  .calendar-months .month-filter { font-weight: normal; }
-  .admin-filters select:not(.year-control) { max-width: 100%; min-height: 40px; padding: 5px 28px 5px 8px; border: 1px solid var(--rule); border-radius: 7px; background-color: white; }
-  .admin-filters .year-control { --year-inset: 15px; width: 108px; min-height: 40px; }
-  @media (max-width: 430px) {
-    .admin-filter-selectors { gap: 4px; font-size: 13px; }
-    .admin-filters select:not(.year-control) { background-position: right 6px center; padding-inline: 5px 17px; }
-    .admin-filters .year-control { --year-inset: 5px; width: 83px; font-size: 18px; }
+  .admin-page { padding-block-start: 0; }
+  .admin-calendar-actions { display: flex; justify-content: flex-end; gap: 8px; margin-block-start: 32px; }
+  .admin-calendar-actions [hidden] { display: none; }
+  .admin-calendar-panel { margin-block-start: 32px; }
+  #admin-month-cards[hidden] { display: none; }
+  #admin-month-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); overflow-wrap: anywhere; }
+  #admin-calendar[data-type="events"] .holiday-card-list li { align-items: start; }
+  #admin-selected-day .admin-row { grid-template-columns: minmax(0, 1fr); }
+  #admin-selected-day .action { font-size: 13px; padding: 5px 8px; }
+  #admin-calendar .school-calendar-count { display: none; }
+  @media (max-width: 735px) {
+    .console-switch .wrap { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .console-switch .admin-tab { flex-direction: column; align-items: center; justify-content: end; min-height: 68px; text-align: center; overflow-wrap: anywhere; }
+    .console-switch .admin-tab[aria-selected="true"] { min-height: calc(68px + var(--active-tab-border)); font-size: clamp(14px, 3.8vw, 16px); }
+    .console-switch .admin-tab[aria-selected="false"] { font-size: clamp(12px, 3.4vw, 14px); }
+    #admin-month-days .holiday-day { min-height: 52px; padding: 3px; }
+    #admin-month-days .school-calendar-chip { display: none; }
+    #admin-calendar .school-calendar-count { display: block; text-align: center; font-size: 12px; }
   }
-  .calendar-months { display: flex; gap: 7px; max-width: 100%; overflow-x: auto; padding: 5px; scrollbar-width: thin; scrollbar-color: #6187b1 transparent; }
-  .calendar-months { margin: -5px -5px -5px auto; }
-  .month-filter { flex: 0 0 auto; white-space: nowrap; border-color: var(--rule); color: var(--ink); padding-inline: 11px; }
-  @media (max-width: 740px) {
-    .admin-toolbar { flex-direction: column; align-items: flex-start; }
-    .admin-toolbar .admin-add-action { order: -1; align-self: flex-end; margin-bottom: 6px; }
-    .admin-filter-row { display: grid; grid-template-columns: minmax(0, 1fr); }
-    .calendar-months { margin-inline: -5px; }
+  @media (max-width: 530px) {
+    .admin-page > .calendar-filters { flex-wrap: wrap; }
+    .admin-calendar-actions { margin-block-start: 4px; margin-inline-start: auto; }
   }
   #holiday-form { margin-block: 16px; }
   #holiday-country-help { margin: -10px 0 0; color: var(--muted); }
@@ -373,14 +368,14 @@
   .holiday-card-association { display: block; color: var(--muted); font-size: 11px; }
   .holiday-footer { flex-wrap: wrap; margin-top: 17px; color: #526582; font-size: 13px; }
   .holiday-footer p:first-child { display: flex; align-items: center; gap: 5px; }
-  .school-calendar-summary, #calendar-page {
+  .school-calendar-summary, #calendar-page, #admin-page {
     --event-confirmed: #23734e;
     --event-planned: #345b9a;
     --event-suggested: #8c5a17;
   }
-  :is(.school-calendar-summary, #calendar-page) [data-status="confirmed"] { --event-status: var(--event-confirmed); --event-fill: #e4f2e9; }
-  :is(.school-calendar-summary, #calendar-page) [data-status="planned"] { --event-status: var(--event-planned); --event-fill: #e8effc; }
-  :is(.school-calendar-summary, #calendar-page) [data-status="suggested"] { --event-status: var(--event-suggested); --event-fill: #fff1da; }
+  :is(.school-calendar-summary, #calendar-page, #admin-page) [data-status="confirmed"] { --event-status: var(--event-confirmed); --event-fill: #e4f2e9; }
+  :is(.school-calendar-summary, #calendar-page, #admin-page) [data-status="planned"] { --event-status: var(--event-planned); --event-fill: #e8effc; }
+  :is(.school-calendar-summary, #calendar-page, #admin-page) [data-status="suggested"] { --event-status: var(--event-suggested); --event-fill: #fff1da; }
   .school-status-key { display: flex; justify-content: end; gap: 6px 16px; margin: 3px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 13px; }
   .school-status-key li { display: flex; align-items: center; gap: 6px; }
   @media (max-width: 620px) {
@@ -390,18 +385,18 @@
   }
   .school-status-dot { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--event-status); }
   .school-status-date { display: grid; flex: none; place-items: center; width: 25px; height: 25px; font-size: 12px; font-weight: bold; }
-  .school-status-date[data-status], #school-calendar-days .holiday-day-number[data-status] {
+  .school-status-date[data-status], :is(#school-calendar-days, #admin-month-days) .holiday-day-number[data-status] {
     border-radius: 50%;
     background: var(--event-status);
     color: #fff;
   }
-  #school-calendar-days .holiday-day-number[data-status="mixed"] {
+  :is(#school-calendar-days, #admin-month-days) .holiday-day-number[data-status="mixed"] {
     background: radial-gradient(circle, #fff 0 51%, transparent 56%), var(--date-ring);
     color: var(--ink);
   }
   #school-calendar-months .holiday-card-list li { align-items: start; }
   .school-term-event-name { padding-top: 3px; }
-  #school-calendar-days .school-calendar-chip[data-status] { background: var(--event-fill); color: var(--event-status); }
+  :is(#school-calendar-days, #admin-month-days) .school-calendar-chip[data-status] { background: var(--event-fill); color: var(--event-status); }
   #school-calendar-days .school-calendar-count { color: var(--muted); }
   #school-calendar-overview[hidden], #school-calendar-month[hidden] { display: none; }
   #school-calendar-overview .holiday-year-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
@@ -554,6 +549,13 @@
     <a class="action admin-tab" id="show-holidays" href="#holidays" role="tab" aria-controls="holidays-page" aria-selected="false" tabindex="-1"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#287cbe"/><path fill="#8ad4a0" d="M8.2 1.4 6 4.5l.8 1.9-2.2 2.4L2 8.3a8 8 0 0 1 6.2-6.9ZM16 3.3l-2 2-.4 2.5 3 2.4 2.2-.3A9 9 0 0 0 16 3.3ZM7.6 9.3l3.1 1.4.4 2 2 1.1-.6 2.6-2.2 2.3-1.6-4.1-2.2-1.3z"/><circle cx="10" cy="10" r="8.5" fill="none" stroke="#28629a"/></svg><span>International celebrations</span></a>
   </div>
 </div>
+    <div id="admin-calendar-switch" class="calendar-switch console-switch" hidden>
+      <div class="wrap admin-tabs" role="tablist" aria-label="Event types">
+        <button type="button" class="action admin-tab" id="admin-calendar-tab" role="tab" data-type="events" aria-controls="admin-calendar-panel" aria-selected="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path fill="#f3b84e" d="M4 9h12v9H4z"/><path fill="#cc654e" d="m2 10 8-7 8 7z"/><path fill="#306eb0" d="M8 18v-5h4v5ZM10 3V0h5v2h-4v1z"/><path fill="#fffdf8" d="M5.5 11h2v2h-2zm7 0h2v2h-2z"/><path stroke="#38649c" stroke-linecap="round" d="M2 18.5h16"/></svg><span>Calendar events</span></button>
+        <button type="button" class="action admin-tab" id="admin-suggestions-tab" role="tab" data-type="suggestions" aria-controls="admin-suggestions-panel" aria-selected="false" tabindex="-1"><svg viewBox="0 0 20 20" aria-hidden="true"><path fill="#f3b84e" d="M10 1a6 6 0 0 0-3.6 10.8c.7.5 1 1.4 1 2.2h5.2c0-.8.3-1.7 1-2.2A6 6 0 0 0 10 1Z"/><path fill="#306eb0" d="M7.4 15h5.2v1.5H7.4zm1 2.5h3.2L10 19z"/><path d="M8 7l2 2 2-2" fill="none" stroke="#fffdf8" stroke-width="1.2" stroke-linecap="round"/></svg><span>Suggested events<span id="admin-suggestions-count"></span></span></button>
+        <button type="button" class="action admin-tab" id="admin-holidays-tab" role="tab" data-type="holidays" aria-controls="admin-holidays-panel" aria-selected="false" tabindex="-1"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#287cbe"/><path fill="#8ad4a0" d="M8.2 1.4 6 4.5l.8 1.9-2.2 2.4L2 8.3a8 8 0 0 1 6.2-6.9ZM16 3.3l-2 2-.4 2.5 3 2.4 2.2-.3A9 9 0 0 0 16 3.3ZM7.6 9.3l3.1 1.4.4 2 2 1.1-.6 2.6-2.2 2.3-1.6-4.1-2.2-1.3z"/><circle cx="10" cy="10" r="8.5" fill="none" stroke="#28629a"/></svg><span>International celebrations</span></button>
+      </div>
+    </div>
   </div>
   <div class="wrap calendar-filters">
     <div class="filters" id="school-filters">
@@ -751,35 +753,44 @@
         <p id="editor-feedback" class="feedback" role="status" hidden></p>
       </form>
   </section>
-  <section class="wrap workspace" id="admin-page" hidden>
-    <p id="admin-feedback" class="feedback" role="status"></p>
-    <div class="admin-toolbar">
-      <div class="admin-tabs" role="tablist" aria-label="Event types">
-        <button type="button" class="action admin-tab" id="admin-calendar-tab" role="tab" aria-controls="admin-calendar-panel" aria-selected="true">Calendar events</button>
-        <button type="button" class="action admin-tab" id="admin-suggestions-tab" role="tab" aria-controls="admin-suggestions-panel" aria-selected="false" tabindex="-1">Suggested events<span id="admin-suggestions-count"></span></button>
-        <button type="button" class="action admin-tab" id="admin-holidays-tab" role="tab" aria-controls="admin-holidays-panel" aria-selected="false" tabindex="-1">International celebrations</button>
-      </div>
-      <a id="add-event" class="action admin-add-action" href="/events/admin/add">Add event</a>
-      <button id="add-celebration" class="action admin-add-action" type="button" aria-controls="add-holiday" aria-expanded="false" hidden>Add Celebration</button>
-    </div>
-    <section class="section-card admin-panel" id="admin-calendar-panel" role="tabpanel" aria-labelledby="admin-calendar-tab">
-      <div class="admin-filter-row" id="admin-period-filters">
-        <div class="admin-filters">
-          <button type="button" class="term-arrow" id="admin-previous-term" aria-label="Previous term"></button>
-          <div class="admin-filter-selectors">
-            <select class="year-control" id="admin-year" aria-label="Year"><option>2025</option><option>2026</option><option>2027</option></select>
-            <select id="admin-term" aria-label="Term"><option value="1">Term 1 (Jan–Jun)</option><option value="2">Term 2 (Sep–Dec)</option></select>
+  <section class="workspace admin-page" id="admin-page" hidden>
+    <div class="wrap calendar-filters">
+      <div id="admin-period-filters" class="filters">
+        <button type="button" class="term-arrow" id="admin-previous-term" aria-label="Previous term"></button>
+        <div class="term-controls">
+          <select class="year-control" id="admin-year" aria-label="Year"><option>2025</option><option>2026</option><option>2027</option></select>
+          <div class="terms" role="group" aria-label="Term">
+            <button type="button" data-term="1" aria-pressed="false">Term 1</button>
+            <button type="button" data-term="2" aria-pressed="false">Term 2</button>
           </div>
-          <button type="button" class="term-arrow" id="admin-next-term" aria-label="Next term"></button>
         </div>
-        <div id="calendar-month-filters" class="calendar-months" role="group" aria-label="Month"></div>
+        <button type="button" class="term-arrow" id="admin-next-term" aria-label="Next term"></button>
       </div>
-      <ul id="admin-events" class="admin-list"></ul>
-    </section>
-    <section class="section-card admin-panel" id="admin-suggestions-panel" role="tabpanel" aria-labelledby="admin-suggestions-tab" hidden>
-      <ul id="admin-suggestions" class="admin-list"></ul>
-    </section>
-    <section class="section-card admin-panel" id="admin-holidays-panel" role="tabpanel" aria-labelledby="admin-holidays-tab" hidden>
+      <div class="admin-calendar-actions">
+        <a id="add-event" class="action" href="/events/admin/add">Add event</a>
+        <button id="add-celebration" class="action" type="button" aria-controls="add-holiday" aria-expanded="false" hidden>Add Celebration</button>
+      </div>
+    </div>
+    <div class="wrap">
+      <p id="admin-feedback" class="feedback" role="status" hidden></p>
+      <section class="admin-calendar-panel" id="admin-calendar-panel" role="tabpanel" aria-labelledby="admin-calendar-tab">
+        <div id="admin-calendar">
+          <div id="admin-month-cards" class="holiday-year-grid"></div>
+          <section id="admin-month" aria-labelledby="admin-month-heading" hidden>
+            <a id="admin-back-to-term" class="holiday-back">‹ Back to term view</a>
+            <div class="holiday-heading">
+              <h2 id="admin-month-heading"></h2>
+              <nav id="admin-month-nav" class="holiday-month-nav" aria-label="Previous and next months"></nav>
+            </div>
+            <div class="holiday-month-layout">
+              <div id="admin-month-days" class="holiday-grid" role="group" aria-labelledby="admin-month-heading"></div>
+              <section id="admin-selected-day" class="holiday-panel" aria-live="polite"></section>
+            </div>
+          </section>
+        </div>
+      </section>
+      <section class="admin-calendar-panel" id="admin-suggestions-panel" role="tabpanel" aria-labelledby="admin-suggestions-tab" hidden></section>
+      <section class="admin-calendar-panel" id="admin-holidays-panel" role="tabpanel" aria-labelledby="admin-holidays-tab" hidden>
       <div id="add-holiday" class="editor" hidden>
         <form id="holiday-form" class="fields">
           <label>Holiday name <input name="name" maxlength="120" required></label>
@@ -798,9 +809,9 @@
           </div>
         </form>
       </div>
-      <p id="holiday-admin-feedback" class="feedback" role="status"></p>
-      <ul id="admin-holidays" class="admin-list"></ul>
-    </section>
+        <p id="holiday-admin-feedback" class="feedback" role="status" hidden></p>
+      </section>
+    </div>
   </section>
 </main>
 <script>
@@ -834,6 +845,7 @@
     document.title = heading + " | Vineyard School Events";
     document.querySelector("#title").textContent = heading;
     document.querySelector("#calendar-switch").hidden = true;
+    document.querySelector("#admin-calendar-switch").hidden = mode !== "admin";
     document.querySelector(".intro").hidden = true;
     document.querySelector("#school-filters").hidden = true;
     document.querySelector("#calendar-page").hidden = true;
@@ -1105,6 +1117,18 @@
       const link = calendarElement('a', null, direction < 0 ? '‹ ' + name : name + ' ›');
       link.href = monthHref(targetYear, targetMonth);
       nav.append(link);
+    }
+  }
+
+  function colourDayNumber(number, events) {
+    const statuses = ['confirmed', 'planned', 'suggested'].filter(status => events.some(event => event.status === status));
+    if (statuses.length === 1) {
+      number.dataset.status = statuses[0];
+    } else if (statuses.length > 1) {
+      number.dataset.status = 'mixed';
+      const segment = 100 / statuses.length;
+      const stops = statuses.map((status, index) => 'var(--event-' + status + ') ' + index * segment + '% ' + (index + 1) * segment + '%');
+      number.style.setProperty('--date-ring', 'conic-gradient(' + stops.join(', ') + ')');
     }
   }
 
@@ -1494,18 +1518,6 @@
       dot.setAttribute('aria-label', label);
       dot.title = label;
       return dot;
-    }
-
-    function colourDayNumber(number, events) {
-      const statuses = ['confirmed', 'planned', 'suggested'].filter(status => events.some(event => event.status === status));
-      if (statuses.length === 1) {
-        number.dataset.status = statuses[0];
-      } else if (statuses.length > 1) {
-        number.dataset.status = 'mixed';
-        const segment = 100 / statuses.length;
-        const stops = statuses.map((status, index) => 'var(--event-' + status + ') ' + index * segment + '% ' + (index + 1) * segment + '%');
-        number.style.setProperty('--date-ring', 'conic-gradient(' + stops.join(', ') + ')');
-      }
     }
 
     function renderEvent(event) {
@@ -1948,7 +1960,7 @@
     const output = document.querySelector("#editor-feedback");
     const submit = form.querySelector('[type="submit"]');
     const suggestionId = editId ? null : new URLSearchParams(location.search).get("suggestion");
-    const returnPath = editId ? readReturnPath("/events/admin", "/events/view/" + editId) : null;
+    const returnPath = readReturnPath("/events/admin", ...(editId ? ["/events/view/" + editId] : []));
     const removedPhotos = new Set();
     const sync = groupControls(form);
 
@@ -2023,7 +2035,7 @@
         });
         if (returnPath) {
           const destination = new URL(returnPath, location.origin);
-          if (destination.pathname === "/events/admin") destination.searchParams.set("updated", "1");
+          if (destination.pathname === "/events/admin") destination.searchParams.set(editId ? "updated" : "created", "1");
           location.replace(destination.href);
         } else {
           location.replace("/events/admin?" + (editId ? "updated=1" : "created=1") + "&period=" + details.event_date.slice(0, 7));
@@ -2035,7 +2047,7 @@
     });
   }
 
-  function setupHolidayAdmin(matchesPeriod, refreshEvents, adminReturnPath) {
+  function setupHolidayAdmin(renderCalendar, refreshEvents, adminReturnPath, openHolidayDate) {
     const editor = document.querySelector("#add-holiday");
     const addCelebration = document.querySelector("#add-celebration");
     function showEditor(open) {
@@ -2053,87 +2065,81 @@
       showEditor(false);
     });
     const status = document.querySelector("#holiday-admin-feedback");
-    const list = document.querySelector("#admin-holidays");
     const formatDate = calendarFormatter({ dateStyle: "medium" });
     let holidays;
     let loading = false;
 
-    function render() {
-      if (!holidays) return;
-      const rows = holidays.filter(holiday => matchesPeriod(holiday.holiday_date.slice(0, 7))).sort((a, b) => a.holiday_date.localeCompare(b.holiday_date) || a.name.localeCompare(b.name));
-      list.replaceChildren(...rows.map(holiday => {
-        const row = calendarElement("li", "admin-row");
-        row.toggleAttribute("data-linked-event", Boolean(holiday.linked_event_id));
-        const details = calendarElement("div");
-        const title = calendarElement("strong");
-        title.append(holidayMarker(holiday.countries), " ", holiday.name);
-        const start = new Date(holiday.holiday_date + "T00:00:00Z");
-        const date = holiday.end_date ? formatDate.formatRange(start, new Date(holiday.end_date + "T00:00:00Z")) : formatDate.format(start);
-        details.append(title, calendarElement("p", null, date));
-        const remove = calendarElement("button", "action action-danger", "Remove");
-        remove.type = "button";
-        remove.setAttribute("aria-label", "Remove " + holiday.name);
-        remove.addEventListener("click", async () => {
-          if (!window.confirm("Remove “" + holiday.name + "” from the public calendar?")) return;
+    function renderRow(holiday, selectedDate) {
+      const row = calendarElement("li", "admin-row");
+      row.toggleAttribute("data-linked-event", Boolean(holiday.linked_event_id));
+      const details = calendarElement("div");
+      const title = calendarElement("strong");
+      title.append(holidayMarker(holiday.countries), " ", holiday.name);
+      const start = new Date(holiday.holiday_date + "T00:00:00Z");
+      const date = holiday.end_date ? formatDate.formatRange(start, new Date(holiday.end_date + "T00:00:00Z")) : formatDate.format(start);
+      details.append(title, calendarElement("p", null, date));
+      const remove = calendarElement("button", "action action-danger", "Remove");
+      remove.type = "button";
+      remove.setAttribute("aria-label", "Remove " + holiday.name);
+      remove.addEventListener("click", async () => {
+        if (!window.confirm("Remove “" + holiday.name + "” from the public calendar?")) return;
+        remove.disabled = true;
+        try {
+          await eventsApi("admin/holidays/" + encodeURIComponent(holiday.id), { method: "DELETE" });
+          holidays = holidays.filter(record => record.id !== holiday.id);
+          renderCalendar();
+          feedback(status, "Holiday removed.");
+        } catch (error) {
+          feedback(status, error.message, true);
+          remove.disabled = false;
+        }
+      });
+      const actions = calendarElement("div", "form-actions");
+      if (holiday.linked_event_id) {
+        const link = calendarElement("a", "action action-secondary", "View event");
+        link.href = withReturn("/events/view/" + encodeURIComponent(holiday.linked_event_id), adminReturnPath());
+        link.setAttribute("aria-label", "View event for " + holiday.name);
+        actions.append(link);
+      } else {
+        const add = calendarElement("button", "action action-secondary", "Add event");
+        add.type = "button";
+        add.setAttribute("aria-label", "Add event for " + holiday.name);
+        const summer = ["07", "08"].includes(holiday.holiday_date.slice(5, 7));
+        const schoolDate = document.createElement("input");
+        schoolDate.type = "date";
+        schoolDate.min = "2025-01-01";
+        schoolDate.max = "2027-12-31";
+        schoolDate.setAttribute("aria-label", "School event date for " + holiday.name);
+        schoolDate.hidden = true;
+        add.addEventListener("click", async () => {
+          if (summer && !schoolDate.value) {
+            schoolDate.hidden = false;
+            schoolDate.focus();
+            feedback(status, "Choose a school-calendar date outside July and August, then select Add event.");
+            return;
+          }
+          add.disabled = true;
           remove.disabled = true;
           try {
-            await eventsApi("admin/holidays/" + encodeURIComponent(holiday.id), { method: "DELETE" });
-            holidays = holidays.filter(record => record.id !== holiday.id);
-            render();
-            feedback(status, "Holiday removed.");
+            const result = await eventsApi("admin/holidays/" + encodeURIComponent(holiday.id) + "/event", {
+              method: "POST", body: JSON.stringify({ event_date: summer ? schoolDate.value : selectedDate }),
+            });
+            holiday.linked_event_id = result.id;
+            renderCalendar();
+            feedback(status, result.created ? "Added as Suggested in School Events." : "Already on the School Events calendar.");
+            void refreshEvents();
           } catch (error) {
             feedback(status, error.message, true);
+          } finally {
             remove.disabled = false;
+            add.disabled = false;
           }
         });
-        const actions = calendarElement("div", "form-actions");
-        if (holiday.linked_event_id) {
-          const link = calendarElement("a", "action action-secondary", "View event");
-          link.href = withReturn("/events/view/" + encodeURIComponent(holiday.linked_event_id), adminReturnPath());
-          link.setAttribute("aria-label", "View event for " + holiday.name);
-          actions.append(link);
-        } else {
-          const add = calendarElement("button", "action action-secondary", "Add event");
-          add.type = "button";
-          add.setAttribute("aria-label", "Add event for " + holiday.name);
-          const summer = ["07", "08"].includes(holiday.holiday_date.slice(5, 7));
-          const schoolDate = document.createElement("input");
-          schoolDate.type = "date";
-          schoolDate.min = "2025-01-01";
-          schoolDate.max = "2027-12-31";
-          schoolDate.setAttribute("aria-label", "School event date for " + holiday.name);
-          schoolDate.hidden = true;
-          add.addEventListener("click", async () => {
-            if (summer && !schoolDate.value) {
-              schoolDate.hidden = false;
-              schoolDate.focus();
-              feedback(status, "Choose a school-calendar date outside July and August, then select Add event.");
-              return;
-            }
-            add.disabled = true;
-            remove.disabled = true;
-            try {
-              const result = await eventsApi("admin/holidays/" + encodeURIComponent(holiday.id) + "/event", {
-                method: "POST", body: JSON.stringify({ event_date: summer ? schoolDate.value : holiday.holiday_date }),
-              });
-              holiday.linked_event_id = result.id;
-              render();
-              feedback(status, result.created ? "Added as Suggested in School Events." : "Already on the School Events calendar.");
-              void refreshEvents();
-            } catch (error) {
-              feedback(status, error.message, true);
-            } finally {
-              remove.disabled = false;
-              add.disabled = false;
-            }
-          });
-          actions.append(schoolDate, add);
-        }
-        actions.append(remove);
-        row.append(details, actions);
-        return row;
-      }));
-      if (!rows.length) list.append(calendarElement("li", null, "No international celebrations match these filters."));
+        actions.append(schoolDate, add);
+      }
+      actions.append(remove);
+      row.append(details, actions);
+      return row;
     }
 
     form.addEventListener("submit", async event => {
@@ -2146,9 +2152,9 @@
           method: "POST", body: JSON.stringify(Object.fromEntries(new FormData(form))),
         });
         holidays.push(holiday);
-        render();
         form.reset();
         showEditor(false);
+        openHolidayDate(holiday.holiday_date);
         feedback(status, "Holiday added to the public calendar.");
       } catch (error) {
         feedback(status, error.message, true);
@@ -2165,7 +2171,7 @@
       feedback(status, "Loading holidays…");
       try {
         holidays = await eventsApi("admin/holidays");
-        render();
+        renderCalendar();
         feedback(status, "");
       } catch (error) {
         feedback(status, error.message, true);
@@ -2180,57 +2186,87 @@
       if (celebration) celebration.linked_event_id = null;
     }
 
-    return { load, render, unlink };
+    return { load, renderRow, unlink, records: () => holidays ?? [] };
   }
 
   function setupAdmin() {
-    const listFeedback = document.querySelector("#admin-feedback");
-    const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
+    const get = id => document.getElementById(id);
+    const listFeedback = get("admin-feedback");
+    const dateFormat = calendarFormatter({ dateStyle: "medium" });
     const submissionDate = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Europe/London" });
-    const submissionPeriod = new Intl.DateTimeFormat("sv-SE", { year: "numeric", month: "2-digit", timeZone: "Europe/London" });
-    const tabs = [...document.querySelectorAll("#admin-page .admin-tabs [role='tab']")];
-    const yearFilter = document.querySelector("#admin-year");
-    const termFilter = document.querySelector("#admin-term");
-    const previousTerm = document.querySelector("#admin-previous-term");
-    const nextTerm = document.querySelector("#admin-next-term");
-    const periodIndex = () => yearFilter.selectedIndex * termFilter.options.length + termFilter.selectedIndex;
-    const periodCount = yearFilter.options.length * termFilter.options.length;
-    const addEvent = document.querySelector("#add-event");
-    const addCelebration = document.querySelector("#add-celebration");
-    const calendarMonths = document.querySelector("#calendar-month-filters");
-    const monthName = new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: "UTC" });
-    const periodFilters = document.querySelector("#admin-period-filters");
-    const holidayAdmin = setupHolidayAdmin(matchesPeriod, loadLists, adminReturnPath);
+    const submissionIso = new Intl.DateTimeFormat("sv-SE", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: "Europe/London" });
+    const tabs = [...get("admin-calendar-switch").querySelectorAll('[role="tab"]')];
+    const yearFilter = get("admin-year");
+    const years = [...yearFilter.options].map(option => Number(option.value));
+    const termButtons = [...get("admin-period-filters").querySelectorAll("[data-term]")];
+    const previousTerm = get("admin-previous-term");
+    const nextTerm = get("admin-next-term");
+    const addEvent = get("add-event");
+    const addCelebration = get("add-celebration");
+    const calendar = get("admin-calendar");
+    const monthCards = get("admin-month-cards");
+    const monthView = get("admin-month");
+    const monthGrid = get("admin-month-days");
+    const dayPanel = get("admin-selected-day");
+    const suggestionCount = get("admin-suggestions-count");
+    const ukDate = submissionIso.format(new Date());
+    const holidayAdmin = setupHolidayAdmin(renderCalendar, loadLists, adminReturnPath, openHolidayDate);
     let calendarEvents = [];
     let suggestions;
-    const suggestionCount = document.querySelector("#admin-suggestions-count");
-    let selectedType = "events";
-    let selectedMonth = "";
+    let year;
+    let term;
+    let month;
+    let day;
+    let selectedType;
+    const lastMonth = { 1: 1, 2: 11 };
 
-    function adminReturnPath() {
-      const month = selectedMonth || (termFilter.value === "1" ? "01" : "09");
-      const params = new URLSearchParams({ tab: selectedType, period: yearFilter.value + "-" + month });
-      if (!selectedMonth) params.set("month", "all");
+    function monthsForTerm(type = selectedType, termNumber = term) {
+      return (type === "holidays" ? celebrationMonths : termMonths)[termNumber];
+    }
+
+    function adminPath(targetYear, targetTerm, targetMonth, targetDay, type = selectedType) {
+      const monthCode = String(targetMonth || monthsForTerm(type, targetTerm)[0]).padStart(2, "0");
+      const params = new URLSearchParams({ tab: type, period: targetYear + "-" + monthCode });
+      if (!targetMonth) params.set("month", "all");
+      if (targetDay) params.set("day", String(targetDay));
       return "/events/admin?" + params;
     }
 
-    function selectTab(tab, focus = true) {
-      for (const candidate of tabs) {
-        const selected = candidate === tab;
-        candidate.setAttribute("aria-selected", String(selected));
-        candidate.tabIndex = selected ? 0 : -1;
-        document.getElementById(candidate.getAttribute("aria-controls")).hidden = !selected;
+    function adminReturnPath() {
+      return adminPath(year, term, month, day);
+    }
+
+    function navigate(path) {
+      if (location.pathname + location.search !== path) history.pushState(null, "", path);
+      readLocation();
+    }
+
+    function openHolidayDate(date) {
+      const targetYear = Number(date.slice(0, 4));
+      const targetMonth = Number(date.slice(5, 7));
+      navigate(adminPath(targetYear, termViewOf(targetMonth), targetMonth, Number(date.slice(8)), "holidays"));
+    }
+
+    function selectPeriod(targetYear, targetTerm) {
+      if (targetYear === year && targetTerm === term) return;
+      const available = monthsForTerm(selectedType, targetTerm);
+      const remembered = lastMonth[targetTerm];
+      const targetMonth = month ? (targetTerm === term ? month : available.includes(remembered) ? remembered : available[0]) : null;
+      navigate(adminPath(targetYear, targetTerm, targetMonth, null));
+    }
+
+    function stepTerm(direction) {
+      const index = years.indexOf(year) * 2 + term - 1 + direction;
+      if (index >= 0 && index < years.length * 2) selectPeriod(years[Math.floor(index / 2)], index % 2 + 1);
+    }
+
+    function selectTab(tab) {
+      const type = tab.dataset.type;
+      if (type !== selectedType) {
+        const targetMonth = monthsForTerm(type).includes(month) ? month : null;
+        navigate(adminPath(year, term, targetMonth, targetMonth ? day : null, type));
       }
-      selectedType = tab === tabs[0] ? "events" : tab === tabs[1] ? "suggestions" : "holidays";
-      addEvent.hidden = selectedType !== "events";
-      addCelebration.hidden = selectedType !== "holidays";
-      listFeedback.hidden = selectedType === "holidays";
-      document.getElementById(tab.getAttribute("aria-controls")).prepend(periodFilters);
-      if (selectedMonth && !monthsForSelectedTerm().includes(Number(selectedMonth))) selectedMonth = "";
-      renderCalendarMonths();
-      renderSelectedList();
-      if (selectedType === "holidays") void holidayAdmin.load();
-      if (focus) tab.focus();
+      tab.focus();
     }
 
     for (const [index, tab] of tabs.entries()) {
@@ -2286,7 +2322,7 @@
         const create = document.createElement("a");
         create.className = "action";
         create.textContent = "Create event";
-        create.href = "/events/admin/add?suggestion=" + encodeURIComponent(record.id);
+        create.href = "/events/admin/add?" + new URLSearchParams({ suggestion: record.id, returnTo: adminReturnPath() });
         actions.append(create);
       } else {
         const edit = document.createElement("a");
@@ -2324,90 +2360,189 @@
       return row;
     }
 
-    function renderList(type, records, emptyMessage) {
-      const target = document.querySelector("#admin-" + type);
-      const empty = document.createElement("li");
-      empty.textContent = emptyMessage;
-      target.replaceChildren(...(records.length ? records.map(record => adminRow(record, type)) : [empty]));
+    function recordDate(record, type = selectedType) {
+      if (type === "holidays") return record.holiday_date;
+      if (type === "suggestions") return submissionIso.format(new Date(record.created_at));
+      return record.event_date;
     }
 
-    function monthsForSelectedTerm(type = selectedType) {
-      return (type === "holidays" ? celebrationMonths : termMonths)[termFilter.value];
-    }
-
-    function matchesPeriod(period, type = selectedType) {
-      const month = period.slice(5, 7);
-      const term = monthsForSelectedTerm(type);
-      const monthFilter = term.includes(Number(selectedMonth)) ? selectedMonth : "";
-      return period.startsWith(yearFilter.value + "-") &&
-        (monthFilter ? month === monthFilter : term.includes(Number(month)));
-    }
-
-    function renderSelectedList() {
-      const currentPath = adminReturnPath();
-      if (location.pathname + location.search !== currentPath) history.replaceState(null, "", currentPath);
-      previousTerm.disabled = periodIndex() === 0;
-      nextTerm.disabled = periodIndex() === periodCount - 1;
-      for (const button of calendarMonths.querySelectorAll("button")) {
-        button.setAttribute("aria-pressed", String(button.dataset.month === selectedMonth));
-      }
-      const matchingSuggestions = suggestions?.filter(record => matchesPeriod(submissionPeriod.format(new Date(record.created_at)), "suggestions"));
-      suggestionCount.textContent = matchingSuggestions ? " (" + matchingSuggestions.length + ")" : "";
-      if (selectedType === "holidays") {
-        holidayAdmin.render();
-        return;
-      }
-      const records = selectedType === "events"
-        ? calendarEvents.filter(record => matchesPeriod(record.event_date.slice(0, 7)))
-        : matchingSuggestions ?? [];
-      renderList(selectedType, records, selectedType === "events"
-        ? "No calendar events match these filters." : "No suggested events match these filters.");
-    }
-
-    function renderCalendarMonths() {
-      termFilter.options[0].textContent = selectedType === "holidays" ? "Term 1 (Jan–Aug)" : "Term 1 (Jan–Jun)";
-      const entries = [["", "Whole term"], ...monthsForSelectedTerm().map(month => [
-        String(month).padStart(2, "0"), monthName.format(new Date(Date.UTC(2026, month - 1, 1))),
-      ])];
-      calendarMonths.replaceChildren(...entries.map(([month, label]) => {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "action month-filter";
-        button.dataset.month = month;
-        button.textContent = label;
-        button.addEventListener("click", () => {
-          selectedMonth = month;
-          renderSelectedList();
-        });
-        return button;
+    function renderTerm(months, records) {
+      monthCards.replaceChildren(...months.map(number => {
+        const label = calendarMonthName.format(calendarDate(year, number, 1));
+        const card = calendarElement("a", "holiday-month-card");
+        card.href = adminPath(year, term, number, null);
+        card.setAttribute("aria-label", label);
+        const heading = calendarElement("div", "holiday-card-heading");
+        const arrow = calendarElement("span", "holiday-card-arrow", "›");
+        arrow.setAttribute("aria-hidden", "true");
+        heading.append(calendarElement("h3", null, label), arrow);
+        const rows = calendarElement("ul", "holiday-card-list");
+        const prefix = year + "-" + String(number).padStart(2, "0");
+        let previousDate;
+        for (const {record, date} of records) {
+          if (!date.startsWith(prefix)) continue;
+          const row = calendarElement("li");
+          const dateLabel = termCardDate(date, previousDate);
+          row.append(dateLabel);
+          if (selectedType === "events") {
+            if (previousDate !== date) {
+              dateLabel.className = "school-status-date";
+              dateLabel.dataset.status = record.status;
+              dateLabel.title = eventStatusLabel(record.status);
+            } else {
+              dateLabel.className = "school-status-date";
+              const dot = calendarElement("span", "school-status-dot");
+              dot.dataset.status = record.status;
+              dot.title = eventStatusLabel(record.status);
+              dateLabel.append(dot);
+            }
+          } else if (selectedType === "holidays") {
+            row.append(holidayMarker(record.countries, true));
+          }
+          const nameClass = selectedType === "events" ? "holiday-card-copy school-term-event-name" : "holiday-card-copy";
+          row.append(calendarElement("span", nameClass, record.name));
+          previousDate = date;
+          rows.append(row);
+        }
+        card.append(heading, rows);
+        return card;
       }));
     }
 
-    function renderTermChange() {
-      selectedMonth = "";
-      renderCalendarMonths();
-      renderSelectedList();
+    function renderMonth(records) {
+      const dateOf = number => calendarDate(year, month, number);
+      const iso = number => dateOf(number).toISOString().slice(0, 10);
+      const entriesOn = number => {
+        const date = iso(number);
+        return records.filter(entry => entry.date <= date && date <= (entry.record.end_date || entry.date)).map(entry => entry.record);
+      };
+      function renderDay(number) {
+        for (const button of monthGrid.querySelectorAll("button[data-day]")) {
+          button.setAttribute("aria-pressed", String(Number(button.dataset.day) === number));
+        }
+        dayPanel.replaceChildren(calendarElement("p", "holiday-panel-label", "Selected day"), selectedDayHeading(dateOf(number)));
+        const entries = entriesOn(number);
+        if (!entries.length) {
+          const label = { events: "No events listed.", suggestions: "No suggestions submitted on this date.", holidays: "No celebrations listed." }[selectedType];
+          dayPanel.append(calendarElement("p", null, label));
+          return;
+        }
+        const rows = calendarElement("ul", "admin-list");
+        rows.append(...entries.map(record => selectedType === "holidays"
+          ? holidayAdmin.renderRow(record, iso(number)) : adminRow(record, selectedType)));
+        dayPanel.append(rows);
+      }
+
+      get("admin-month-heading").textContent = calendarFormatter({ month: "long", year: "numeric" }).format(dateOf(1));
+      get("admin-back-to-term").href = adminPath(year, term, null, null);
+      const months = [...monthsForTerm(selectedType, 1), ...monthsForTerm(selectedType, 2)];
+      renderMonthNavigation(get("admin-month-nav"), years, months, year, month,
+        (targetYear, targetMonth) => adminPath(targetYear, termViewOf(targetMonth), targetMonth, null));
+      renderMonthGrid(monthGrid, year, month, entriesOn, record => record.name, entries => {
+        if (!entries.length) return [];
+        const count = calendarElement("span", "school-calendar-count holiday-chip", String(entries.length));
+        return [count, ...entries.map(record => {
+          const chip = calendarElement("span", "holiday-chip school-calendar-chip", record.name);
+          if (selectedType === "holidays") chip.dataset.kind = record.kind;
+          else if (selectedType === "events") chip.dataset.status = record.status;
+          else chip.dataset.status = "suggested";
+          return chip;
+        })];
+      }, number => {
+        day = number;
+        history.replaceState(null, "", adminReturnPath());
+        addEvent.href = withReturn("/events/admin/add", adminReturnPath());
+        renderDay(number);
+      }, selectedType === "events" ? colourDayNumber : undefined);
+      const monthPrefix = iso(1).slice(0, 7);
+      const firstEntry = records.find(entry => entry.date.startsWith(monthPrefix));
+      renderDay(day ?? (firstEntry ? Number(firstEntry.date.slice(8)) : 1));
     }
 
-    function stepTerm(direction) {
-      const index = periodIndex() + direction;
-      if (index < 0 || index >= periodCount) return;
-      yearFilter.selectedIndex = Math.floor(index / termFilter.options.length);
-      termFilter.selectedIndex = index % termFilter.options.length;
-      renderTermChange();
+    function renderCalendar() {
+      const months = monthsForTerm();
+      const suggestionMonths = monthsForTerm("suggestions");
+      const suggestionMonth = suggestionMonths.includes(month) ? month : null;
+      const matchingSuggestions = suggestions?.filter(record => {
+        const date = recordDate(record, "suggestions");
+        const number = Number(date.slice(5, 7));
+        return Number(date.slice(0, 4)) === year && (suggestionMonth ? number === suggestionMonth : suggestionMonths.includes(number));
+      });
+      suggestionCount.textContent = matchingSuggestions ? " (" + matchingSuggestions.length + ")" : "";
+      const list = selectedType === "holidays" ? holidayAdmin.records() : selectedType === "events" ? calendarEvents : suggestions ?? [];
+      const records = list.map(record => ({record, date: recordDate(record)}))
+        .filter(({date}) => Number(date.slice(0, 4)) === year && months.includes(Number(date.slice(5, 7))))
+        .sort((a, b) => a.date.localeCompare(b.date));
+      monthCards.hidden = Boolean(month);
+      monthView.hidden = !month;
+      if (month) renderMonth(records);
+      else renderTerm(months, records);
+    }
+
+    function readLocation() {
+      const params = new URLSearchParams(location.search);
+      const type = params.get("tab");
+      const selectedTab = tabs.find(tab => tab.dataset.type === type) ?? tabs[0];
+      selectedType = selectedTab.dataset.type;
+      const requested = params.get("period");
+      const validPeriod = /^\d{4}-(0[1-9]|1[0-2])$/.test(requested ?? "");
+      const period = validPeriod ? requested : ukDate.slice(0, 7);
+      year = Math.max(years[0], Math.min(Number(period.slice(0, 4)), years.at(-1)));
+      const requestedMonth = Number(period.slice(5, 7));
+      term = termViewOf(requestedMonth);
+      const months = monthsForTerm();
+      month = validPeriod && params.get("month") !== "all"
+        ? (months.includes(requestedMonth) ? requestedMonth : months.at(-1)) : null;
+      day = month ? validCalendarDay(params.get("day"), year, month) : null;
+      if (month) lastMonth[term] = month;
+
+      for (const tab of tabs) {
+        const selected = tab === selectedTab;
+        tab.setAttribute("aria-selected", String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        get(tab.getAttribute("aria-controls")).hidden = !selected;
+      }
+      calendar.dataset.type = selectedType;
+      get(selectedTab.getAttribute("aria-controls")).append(calendar);
+      yearFilter.value = String(year);
+      termButtons.forEach(button => {
+        const first = button.dataset.term === "1";
+        button.setAttribute("aria-pressed", String(Number(button.dataset.term) === term));
+        button.setAttribute("aria-label", first ? (selectedType === "holidays" ? "Term 1, January to August" : "Term 1, January to June") : "Term 2, September to December");
+      });
+      previousTerm.disabled = year === years[0] && term === 1;
+      nextTerm.disabled = year === years.at(-1) && term === 2;
+      addEvent.hidden = selectedType !== "events";
+      addEvent.href = withReturn("/events/admin/add", adminReturnPath());
+      addCelebration.hidden = selectedType !== "holidays";
+      if (location.pathname + location.search !== adminReturnPath()) history.replaceState(null, "", adminReturnPath());
+      renderCalendar();
+      if (selectedType === "holidays") void holidayAdmin.load();
     }
 
     previousTerm.addEventListener("click", () => stepTerm(-1));
     nextTerm.addEventListener("click", () => stepTerm(1));
-    yearFilter.addEventListener("change", renderSelectedList);
-    termFilter.addEventListener("change", renderTermChange);
+    yearFilter.addEventListener("change", () => selectPeriod(Number(yearFilter.value), term));
+    termButtons.forEach(button => button.addEventListener("click", () => selectPeriod(year, Number(button.dataset.term))));
+    calendar.addEventListener("click", event => {
+      const link = event.target.closest(".holiday-month-card, .holiday-month-nav a, #admin-back-to-term");
+      if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      navigate(link.pathname + link.search);
+      const target = month ? get("admin-month-heading") : monthCards.querySelector("a");
+      if (target) {
+        if (month) target.tabIndex = -1;
+        target.focus({preventScroll:true});
+      }
+    });
+    window.addEventListener("popstate", readLocation);
 
     async function loadLists(message = "") {
       try {
         const data = await eventsApi("admin");
         calendarEvents = data.events;
         suggestions = [...data.suggestions].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
-        renderSelectedList();
+        renderCalendar();
         feedback(listFeedback, message);
       } catch (error) {
         feedback(listFeedback, error.message, true);
@@ -2415,26 +2550,9 @@
     }
 
     const params = new URLSearchParams(location.search);
-    const ukDate = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/London" });
-    const requestedPeriod = params.get("period");
-    const hasRequestedPeriod = /^\d{4}-(0[1-9]|1[0-2])$/.test(requestedPeriod ?? "");
-    const period = hasRequestedPeriod ? requestedPeriod : ukDate.slice(0, 7);
-    const supportedYears = [...yearFilter.options].map(option => Number(option.value));
-    const periodYear = Number(period.slice(0, 4));
-    const month = Number(period.slice(5, 7));
-    yearFilter.value = String(Math.max(supportedYears[0], Math.min(periodYear, supportedYears.at(-1))));
-    termFilter.value = String(termViewOf(month));
-    const periods = params.get("tab") === "holidays" ? celebrationMonths : termMonths;
-    selectedMonth = !hasRequestedPeriod || params.get("month") === "all" ? ""
-      : periods[termFilter.value].includes(month) ? period.slice(5, 7) : "06";
-    const requestedTab = params.get("tab");
-    selectTab(requestedTab === "holidays" ? tabs[2] : requestedTab === "suggestions" ? tabs[1] : tabs[0], false);
-    const selectedMonthButton = [...calendarMonths.querySelectorAll("button")].find(button => button.dataset.month === selectedMonth);
-    if (selectedMonthButton) {
-      calendarMonths.scrollLeft += Math.max(0, selectedMonthButton.getBoundingClientRect().right - calendarMonths.getBoundingClientRect().right);
-    }
     const saved = params.get("created") === "1" ? "Event created and added to the calendar."
       : params.get("updated") === "1" ? "Event updated." : "";
+    readLocation();
     feedback(listFeedback, "Loading events and suggestions…");
     void loadLists(saved);
   }
