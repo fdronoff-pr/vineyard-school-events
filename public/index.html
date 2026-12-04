@@ -211,20 +211,20 @@
     margin: 32px 0 0;
     margin-inline-start: calc(-1 * var(--previous-term-offset));
   }
-  .school-calendar-summary { flex: 0 0 auto; margin-block-start: 32px; text-align: end; }
-  #school-calendar-total { margin: 0; color: #526582; }
-  .school-calendar-summary.is-month .school-calendar-summary-copy { display: flex; align-items: baseline; justify-content: flex-end; gap: 8px; }
-  #school-calendar-heading { margin: 0; color: #141414; font: 700 18px/1.2 "Open Sans", Arial, sans-serif; }
-  .school-calendar-summary.is-month #school-calendar-total { padding-inline-start: 8px; border-inline-start: 1px solid var(--rule); color: #626c78; }
+  .calendar-period-summary { flex: 0 0 auto; margin-block-start: 32px; text-align: end; }
+  .calendar-period-summary.is-month .calendar-month-summary { display: flex; align-items: baseline; justify-content: flex-end; gap: 8px; }
+  .calendar-month-title { margin: 0; color: #141414; font: 700 18px/1.2 "Open Sans", Arial, sans-serif; }
+  .calendar-month-count { margin: 0; color: #526582; }
+  .calendar-period-summary.is-month .calendar-month-count { padding-inline-start: 8px; border-inline-start: 1px solid var(--rule); color: #626c78; }
   @media (max-width: 620px) {
-    .calendar-filters:has(.school-calendar-summary.is-month:not([hidden])) { flex-wrap: wrap; }
-    .school-calendar-summary.is-month { max-width: none; margin: 4px 0 0 auto; }
-    #school-calendar-heading { font-size: 16px; }
+    .calendar-filters:has(.calendar-period-summary.is-month:not([hidden])) { flex-wrap: wrap; }
+    .calendar-period-summary.is-month { margin: 4px 0 0 auto; }
+    .calendar-month-title { font-size: 16px; }
   }
   #calendar-page { padding-block-start: 32px; }
   @media (max-width: 430px) {
     .calendar-filters { gap: 4px; }
-    #school-calendar-total { font-size: 12px; }
+    .calendar-month-count { font-size: 12px; }
   }
   @media (max-width: 375px) {
     .term-controls { gap: 4px; }
@@ -236,27 +236,24 @@
   @media (max-width: 360px) {
     #school-filters .year-control { min-width: 80px; font-size: 20px; }
     #school-filters .terms button { padding-inline: 3px; }
-    .school-calendar-summary { max-width: 70px; overflow-wrap: anywhere; }
+    .school-calendar-summary:not(.is-month) { max-width: 70px; overflow-wrap: anywhere; }
   }
   .calendar-filters:not(:has(.filters:not([hidden]))) { display: none; }
   .admin-page { padding-block-start: 0; }
   .admin-calendar-actions { display: flex; justify-content: flex-end; gap: 8px; margin-block-start: 32px; }
-  .admin-calendar-actions [hidden] { display: none; }
+  .admin-calendar-actions[hidden], .admin-calendar-actions [hidden] { display: none; }
+  .calendar-month-tools .admin-calendar-actions { margin: 0 0 0 auto; }
   .admin-calendar-panel { margin-block-start: 32px; }
   #admin-month-cards[hidden] { display: none; }
   #admin-month-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); overflow-wrap: anywhere; }
   #admin-calendar[data-type="events"] .holiday-card-list li { align-items: start; }
   #admin-selected-day .admin-row { grid-template-columns: minmax(0, 1fr); }
   #admin-selected-day .action { font-size: 13px; padding: 5px 8px; }
-  #admin-calendar .school-calendar-count { display: none; }
   @media (max-width: 735px) {
     .console-switch .wrap { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .console-switch .admin-tab { flex-direction: column; align-items: center; justify-content: end; min-height: 68px; text-align: center; overflow-wrap: anywhere; }
     .console-switch .admin-tab[aria-selected="true"] { min-height: calc(68px + var(--active-tab-border)); font-size: clamp(14px, 3.8vw, 16px); }
     .console-switch .admin-tab[aria-selected="false"] { font-size: clamp(12px, 3.4vw, 14px); }
-    #admin-month-days .holiday-day { min-height: 52px; padding: 3px; }
-    #admin-month-days .school-calendar-chip { display: none; }
-    #admin-calendar .school-calendar-count { display: block; text-align: center; font-size: 12px; }
   }
   @media (max-width: 530px) {
     .admin-page > .calendar-filters { flex-wrap: wrap; }
@@ -351,14 +348,11 @@
   .holidays-page { padding-block: 13px 50px; color: #20304d; }
   .holiday-toolbar, .holiday-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; }
   .holiday-toolbar { min-height: 45px; margin-bottom: 8px; color: #526582; }
-  .holiday-toolbar p, .holiday-heading p, .holiday-footer p { margin: 0; }
+  .holiday-toolbar p, .holiday-footer p { margin: 0; }
   .holiday-back { color: #344e8b; font-weight: bold; text-decoration: none; }
   .holiday-toggle { display: flex; gap: 2px; margin-inline-start: auto; padding: 3px; border: 1px solid #dce4f1; border-radius: 8px; background: white; }
   .holiday-toggle a { padding: 5px 10px; border-radius: 5px; text-decoration: none; color: #526582; font-size: 14px; font-weight: bold; }
   .holiday-toggle a[aria-current="true"] { color: white; background: #344e8b; }
-  .holiday-heading { align-items: center; margin-block: 14px 16px; }
-  .holiday-heading h2 { margin: 0; font: normal 36px/1.12 var(--heading-font); }
-  .holiday-heading p { margin-top: 4px; color: #526582; }
   .holiday-year-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
   .holiday-month-card { display: block; min-width: 0; padding-bottom: 10px; overflow: hidden; border: 1px solid #dce4f1; border-radius: 13px; background: white; text-decoration: none; color: inherit; }
   .holiday-month-card:hover { border-color: #8ba6d7; }
@@ -402,12 +396,10 @@
   #school-calendar-months .holiday-card-list li { align-items: start; }
   .school-term-event-name { padding-top: 3px; }
   :is(#school-calendar-days, #admin-month-days) .school-calendar-chip[data-status] { background: var(--event-fill); color: var(--event-status); }
-  #school-calendar-days .school-calendar-count { color: var(--muted); }
+  .calendar-month-layout .school-calendar-count { display: none; color: var(--muted); }
   #school-calendar-overview[hidden], #school-calendar-month[hidden] { display: none; }
   #school-calendar-overview .holiday-year-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
   #school-calendar-overview .holiday-card-list { overflow-wrap: anywhere; }
-  #school-calendar-days .school-calendar-count { display: none; }
-  .holiday-month-layout .school-calendar-details { display: block; }
   .school-calendar-details .event-list { margin-top: 8px; }
   .school-calendar-details .event { grid-template-columns: 10px minmax(0, 1fr); gap: 7px; min-height: 0; padding: 8px 0; }
   .school-calendar-details .event > .school-status-dot { margin-top: 5px; }
@@ -416,24 +408,28 @@
   .school-calendar-details .event-link { text-decoration: underline; }
   @media (max-width: 735px) {
     .term-controls .year-control { --year-inset: clamp(8px, calc(15vw - 42px), 35px); }
-    #school-calendar-days .holiday-day { min-height: 52px; padding: 3px; }
-    #school-calendar-days .school-calendar-chip { display: none; }
-    #school-calendar-days .school-calendar-count { display: block; text-align: center; font-size: 12px; }
+    .calendar-month-layout .holiday-day { min-height: 52px; padding: 3px; }
+    .calendar-month-layout .school-calendar-chip { display: none; }
+    .calendar-month-layout .school-calendar-count { display: block; text-align: center; font-size: 12px; }
   }
   .holiday-month-nav { display: flex; gap: 8px; }
   .holiday-month-nav a { flex: 1 1 0; min-width: 0; padding: 6px; text-align: center; border: 1px solid #dce4f1; border-radius: 7px; background: var(--term-idle); color: #344e8b; text-decoration: none; font-size: 14px; font-weight: bold; }
-  .holiday-heading, .holiday-month-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, 18%); gap: 16px; }
-  .holiday-month-layout { align-items: start; }
-  #school-calendar-month .holiday-month-layout { grid-template-areas: "controls ." "days side"; }
-  .school-month-tools { grid-area: controls; display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; }
-  .school-month-tools .school-status-key { display: flex; flex-wrap: wrap; margin: 0 0 0 auto; }
-  #school-calendar-days { grid-area: days; }
-  .school-month-side { grid-area: side; display: grid; min-width: 0; gap: 16px; }
+  .calendar-month-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(200px, 18%);
+    grid-template-areas: "controls ." "days side";
+    align-items: start;
+    gap: 16px;
+  }
+  .calendar-month-tools { grid-area: controls; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; }
+  .calendar-month-tools .school-status-key { display: flex; flex-wrap: wrap; margin: 0 0 0 auto; }
+  .calendar-month-layout > .holiday-grid { grid-area: days; }
+  .calendar-month-side { grid-area: side; display: grid; min-width: 0; gap: 16px; }
   @media (max-width: 1060px) {
-    #school-calendar-month .holiday-month-layout { grid-template-areas: "controls" "nav" "days" "side"; }
-    .school-month-side { display: contents; }
-    #school-calendar-month-nav { grid-area: nav; }
-    #school-calendar-detail { grid-area: side; }
+    .calendar-month-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "controls" "nav" "days" "side"; }
+    .calendar-month-side { display: contents; }
+    .calendar-month-side > .holiday-month-nav { grid-area: nav; }
+    .calendar-month-side > .holiday-panel { grid-area: side; }
   }
   .holiday-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); overflow: hidden; border: 1px solid #dce4f1; border-radius: 12px; background: white; }
   .holiday-weekday { padding: 9px 0; text-align: center; background: white; color: #526582; font-size: 13px; font-weight: bold; }
@@ -456,7 +452,7 @@
   [data-kind="national"] { --holiday-chip: #e8f5ee; --holiday-text: #286a53; }
   [data-kind="cultural"] { --holiday-chip: #fff1da; --holiday-text: #775420; }
   .holiday-chip, .holiday-key-dot { background: var(--holiday-chip); color: var(--holiday-text); }
-  .holiday-panel, .holiday-key { padding: 13px; border: 1px solid #dce4f1; border-radius: 11px; background: white; }
+  .holiday-panel { padding: 13px; border: 1px solid #dce4f1; border-radius: 11px; background: white; }
   .holiday-panel h3 { margin: 0 0 8px; font: normal 21px/1.15 var(--heading-font); }
   .holiday-panel .selected-day-heading { color: #141414; font: 700 16px/1.2 "Open Sans", Arial, sans-serif; }
   .selected-day-weekday { display: block; margin-top: 1px; color: #383838; font-size: 14px; font-weight: normal; }
@@ -466,17 +462,10 @@
   .holiday-detail h4 { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0; font-size: 16px; }
   .holiday-detail .holiday-idea { margin-top: 9px; padding: 8px; border-radius: 6px; background: #edf3ff; color: #20304d; }
   .holiday-idea strong { display: block; margin-bottom: 3px; color: #344e8b; }
-  .holiday-key { margin-top: 12px; font-size: 14px; }
-  .holiday-key ul { display: grid; gap: 6px; margin: 7px 0 0; padding: 0; list-style: none; color: #526582; }
-  .holiday-key li { display: flex; align-items: center; gap: 6px; }
-  .holiday-key-dot { display: inline-block; width: 12px; height: 12px; border: 1px solid currentColor; border-radius: 3px; }
+  .holiday-key-dot { display: inline-block; flex: none; width: 10px; height: 10px; border: 1px solid currentColor; border-radius: 50%; }
   .holiday-mobile { display: none; }
   @media (max-width: 1060px) {
     .holiday-year-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .holiday-heading, .holiday-month-layout { grid-template-columns: minmax(0, 1fr); }
-    .holiday-month-view .holiday-month-nav { width: calc((100% - 12px) * 2 / 3); }
-    .holiday-month-layout aside { display: grid; grid-template-columns: 2fr 1fr; align-items: start; gap: 12px; }
-    .holiday-key { margin-top: 0; }
   }
   @media (max-width: 735px) {
     .calendar-switch .wrap { min-height: 50px; gap: 4px; }
@@ -485,7 +474,7 @@
     .calendar-switch .admin-tab[aria-selected="true"] { padding-inline: calc(var(--tab-inset) - 2px); }
     .calendar-switch .admin-tab svg { width: 16.8px; height: 16.8px; }
     .holiday-desktop { display: none; }
-    .holiday-mobile { display: block; }
+    .holiday-mobile:not([hidden]) { display: block; }
     .holiday-mobile .event-name { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 7px; }
     .holiday-mobile .event-time { font-size: 15px; }
   }
@@ -587,10 +576,10 @@
           </div>
           <button type="button" class="term-arrow" id="next-term" aria-label="Next term"></button>
         </div>
-    <div id="school-calendar-summary" class="school-calendar-summary">
-      <div class="school-calendar-summary-copy">
-        <h2 id="school-calendar-heading" hidden></h2>
-        <p id="school-calendar-total" class="summary" aria-live="polite"></p>
+    <div id="school-calendar-summary" class="school-calendar-summary calendar-period-summary">
+      <div class="calendar-month-summary">
+        <h2 id="school-calendar-heading" class="calendar-month-title" hidden></h2>
+        <p id="school-calendar-total" class="summary calendar-month-count" aria-live="polite"></p>
       </div>
       <ul class="school-status-key" aria-label="Event status colour key">
         <li><span class="school-status-dot" data-status="confirmed" aria-hidden="true"></span>Confirmed</li>
@@ -611,6 +600,12 @@
           </div>
           <button type="button" class="term-arrow" id="next-holiday-term" aria-label="Next term"></button>
         </div>
+    <div id="holiday-month-summary" class="calendar-period-summary is-month" hidden>
+      <div class="calendar-month-summary">
+        <h2 id="holiday-month-heading" class="calendar-month-title"></h2>
+        <p id="holiday-month-count" class="summary calendar-month-count"></p>
+      </div>
+    </div>
   </div>
   <div class="wrap layout" id="calendar-page" role="tabpanel" aria-labelledby="show-school-events">
     <noscript><p class="empty">Enable JavaScript to browse the event calendar.</p></noscript>
@@ -618,12 +613,12 @@
       <div id="school-calendar-months" class="holiday-year-grid"></div>
     </section>
     <section id="school-calendar-month" aria-labelledby="school-calendar-heading" hidden>
-      <div class="holiday-month-layout">
-        <div class="school-month-tools" id="school-month-tools">
+      <div class="calendar-month-layout">
+        <div class="calendar-month-tools" id="school-month-tools">
           <a id="school-calendar-back" class="holiday-back" href="#2026-11-calendar">‹ Back to term view</a>
         </div>
         <div id="school-calendar-days" class="holiday-grid" role="group" aria-labelledby="school-calendar-heading"></div>
-        <div class="school-month-side">
+        <div class="calendar-month-side">
           <nav id="school-calendar-month-nav" class="holiday-month-nav" aria-label="Previous and next months"></nav>
           <aside id="school-calendar-detail" class="holiday-panel school-calendar-details" aria-live="polite"></aside>
         </div>
@@ -647,32 +642,28 @@
             <p>Some observance dates vary by community.</p>
           </div>
         </div>
-        <div id="holiday-month-view" class="holiday-month-view" hidden>
-          <a id="holiday-back" class="holiday-back" href="#holidays">&lsaquo; Back to year view</a>
-          <div class="holiday-heading">
-            <div><h2 id="holiday-month-heading"></h2><p id="holiday-month-count"></p></div>
+      </div>
+      <section id="holiday-month-view" class="holiday-month-view" aria-labelledby="holiday-month-heading" hidden>
+        <div class="calendar-month-layout">
+          <div class="calendar-month-tools">
+            <a id="holiday-back" class="holiday-back" href="#holidays">&lsaquo; Back to year view</a>
+            <ul class="school-status-key" aria-label="Celebration type colour key">
+              <li><span class="holiday-key-dot" data-kind="faith" aria-hidden="true"></span>Faith observance</li>
+              <li><span class="holiday-key-dot" data-kind="national" aria-hidden="true"></span>National holiday</li>
+              <li><span class="holiday-key-dot" data-kind="cultural" aria-hidden="true"></span>Cultural festival</li>
+            </ul>
+          </div>
+          <div id="holiday-days" class="holiday-grid" role="group" aria-labelledby="holiday-month-heading"></div>
+          <div class="calendar-month-side">
             <nav id="holiday-month-nav" class="holiday-month-nav" aria-label="Previous and next months"></nav>
-          </div>
-          <div class="holiday-month-layout">
-            <div id="holiday-days" class="holiday-grid" role="group" aria-labelledby="holiday-month-heading"></div>
-            <aside>
-              <div id="holiday-day-detail" class="holiday-panel" aria-live="polite"></div>
-              <div class="holiday-key">
-                <strong>Calendar key</strong>
-                <ul>
-                  <li><span class="holiday-key-dot" data-kind="faith"></span>Faith observance</li>
-                  <li><span class="holiday-key-dot" data-kind="national"></span>National holiday</li>
-                  <li><span class="holiday-key-dot" data-kind="cultural"></span>Cultural festival</li>
-                </ul>
-              </div>
-            </aside>
-          </div>
-          <div class="holiday-footer">
-            <p>Some observance dates vary by community.</p>
+            <div id="holiday-day-detail" class="holiday-panel" aria-live="polite"></div>
           </div>
         </div>
-      </div>
-      <div class="holiday-mobile">
+        <div class="holiday-footer">
+          <p>Some observance dates vary by community.</p>
+        </div>
+      </section>
+      <div id="holiday-mobile-view" class="holiday-mobile">
         <section class="agenda" aria-label="International celebrations">
           <div id="holiday-mobile-tabs" class="month-tabs" role="tablist" aria-label="2027 months"></div>
           <div id="holiday-mobile-panel" role="tabpanel" tabindex="0">
@@ -771,7 +762,7 @@
       </form>
   </section>
   <section class="workspace admin-page" id="admin-page" hidden>
-    <div class="wrap calendar-filters">
+    <div class="wrap calendar-filters" id="admin-filter-row">
       <div id="admin-period-filters" class="filters">
         <button type="button" class="term-arrow" id="admin-previous-term" aria-label="Previous term"></button>
         <div class="term-controls">
@@ -783,7 +774,10 @@
         </div>
         <button type="button" class="term-arrow" id="admin-next-term" aria-label="Next term"></button>
       </div>
-      <div class="admin-calendar-actions">
+      <div id="admin-month-summary" class="calendar-period-summary is-month" hidden>
+        <h2 id="admin-month-heading" class="calendar-month-title"></h2>
+      </div>
+      <div class="admin-calendar-actions" id="admin-calendar-actions">
         <a id="add-event" class="action" href="/events/admin/add">Add event</a>
         <button id="add-celebration" class="action" type="button" aria-controls="add-holiday" aria-expanded="false" hidden>Add Celebration</button>
       </div>
@@ -794,14 +788,15 @@
         <div id="admin-calendar">
           <div id="admin-month-cards" class="holiday-year-grid"></div>
           <section id="admin-month" aria-labelledby="admin-month-heading" hidden>
-            <a id="admin-back-to-term" class="holiday-back">‹ Back to term view</a>
-            <div class="holiday-heading">
-              <h2 id="admin-month-heading"></h2>
-              <nav id="admin-month-nav" class="holiday-month-nav" aria-label="Previous and next months"></nav>
-            </div>
-            <div class="holiday-month-layout">
+            <div class="calendar-month-layout">
+              <div id="admin-month-tools" class="calendar-month-tools">
+                <a id="admin-back-to-term" class="holiday-back">‹ Back to term view</a>
+              </div>
               <div id="admin-month-days" class="holiday-grid" role="group" aria-labelledby="admin-month-heading"></div>
-              <section id="admin-selected-day" class="holiday-panel" aria-live="polite"></section>
+              <div class="calendar-month-side">
+                <nav id="admin-month-nav" class="holiday-month-nav" aria-label="Previous and next months"></nav>
+                <section id="admin-selected-day" class="holiday-panel" aria-live="polite"></section>
+              </div>
             </div>
           </section>
         </div>
@@ -1066,6 +1061,7 @@
         : null;
       previousCalendarWasSchool = !showHolidays;
       document.getElementById('school-calendar-summary').hidden = showHolidays;
+      document.getElementById('holiday-month-summary').hidden = !showHolidays || !route?.[2];
       tabs.forEach((tab, index) => {
         const selected = tab === (showHolidays ? holidays : school);
         tab.setAttribute('aria-selected', String(selected));
@@ -1343,7 +1339,7 @@
       }
     }
 
-    function renderDesktopMonth() {
+    function renderMonth() {
       const month = selectedMonth;
       const days = get('days');
       get('month-heading').textContent = formatter.format(dateOf(month));
@@ -1351,11 +1347,14 @@
       renderMonthNavigation(get('month-nav'), years, [...celebrationMonths[1], ...celebrationMonths[2]],
         year, month, (targetYear, targetMonth) => monthHash(targetMonth, targetYear));
       renderMonthGrid(days, year, month, holidaysOn, ([, name]) => name, holidays =>
-        holidays.map(([, name, , kind]) => {
-          const chip = calendarElement('span', 'holiday-chip', name);
-          chip.dataset.kind = kind;
-          return chip;
-        }), selectHolidayDay);
+        holidays.length ? [
+          calendarElement('span', 'school-calendar-count holiday-chip', String(holidays.length)),
+          ...holidays.map(([, name, , kind]) => {
+            const chip = calendarElement('span', 'holiday-chip school-calendar-chip', name);
+            chip.dataset.kind = kind;
+            return chip;
+          }),
+        ] : [], selectHolidayDay);
       renderDetails(selectedDay);
     }
 
@@ -1416,15 +1415,17 @@
       get('year-link').href = yearHash();
       get('year-view').hidden = showMonth;
       get('month-view').hidden = !showMonth;
+      get('month-summary').hidden = !showMonth;
+      get('mobile-view').hidden = showMonth;
       get('month-link').href = monthHash(selectedMonth);
-      if (mobile.matches) renderMobileMonth();
+      if (mobile.matches && !showMonth) renderMobileMonth();
       if (showMonth) {
         const day = routeDay ?? entriesFor(selectedMonth)[0]?.[0] ?? 1;
         if (renderedMonth !== selectedMonth || renderedGridPeriod !== period) {
           renderedMonth = selectedMonth;
           renderedGridPeriod = period;
           selectedDay = day;
-          renderDesktopMonth();
+          renderMonth();
         } else if (selectedDay !== day) {
           renderDetails(day);
         }
@@ -2243,6 +2244,10 @@
     const nextTerm = get("admin-next-term");
     const addEvent = get("add-event");
     const addCelebration = get("add-celebration");
+    const actions = get("admin-calendar-actions");
+    const filterRow = get("admin-filter-row");
+    const monthTools = get("admin-month-tools");
+    const monthSummary = get("admin-month-summary");
     const calendar = get("admin-calendar");
     const monthCards = get("admin-month-cards");
     const monthView = get("admin-month");
@@ -2517,6 +2522,9 @@
         .sort((a, b) => a.date.localeCompare(b.date));
       monthCards.hidden = Boolean(month);
       monthView.hidden = !month;
+      monthSummary.hidden = !month;
+      const actionsParent = month ? monthTools : filterRow;
+      if (actions.parentElement !== actionsParent) actionsParent.append(actions);
       if (month) renderMonth(records);
       else renderTerm(months, records);
     }
@@ -2557,6 +2565,7 @@
       addEvent.hidden = selectedType !== "events";
       addEvent.href = withReturn("/events/admin/add", adminReturnPath());
       addCelebration.hidden = selectedType !== "holidays";
+      actions.hidden = selectedType === "suggestions";
       if (location.pathname + location.search !== adminReturnPath()) history.replaceState(null, "", adminReturnPath());
       renderCalendar();
       if (selectedType === "holidays") void holidayAdmin.load();
