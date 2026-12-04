@@ -45,7 +45,7 @@
   .hero {
     background-color: #e4f2fb;
     background-image: url("/events/hero-background.jpg?v=b604d41");
-    background-size: 100% 100%;
+    background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
   }
@@ -55,7 +55,7 @@
   h1 { margin: 0; font: bold clamp(36px, 5.8vw, 62px)/1.05 var(--heading-font); letter-spacing: -.035em; }
   .underlined { position: relative; display: inline-block; }
   .underlined::after { content: ""; position: absolute; left: 0; right: 0; bottom: -.11em; height: .1em; border-radius: 60% 35% 55% 30%; background: #ffcb18; transform: rotate(-1.6deg); }
-  .intro { margin: 23px 0 0; color: var(--muted); font-size: 14px; }
+  .intro { margin: 11.5px 0 0; color: var(--muted); font-size: 14px; }
   .filters { display: grid; grid-template-columns: 32px minmax(0, 1fr) 32px; gap: 4px; align-items: center; width: max(200px, calc((100cqw - var(--calendar-gap)) * .29)); margin-top: 46px; }
   .term-controls { display: flex; gap: 8px; }
   .term-arrow { display: grid; place-items: center; height: 45px; padding: 0; border: 0; background: transparent; color: var(--blue); cursor: pointer; }
@@ -126,7 +126,7 @@
   .status[data-status='confirmed'] { color: #235a41; background: #e4f2e9; }
   .empty { padding: 24px 30px 34px; margin: 0; color: var(--muted); }
   @media (max-width: 735px) {
-    .hero { background-size: cover; background-position: right center; }
+    .hero { background-position: right center; }
     .hero-layout { grid-template-columns: minmax(0, 1fr) 150px; min-height: 235px; }
     .eyebrow { font-size: 13px; }
     .filters { width: calc(100cqw - 10px); margin: 25px 5px 0; }
@@ -187,13 +187,20 @@
   .admin-tab[aria-selected="true"]::after { content: ""; position: absolute; right: 0; bottom: -1px; left: 0; height: 1px; background: #fffdf8; }
   .month-tabs .month-tab { display: grid; padding: 6px 12px; border: 1px solid var(--rule); border-bottom: 0; }
   .month-tabs .month-tab[aria-selected="true"] { border-color: var(--blue); background: var(--blue); color: white; font-weight: bold; }
+  .calendar-filters { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .calendar-filters .filters {
     --previous-term-offset: min(var(--gutter), 36px);
     --term-arrow-width: calc(var(--previous-term-offset) - 4px);
     grid-template-columns: var(--term-arrow-width) minmax(0, 1fr) var(--term-arrow-width);
     width: min(calc(100% + var(--previous-term-offset)), 430px);
-    margin: 12px 0 0;
+    margin: 32px 0 0;
     margin-inline-start: calc(-1 * var(--previous-term-offset));
+  }
+  #school-calendar-total { flex: 0 1 auto; margin: 32px 0 0; color: #526582; text-align: end; }
+  #calendar-page { padding-block-start: 32px; }
+  @media (max-width: 430px) {
+    .calendar-filters { gap: 4px; }
+    #school-calendar-total { font-size: 12px; }
   }
   @media (max-width: 375px) {
     .term-controls { gap: 4px; }
@@ -202,7 +209,7 @@
     .term-controls .terms button { padding-inline: 4px; }
   }
   #previous-holiday-term::before { transform: rotate(-135deg); }
-  .calendar-filters:has(.filters[hidden] + .filters[hidden]) { display: none; }
+  .calendar-filters:not(:has(.filters:not([hidden]))) { display: none; }
   .month-filter { background: white; color: var(--blue); }
   .month-filter[aria-pressed="true"] { background: var(--blue); color: white; }
   .section-card.admin-panel { margin-top: 0; border-top: 0; border-radius: 0 0 14px 14px; }
@@ -286,7 +293,7 @@
     .crest { width: 46px; }
     .school-name { font-size: 11px; }
   }
-  .calendar-switch { background: #fffdf8; border-bottom: 1px solid var(--rule); }
+  .calendar-switch { border-bottom: 1px solid var(--rule); }
   .calendar-switch[hidden], [hidden].holidays-page, .holiday-year-view[hidden], .holiday-month-view[hidden] { display: none; }
   .calendar-switch .wrap { display: flex; align-items: end; gap: 6px; min-height: 54px; }
   .calendar-switch .admin-tab { display: flex; align-items: end; gap: 6px; padding: 10px 12px; font-size: 18px; line-height: 1.15; white-space: nowrap; }
@@ -420,7 +427,8 @@
   </div>
 </header>
 <main>
-  <section id="school-hero" class="hero" aria-labelledby="title">
+  <div class="hero">
+  <section id="school-hero" aria-labelledby="title">
     <div class="wrap hero-layout">
       <div>
         <p class="eyebrow">School community / Events calendar</p>
@@ -466,6 +474,7 @@
     <a class="action admin-tab" id="show-holidays" href="#holidays" role="tab" aria-controls="holidays-page" aria-selected="false" tabindex="-1"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#287cbe"/><path fill="#8ad4a0" d="M8.2 1.4 6 4.5l.8 1.9-2.2 2.4L2 8.3a8 8 0 0 1 6.2-6.9ZM16 3.3l-2 2-.4 2.5 3 2.4 2.2-.3A9 9 0 0 0 16 3.3ZM7.6 9.3l3.1 1.4.4 2 2 1.1-.6 2.6-2.2 2.3-1.6-4.1-2.2-1.3z"/><circle cx="10" cy="10" r="8.5" fill="none" stroke="#28629a"/></svg><span>International celebrations</span></a>
   </div>
 </div>
+  </div>
   <div class="wrap calendar-filters">
     <div class="filters" id="school-filters">
           <button type="button" class="term-arrow" id="previous-term" aria-label="Previous term"></button>
@@ -480,6 +489,7 @@
           </div>
           <button type="button" class="term-arrow" id="next-term" aria-label="Next term"></button>
         </div>
+    <p id="school-calendar-total" class="summary" aria-live="polite"></p>
     <div class="filters" id="holiday-filters" hidden>
           <button type="button" class="term-arrow" id="previous-holiday-term" aria-label="Previous term"></button>
           <div class="term-controls">
@@ -497,13 +507,12 @@
   <div class="wrap layout" id="calendar-page" role="tabpanel" aria-labelledby="show-school-events">
     <noscript><p class="empty">Enable JavaScript to browse the event calendar.</p></noscript>
     <section id="school-calendar-overview" aria-label="School events calendar">
-      <div class="holiday-toolbar"><p id="school-calendar-total" class="summary"></p></div>
       <div id="school-calendar-months" class="holiday-year-grid"></div>
     </section>
     <section id="school-calendar-month" aria-labelledby="school-calendar-heading" hidden>
       <a id="school-calendar-back" class="holiday-back" href="#2026-11-calendar">‹ Back to term view</a>
       <div class="holiday-heading">
-        <div><h2 id="school-calendar-heading"></h2><p id="school-calendar-month-total"></p></div>
+        <h2 id="school-calendar-heading"></h2>
         <nav id="school-calendar-month-nav" class="holiday-month-nav" aria-label="Previous and next months"></nav>
       </div>
       <div class="holiday-month-layout">
@@ -920,6 +929,7 @@
         ? schoolCalendarRoute(school.hash)
         : null;
       previousCalendarWasSchool = !showHolidays;
+      document.getElementById('school-calendar-total').hidden = showHolidays;
       tabs.forEach((tab, index) => {
         const selected = tab === (showHolidays ? holidays : school);
         tab.setAttribute('aria-selected', String(selected));
@@ -1310,6 +1320,7 @@
     const nextTerm = document.querySelector('#next-term');
     const years = [...yearPicker.options].map(option => Number(option.value));
     const schoolLink = document.querySelector('#show-school-events');
+    const total = document.querySelector('#school-calendar-total');
     const termButtons = [...document.querySelectorAll('#school-filters [data-term]')];
     const monthNumber = (month) => String(month).padStart(2, '0');
     const monthKey = (year, month) => year + '-' + monthNumber(month);
@@ -1319,7 +1330,7 @@
     const grid = document.querySelector('#school-calendar-days');
     const detail = document.querySelector('#school-calendar-detail');
     const calendarMonths = [...termMonths[1], ...termMonths[2]];
-    const countLabel = count => count + (count === 1 ? ' event' : ' events');
+    const countLabel = count => count + (count === 1 ? '\u00a0event' : '\u00a0events');
     const calendarHash = (year, month, view = 'month') => '#' + monthKey(year, month) + '-' + view;
     let year = 2026;
     let month = 11;
@@ -1391,8 +1402,8 @@
 
     function renderCalendarOverview() {
       const shown = termMonths[termViewOf(month)];
-      const total = shown.reduce((count, number) => count + monthEvents(year, number).length, 0);
-      document.querySelector('#school-calendar-total').textContent = loadMessage || countLabel(total);
+      const eventCount = shown.reduce((count, number) => count + monthEvents(year, number).length, 0);
+      total.textContent = loadMessage || countLabel(eventCount);
       document.querySelector('#school-calendar-months').replaceChildren(...shown.map(number => {
         const name = calendarMonthName.format(calendarDate(year, number, 1));
         const card = calendarElement('a', 'holiday-month-card');
@@ -1440,7 +1451,7 @@
 
       document.querySelector('#school-calendar-heading').textContent =
         calendarFormatter({ month: 'long', year: 'numeric' }).format(dateOf(1));
-      document.querySelector('#school-calendar-month-total').textContent = loadMessage || countLabel(entries.length);
+      total.textContent = loadMessage || countLabel(entries.length);
       document.querySelector('#school-calendar-back').href = calendarHash(year, month, 'calendar');
       renderMonthNavigation(document.querySelector('#school-calendar-month-nav'), years, calendarMonths, year, month, calendarHash);
       renderMonthGrid(grid, year, month, entriesOn, event => event.name, dayEvents => {
