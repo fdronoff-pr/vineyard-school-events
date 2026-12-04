@@ -361,14 +361,9 @@
   .holiday-card-list li { display: flex; align-items: baseline; gap: 7px; padding-block: 3px; }
   .holiday-card-list li + li { border-top: 1px solid #edf1f7; }
   .holiday-card-date { min-width: 2ch; color: #526582; text-align: end; font-size: 13px; font-weight: bold; }
-  .holiday-marker { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 2px; min-width: 1.15em; color: #5776a9; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; white-space: nowrap; }
-  .holiday-marker svg { display: block; align-self: center; width: 1em; height: 1em; }
-  .holiday-card-list li:has(> .holiday-marker) { align-items: start; }
-  .holiday-card-list .holiday-marker { block-size: 1lh; }
   .holiday-card-copy { min-width: 0; overflow-wrap: anywhere; }
   .holiday-card-association { display: block; color: var(--muted); font-size: 11px; }
   .holiday-footer { flex-wrap: wrap; margin-top: 17px; color: #526582; font-size: 13px; }
-  .holiday-footer p:first-child { display: flex; align-items: center; gap: 5px; }
   .school-calendar-summary, #calendar-page, #admin-page {
     --event-confirmed: #23734e;
     --event-planned: #345b9a;
@@ -625,7 +620,6 @@
           </div>
           <div id="holiday-year-grid" class="holiday-year-grid"></div>
           <div class="holiday-footer">
-            <p><span class="holiday-globe-key"></span> Shared across countries or communities</p>
             <p>Some observance dates vary by community.</p>
           </div>
         </div>
@@ -650,7 +644,6 @@
             </aside>
           </div>
           <div class="holiday-footer">
-            <p><span class="holiday-globe-key"></span> Shared across countries or communities</p>
             <p>Some observance dates vary by community.</p>
           </div>
         </div>
@@ -664,7 +657,6 @@
           </div>
         </section>
         <div class="holiday-footer">
-          <p><span class="holiday-globe-key"></span> Shared across countries or communities</p>
           <p>Some observance dates vary by community.</p>
         </div>
       </div>
@@ -801,7 +793,7 @@
             <option value="cultural">Cultural festival</option><option value="faith">Faith observance</option><option value="national">National holiday</option>
           </select></label>
           <label>Country codes (optional) <input name="countries" placeholder="e.g. IE or IN, NP" maxlength="40" aria-describedby="holiday-country-help"></label>
-          <p id="holiday-country-help">Leave blank to show a globe.</p>
+          <p id="holiday-country-help">Leave blank for a celebration shared across countries or communities.</p>
           <label>Note (optional) <textarea name="note" maxlength="500" rows="2"></textarea></label>
           <label>School event idea (optional) <textarea name="idea" maxlength="500" rows="2"></textarea></label>
           <div class="form-actions">
@@ -1081,29 +1073,40 @@
     return countries.split(' ').map(code => subdivisions[code] || holidayCountries.of(code)).join(', ');
   }
 
-  function holidayDescription(countries, note, fallback) {
-    if (countries === 'WW' || note?.startsWith('Association: ')) return note || fallback;
-    return holidayCountryNames(countries) + ' · ' + (note || fallback);
+  function holidayAssociation(countries, note) {
+    return note?.match(/^Association: ([^\n]+)/)?.[1] ?? (countries === 'WW' ? '' : holidayCountryNames(countries));
   }
 
-  function holidayMarker(countries, decorative = false) {
-    const marker = calendarElement('span', 'holiday-marker');
-    if (countries === 'WW') {
-      marker.innerHTML = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="10" cy="10" r="8.5"/><ellipse cx="10" cy="10" rx="4" ry="8.5"/><path d="M1.5 10h17"/></svg>';
-      marker.setAttribute('aria-label', 'Shared across countries or communities');
-    } else {
-      const flags = countries.split(' ');
-      const flagEmoji = code => code.includes('-')
-        ? '🏴' + [...code.replace('-', '').toLowerCase()].map(char => String.fromCodePoint(0xe0000 + char.charCodeAt(0))).join('') + String.fromCodePoint(0xe007f)
-        : [...code].map(char => String.fromCodePoint(0x1f1e6 + char.charCodeAt(0) - 65)).join('');
-      marker.textContent = flags.map(flagEmoji).join(' ');
-      const name = holidayCountryNames(countries);
-      marker.setAttribute('aria-label', name);
-      marker.title = name;
-    }
-    if (decorative) marker.setAttribute('aria-hidden', 'true');
-    else marker.setAttribute('role', 'img');
-    return marker;
+  function holidayCopy(name, countries, note) {
+    const copy = calendarElement('span', 'holiday-card-copy', name);
+    const association = holidayAssociation(countries, note);
+    if (association) copy.append(calendarElement('span', 'holiday-card-association', association));
+    return copy;
+  }
+
+  function holidayNote(note, fallback) {
+    return note?.replace(/^Association: [^\n]+(?:\n|$)/, '').trim() || fallback;
+  }
+
+  function deleteCelebrationButton(id, name, status, onDeleted) {
+    const button = calendarElement('button', 'action action-danger', 'Delete');
+    button.type = 'button';
+    button.setAttribute('aria-label', 'Delete ' + name);
+    button.addEventListener('click', async () => {
+      if (!window.confirm('Delete “' + name + '” from the public calendar?')) return;
+      const enabled = [...button.parentElement.querySelectorAll('button:not(:disabled)')];
+      enabled.forEach(control => { control.disabled = true; });
+      try {
+        await eventsApi('admin/holidays/' + encodeURIComponent(id), { method: 'DELETE' });
+        onDeleted();
+        feedback(status, 'Celebration deleted.');
+      } catch (error) {
+        feedback(status, error.message, true);
+      } finally {
+        enabled.forEach(control => { control.disabled = false; });
+      }
+    });
+    return button;
   }
 
   function renderMonthNavigation(nav, years, months, year, month, monthHref) {
@@ -1206,7 +1209,6 @@
     let renderedGridPeriod;
 
 
-    document.querySelectorAll('.holiday-globe-key').forEach(node => node.replaceWith(holidayMarker('WW', true)));
     new ResizeObserver(() => revealSelectedMonth(tabs)).observe(tabs);
 
     function renderYear() {
@@ -1228,11 +1230,7 @@
         for (const [day, name, countries, , details] of entriesFor(month)) {
           const row = calendarElement('li');
           const date = holidayIso(month, day);
-          const copy = calendarElement('span', 'holiday-card-copy', name);
-          const association = details?.note?.match(/^Association: ([^\n]+)/)?.[1]
-            ?? (countries === 'WW' ? null : holidayCountryNames(countries));
-          if (association) copy.append(calendarElement('span', 'holiday-card-association', association));
-          row.append(termCardDate(date, previousDate), holidayMarker(countries, true), copy);
+          row.append(termCardDate(date, previousDate), holidayCopy(name, countries, details?.note));
           previousDate = date;
           list.append(row);
         }
@@ -1245,9 +1243,20 @@
       return entriesFor(selectedMonth).filter(([start, , , , options]) => start <= day && day <= (options?.end ?? start));
     }
 
-    function addEventControl(holidayId, date) {
+    function celebrationActions(holidayId, name, date) {
       const area = calendarElement('div', 'celebration-add');
-      const button = calendarElement('button', 'action', 'Add as event');
+      const actions = calendarElement('div', 'form-actions');
+      const button = calendarElement('button', 'action', 'Add event');
+      const remove = deleteCelebrationButton(holidayId, name, get('load-status'), () => {
+        const period = date.slice(0, 7);
+        holidaysByMonth.set(period, (holidaysByMonth.get(period) ?? []).filter(entry => entry[4].id !== holidayId));
+        renderedPeriod = undefined;
+        renderedGridPeriod = undefined;
+        if (holidayRoute()) {
+          if (routeMonth && !routeDay) routeDay = selectedDay;
+          render(routeMonth);
+        }
+      });
       button.type = 'button';
       const status = calendarElement('p', 'feedback');
       status.setAttribute('role', 'status');
@@ -1255,6 +1264,7 @@
       const returnPath = location.pathname + location.search + location.hash;
       button.addEventListener('click', async () => {
         button.disabled = true;
+        remove.disabled = true;
         feedback(status, 'Adding suggested event…');
         try {
           const result = await eventsApi('admin/holidays/' + encodeURIComponent(holidayId) + '/event', {
@@ -1270,9 +1280,12 @@
         } catch (error) {
           feedback(status, error.message, true);
           button.disabled = false;
+        } finally {
+          remove.disabled = false;
         }
       });
-      area.append(button, status);
+      actions.append(button, remove);
+      area.append(actions, status);
       return area;
     }
 
@@ -1291,14 +1304,17 @@
       for (const [, name, countries, kind, options] of holidays) {
         const entry = calendarElement('section', 'holiday-detail');
         const title = calendarElement('h4');
-        title.append(holidayMarker(countries), calendarElement('span', null, name));
-        entry.append(title, calendarElement('p', null, holidayDescription(countries, options?.note, kindLabel[kind])));
+        title.textContent = name;
+        entry.append(title);
+        const association = holidayAssociation(countries, options?.note);
+        if (association) entry.append(calendarElement('span', 'holiday-card-association', association));
+        entry.append(calendarElement('p', null, holidayNote(options?.note, kindLabel[kind])));
         if (options?.idea) {
           const idea = calendarElement('p', 'holiday-idea');
           idea.append(calendarElement('strong', null, 'School event idea'), document.createTextNode(options.idea));
           entry.append(idea);
         }
-        entry.append(addEventControl(options.id, holidayIso(selectedMonth, day)));
+        entry.append(celebrationActions(options.id, name, holidayIso(selectedMonth, day)));
         details.append(entry);
       }
     }
@@ -1311,10 +1327,9 @@
       renderMonthNavigation(get('month-nav'), years, [...celebrationMonths[1], ...celebrationMonths[2]],
         year, month, (targetYear, targetMonth) => monthHash(targetMonth, targetYear));
       renderMonthGrid(days, year, month, holidaysOn, ([, name]) => name, holidays =>
-        holidays.map(([, name, countries, kind]) => {
-          const chip = calendarElement('span', 'holiday-chip');
+        holidays.map(([, name, , kind]) => {
+          const chip = calendarElement('span', 'holiday-chip', name);
           chip.dataset.kind = kind;
-          chip.append(holidayMarker(countries, true), calendarElement('span', null, name));
           return chip;
         }), selectHolidayDay);
       renderDetails(selectedDay);
@@ -1340,11 +1355,13 @@
         ([day, name, countries, kind, options], date, showDate) => {
           const row = calendarElement('li', 'event');
           const content = calendarElement('div');
-          const title = calendarElement('div', 'event-name');
-          title.append(holidayMarker(countries), calendarElement('span', null, name));
+          const title = calendarElement('div', 'event-name', name);
           const fallback = options?.end ? 'Continues until ' + options.end + ' ' + nameOf(selectedMonth) : kindLabel[kind];
-          content.append(title, calendarElement('div', 'event-time', holidayDescription(countries, options?.note, fallback)));
-          content.append(addEventControl(options.id, holidayIso(selectedMonth, day)));
+          content.append(title);
+          const association = holidayAssociation(countries, options?.note);
+          if (association) content.append(calendarElement('span', 'holiday-card-association', association));
+          content.append(calendarElement('div', 'event-time', holidayNote(options?.note, fallback)),
+            celebrationActions(options.id, name, holidayIso(selectedMonth, day)));
           row.append(showDate ? dateBadge(date) : calendarElement('span'), content);
           return row;
         }));
@@ -2074,26 +2091,16 @@
       const row = calendarElement("li", "admin-row");
       row.toggleAttribute("data-linked-event", Boolean(holiday.linked_event_id));
       const details = calendarElement("div");
-      const title = calendarElement("strong");
-      title.append(holidayMarker(holiday.countries), " ", holiday.name);
+      const title = calendarElement("strong", null, holiday.name);
       const start = new Date(holiday.holiday_date + "T00:00:00Z");
       const date = holiday.end_date ? formatDate.formatRange(start, new Date(holiday.end_date + "T00:00:00Z")) : formatDate.format(start);
-      details.append(title, calendarElement("p", null, date));
-      const remove = calendarElement("button", "action action-danger", "Remove");
-      remove.type = "button";
-      remove.setAttribute("aria-label", "Remove " + holiday.name);
-      remove.addEventListener("click", async () => {
-        if (!window.confirm("Remove “" + holiday.name + "” from the public calendar?")) return;
-        remove.disabled = true;
-        try {
-          await eventsApi("admin/holidays/" + encodeURIComponent(holiday.id), { method: "DELETE" });
-          holidays = holidays.filter(record => record.id !== holiday.id);
-          renderCalendar();
-          feedback(status, "Holiday removed.");
-        } catch (error) {
-          feedback(status, error.message, true);
-          remove.disabled = false;
-        }
+      details.append(title);
+      const association = holidayAssociation(holiday.countries, holiday.note);
+      if (association) details.append(calendarElement("span", "holiday-card-association", association));
+      details.append(calendarElement("p", null, date));
+      const remove = deleteCelebrationButton(holiday.id, holiday.name, status, () => {
+        holidays = holidays.filter(record => record.id !== holiday.id);
+        renderCalendar();
       });
       const actions = calendarElement("div", "form-actions");
       if (holiday.linked_event_id) {
@@ -2397,11 +2404,13 @@
               dot.title = eventStatusLabel(record.status);
               dateLabel.append(dot);
             }
-          } else if (selectedType === "holidays") {
-            row.append(holidayMarker(record.countries, true));
           }
-          const nameClass = selectedType === "events" ? "holiday-card-copy school-term-event-name" : "holiday-card-copy";
-          row.append(calendarElement("span", nameClass, record.name));
+          if (selectedType === "holidays") {
+            row.append(holidayCopy(record.name, record.countries, record.note));
+          } else {
+            const nameClass = selectedType === "events" ? "holiday-card-copy school-term-event-name" : "holiday-card-copy";
+            row.append(calendarElement("span", nameClass, record.name));
+          }
           previousDate = date;
           rows.append(row);
         }
