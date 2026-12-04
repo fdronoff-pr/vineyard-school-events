@@ -363,7 +363,8 @@
   .holiday-card-date { min-width: 2ch; color: #526582; text-align: end; font-size: 13px; font-weight: bold; }
   .holiday-marker { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 2px; min-width: 1.15em; color: #5776a9; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; white-space: nowrap; }
   .holiday-marker svg { display: block; align-self: center; width: 1em; height: 1em; }
-  .holiday-card-list .holiday-marker { align-self: start; }
+  .holiday-card-list li:has(> .holiday-marker) { align-items: start; }
+  .holiday-card-list .holiday-marker { block-size: 1lh; }
   .holiday-card-copy { min-width: 0; overflow-wrap: anywhere; }
   .holiday-card-association { display: block; color: var(--muted); font-size: 11px; }
   .holiday-footer { flex-wrap: wrap; margin-top: 17px; color: #526582; font-size: 13px; }
