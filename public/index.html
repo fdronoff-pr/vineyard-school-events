@@ -346,13 +346,10 @@
   .calendar-switch .admin-tab svg { flex: none; width: 19.2px; height: 19.2px; }
 
   .holidays-page { padding-block: 13px 50px; color: #20304d; }
-  .holiday-toolbar, .holiday-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; }
-  .holiday-toolbar { min-height: 45px; margin-bottom: 8px; color: #526582; }
-  .holiday-toolbar p, .holiday-footer p { margin: 0; }
+  .holiday-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; }
+  .holiday-year-count { margin: 0 0 12px; color: #526582; }
+  .holiday-footer p { margin: 0; }
   .holiday-back { color: #344e8b; font-weight: bold; text-decoration: none; }
-  .holiday-toggle { display: flex; gap: 2px; margin-inline-start: auto; padding: 3px; border: 1px solid #dce4f1; border-radius: 8px; background: white; }
-  .holiday-toggle a { padding: 5px 10px; border-radius: 5px; text-decoration: none; color: #526582; font-size: 14px; font-weight: bold; }
-  .holiday-toggle a[aria-current="true"] { color: white; background: #344e8b; }
   .holiday-year-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
   .holiday-month-card { display: block; min-width: 0; padding-bottom: 10px; overflow: hidden; border: 1px solid #dce4f1; border-radius: 13px; background: white; text-decoration: none; color: inherit; }
   .holiday-month-card:hover { border-color: #8ba6d7; }
@@ -630,13 +627,7 @@
       <p id="holiday-load-status" class="feedback" role="status"></p>
       <div class="holiday-desktop">
         <div id="holiday-year-view" class="holiday-year-view">
-          <div class="holiday-toolbar">
-            <p id="holiday-year-count"></p>
-            <nav class="holiday-toggle" aria-label="Holiday calendar view">
-              <a id="holiday-year-link" href="#holidays" aria-current="true">Year view</a>
-              <a id="holiday-month-link" href="#holidays-01">Month view</a>
-            </nav>
-          </div>
+          <p id="holiday-year-count" class="holiday-year-count"></p>
           <div id="holiday-year-grid" class="holiday-year-grid"></div>
           <div class="holiday-footer">
             <p>Some observance dates vary by community.</p>
@@ -1415,12 +1406,10 @@
       if (location.hash !== hash) history.replaceState(null, '', hash);
       document.getElementById('show-holidays').href = hash;
       get('back').href = yearHash();
-      get('year-link').href = yearHash();
       get('year-view').hidden = showMonth;
       get('month-view').hidden = !showMonth;
       get('month-summary').hidden = !showMonth;
       get('mobile-view').hidden = showMonth;
-      get('month-link').href = monthHash(selectedMonth);
       if (mobile.matches && !showMonth) renderMobileMonth();
       if (showMonth) {
         const day = routeDay ?? entriesFor(selectedMonth)[0]?.[0] ?? 1;
