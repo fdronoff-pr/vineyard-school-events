@@ -211,6 +211,7 @@
     margin-inline-start: calc(-1 * var(--previous-term-offset));
   }
   .calendar-period-summary { flex: 0 0 auto; margin-block-start: 32px; text-align: end; }
+  .calendar-filters:has(.calendar-overview-summary:not([hidden], .is-month)) { align-items: flex-start; }
   .calendar-period-summary.is-month .calendar-month-summary { display: flex; align-items: baseline; justify-content: flex-end; gap: 8px; }
   .calendar-month-title { margin: 0; color: #141414; font: 700 18px/1.2 "Open Sans", Arial, sans-serif; }
   .calendar-month-count { margin: 0; color: #526582; }
@@ -220,7 +221,7 @@
     .calendar-period-summary.is-month { margin: 4px 0 0 auto; }
     .calendar-month-title { font-size: 16px; }
   }
-  #calendar-page { padding-block-start: 32px; }
+  #calendar-page, .holidays-page:has(.holiday-year-view:not([hidden])) { padding-block-start: 32px; }
   @media (max-width: 430px) {
     .calendar-filters { gap: 4px; }
     .calendar-month-count { font-size: 12px; }
@@ -337,6 +338,7 @@
   }
   .calendar-switch {
     --active-tab-border: 3px;
+    --tab-height: 43px;
     position: relative;
     padding-block-end: var(--active-tab-border);
   }
@@ -349,10 +351,16 @@
   }
   .calendar-switch[hidden], [hidden].holidays-page, .holiday-year-view[hidden], .holiday-month-view[hidden] { display: none; }
   .calendar-switch .wrap { display: flex; align-items: end; gap: 6px; min-height: 54px; }
-  .calendar-switch .admin-tab { display: flex; align-items: end; gap: 6px; min-height: 43px; padding: 10px 12px; color: #000; font-size: 18px; line-height: 1.15; white-space: nowrap; }
-  .calendar-switch .admin-tab[aria-selected="false"] { font-size: 16px; }
+  .calendar-switch .admin-tab { display: flex; align-items: end; gap: 6px; min-height: var(--tab-height); padding: 10px 12px; color: #000; font-size: 18px; line-height: 1.15; white-space: nowrap; }
+  .calendar-switch .admin-tab[aria-selected="false"] {
+    align-items: center;
+    justify-content: center;
+    min-height: calc(var(--tab-height) - 3px);
+    padding-block: 8.5px;
+    font-size: 16px;
+  }
   .calendar-switch .admin-tab[aria-selected="true"] {
-    min-height: calc(43px + var(--active-tab-border));
+    min-height: calc(var(--tab-height) + var(--active-tab-border));
     margin-block-end: calc(-1 * var(--active-tab-border));
     border-color: var(--blue);
     border-width: var(--active-tab-border);
@@ -364,7 +372,6 @@
 
   .holidays-page { padding-block: 13px 50px; color: #20304d; }
   .holiday-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; }
-  .holiday-year-count { margin: 0 0 12px; color: #526582; }
   .holiday-footer p { margin: 0; }
   .holiday-back { color: #344e8b; font-weight: bold; text-decoration: none; }
   .holiday-year-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
@@ -578,7 +585,7 @@
           </div>
           <button type="button" class="term-arrow" id="next-term" aria-label="Next term"></button>
         </div>
-    <div id="school-calendar-summary" class="school-calendar-summary calendar-period-summary">
+    <div id="school-calendar-summary" class="school-calendar-summary calendar-period-summary calendar-overview-summary">
       <div class="calendar-month-summary">
         <h2 id="school-calendar-heading" class="calendar-month-title" hidden></h2>
         <p id="school-calendar-total" class="summary calendar-month-count" aria-live="polite"></p>
@@ -602,10 +609,10 @@
           </div>
           <button type="button" class="term-arrow" id="next-holiday-term" aria-label="Next term"></button>
         </div>
-    <div id="holiday-month-summary" class="calendar-period-summary is-month" hidden>
+    <div id="holiday-calendar-summary" class="calendar-period-summary calendar-overview-summary" hidden>
       <div class="calendar-month-summary">
-        <h2 id="holiday-month-heading" class="calendar-month-title"></h2>
-        <p id="holiday-month-count" class="summary calendar-month-count"></p>
+        <h2 id="holiday-month-heading" class="calendar-month-title" hidden></h2>
+        <p id="holiday-calendar-count" class="summary calendar-month-count" aria-live="polite"></p>
       </div>
     </div>
   </div>
@@ -629,10 +636,9 @@
   </div>
   <section id="holidays-page" class="holidays-page" role="tabpanel" aria-labelledby="show-holidays" hidden>
     <div class="wrap">
-      <p id="holiday-load-status" class="feedback" role="status"></p>
+      <p id="holiday-load-status" class="feedback" role="status" hidden></p>
       <div class="holiday-desktop">
         <div id="holiday-year-view" class="holiday-year-view">
-          <p id="holiday-year-count" class="holiday-year-count"></p>
           <div id="holiday-year-grid" class="holiday-year-grid"></div>
           <div class="holiday-footer">
             <p>Some observance dates vary by community.</p>
@@ -1092,7 +1098,7 @@
         : null;
       previousCalendarWasSchool = !showHolidays;
       document.getElementById('school-calendar-summary').hidden = showHolidays;
-      document.getElementById('holiday-month-summary').hidden = !showHolidays || !route?.[2];
+      document.getElementById('holiday-calendar-summary').hidden = !showHolidays;
       tabs.forEach((tab, index) => {
         const selected = tab === (showHolidays ? holidays : school);
         tab.setAttribute('aria-selected', String(selected));
@@ -1265,7 +1271,6 @@
     function renderYear() {
       get('year-grid').replaceChildren();
       const shown = visibleMonths();
-      get('year-count').textContent = countLabel(shown.reduce((sum, month) => sum + entriesFor(month).length, 0));
       for (const month of shown) {
         const card = calendarElement('a', 'holiday-month-card');
         card.href = monthHash(month);
@@ -1374,7 +1379,6 @@
       const month = selectedMonth;
       const days = get('days');
       get('month-heading').textContent = formatter.format(dateOf(month));
-      get('month-count').textContent = countLabel(entriesFor(month).length);
       renderMonthNavigation(get('month-nav'), years, [...celebrationMonths[1], ...celebrationMonths[2]],
         year, month, (targetYear, targetMonth) => monthHash(targetMonth, targetYear));
       renderMonthGrid(days, year, month, holidaysOn, ([, name]) => name, holidays =>
@@ -1445,7 +1449,10 @@
       get('back').href = yearHash();
       get('year-view').hidden = showMonth;
       get('month-view').hidden = !showMonth;
-      get('month-summary').hidden = !showMonth;
+      get('calendar-summary').classList.toggle('is-month', showMonth);
+      get('month-heading').hidden = !showMonth;
+      const count = (showMonth ? [selectedMonth] : shown).reduce((sum, number) => sum + entriesFor(number).length, 0);
+      get('calendar-count').textContent = countLabel(count);
       get('mobile-view').hidden = showMonth;
       if (mobile.matches && !showMonth) renderMobileMonth();
       if (showMonth) {
