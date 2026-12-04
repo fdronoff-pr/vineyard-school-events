@@ -1008,8 +1008,17 @@
     if (bounds.right > viewport.right) tabList.scrollLeft += bounds.right - viewport.right + 8;
   }
 
+  function calendarDayHash(hash, day) {
+    return day ? hash + '-day-' + day : hash;
+  }
+
+  function validCalendarDay(day, year, month) {
+    const number = Number(day);
+    return number >= 1 && number <= calendarDate(year, month + 1, 0).getUTCDate() ? number : null;
+  }
+
   function holidayRoute() {
-    return /^#holidays(?:-(?:(202[5-8])-)?(?:(0[1-9]|1[0-2])|term-([12])))?$/.exec(location.hash);
+    return /^#holidays(?:-(?:(202[5-8])-)?(?:(0[1-9]|1[0-2])(?:-day-(\d{1,2}))?|term-([12])))?$/.exec(location.hash);
   }
 
   function setupPublicCalendars() {
@@ -1037,7 +1046,7 @@
       });
       if (route) {
         holidays.href = location.hash;
-        renderHolidays(Number(route[2]) || null, schoolPeriod, Number(route[1]) || null, Number(route[3]) || null);
+        renderHolidays(Number(route[2]) || null, schoolPeriod, Number(route[1]) || null, Number(route[4]) || null, route[3]);
       }
     }
 
@@ -1160,6 +1169,7 @@
     let selectedDay;
     let renderedMonth;
     let routeMonth;
+    let routeDay;
     const controls = get('filters');
     const yearPicker = get('year');
     const previousTerm = document.getElementById('previous-holiday-term');
@@ -1217,6 +1227,7 @@
       const status = calendarElement('p', 'feedback');
       status.setAttribute('role', 'status');
       status.hidden = true;
+      const returnPath = location.pathname + location.search + location.hash;
       button.addEventListener('click', async () => {
         button.disabled = true;
         feedback(status, 'Adding suggested event…');
@@ -1227,7 +1238,7 @@
           button.hidden = true;
           feedback(status, result.created ? 'Added as Suggested. ' : 'Already on the calendar. ');
           const link = calendarElement('a', null, 'View event');
-          link.href = withReturn('/events/view/' + encodeURIComponent(result.id), '/events' + location.hash);
+          link.href = withReturn('/events/view/' + encodeURIComponent(result.id), returnPath);
           const edit = calendarElement('a', null, 'Edit event');
           edit.href = '/events/admin/edit/' + encodeURIComponent(result.id);
           status.append(link, ' · ', edit);
@@ -1280,8 +1291,16 @@
           chip.dataset.kind = kind;
           chip.append(holidayMarker(countries, true), calendarElement('span', null, name));
           return chip;
-        }), renderDetails);
+        }), selectHolidayDay);
       renderDetails(selectedDay);
+    }
+
+    function selectHolidayDay(day) {
+      routeDay = day;
+      const hash = calendarDayHash(monthHash(selectedMonth), day);
+      history.replaceState(null, '', hash);
+      document.getElementById('show-holidays').href = hash;
+      renderDetails(day);
     }
 
     function renderMobileMonth() {
@@ -1324,7 +1343,7 @@
         });
       }
       const showMonth = month !== null;
-      const hash = showMonth ? monthHash(selectedMonth) : yearHash();
+      const hash = showMonth ? calendarDayHash(monthHash(selectedMonth), routeDay) : yearHash();
       if (location.hash !== hash) history.replaceState(null, '', hash);
       document.getElementById('show-holidays').href = hash;
       get('back').href = yearHash();
@@ -1333,11 +1352,16 @@
       get('month-view').hidden = !showMonth;
       get('month-link').href = monthHash(selectedMonth);
       if (mobile.matches) renderMobileMonth();
-      if (showMonth && (renderedMonth !== selectedMonth || renderedGridPeriod !== period)) {
-        renderedMonth = selectedMonth;
-        renderedGridPeriod = period;
-        selectedDay = entriesFor(selectedMonth)[0]?.[0] ?? 1;
-        renderDesktopMonth();
+      if (showMonth) {
+        const day = routeDay ?? entriesFor(selectedMonth)[0]?.[0] ?? 1;
+        if (renderedMonth !== selectedMonth || renderedGridPeriod !== period) {
+          renderedMonth = selectedMonth;
+          renderedGridPeriod = period;
+          selectedDay = day;
+          renderDesktopMonth();
+        } else if (selectedDay !== day) {
+          renderDetails(day);
+        }
       }
     }
 
@@ -1371,7 +1395,7 @@
     mobile.addEventListener('change', () => {
       if (holidayRoute()) render(routeMonth);
     });
-    return (month, schoolPeriod, routeYear, routeTerm) => {
+    return (month, schoolPeriod, routeYear, routeTerm, requestedDay) => {
       if (schoolPeriod) {
         year = Number(schoolPeriod[1]);
         term = termViewOf(Number(schoolPeriod[2]));
@@ -1381,6 +1405,7 @@
         if (routeTerm) term = routeTerm;
       }
       routeMonth = month;
+      routeDay = month ? validCalendarDay(requestedDay, year, month) : null;
       if (loaded) {
         render(routeMonth);
         return;
@@ -1408,7 +1433,7 @@
   }
 
   function schoolCalendarRoute(hash) {
-    return /^#(202[5-7])-(0[1-9]|1[0-2])(?:-(calendar|month))?$/.exec(hash);
+    return /^#(202[5-7])-(0[1-9]|1[0-2])(?:-(calendar|month)(?:-day-(\d{1,2}))?)?$/.exec(hash);
   }
 
   function setupCalendar() {
@@ -1440,7 +1465,6 @@
 
     function readLocation() {
       const match = schoolCalendarRoute(location.hash);
-      const oldPeriod = monthKey(year, month);
       view = match ? match[3] ?? 'month' : 'calendar';
       year = match ? Number(match[1]) : 2026;
       month = match ? Number(match[2]) : 11;
@@ -1448,7 +1472,7 @@
         month = 6;
         history.replaceState(null, '', calendarHash(year, month, view));
       }
-      if (monthKey(year, month) !== oldPeriod) selectedDay = null;
+      selectedDay = view === 'month' ? validCalendarDay(match?.[4], year, month) : null;
       lastMonth[termViewOf(month)] = month;
     }
 
@@ -1489,7 +1513,7 @@
       const details = calendarElement('div');
       const name = calendarElement('div', 'event-name');
       const link = calendarElement('a', 'event-link', event.name);
-      link.href = withReturn('/events/view/' + encodeURIComponent(event.id), '/events' + calendarHash(year, month, view));
+      link.href = withReturn('/events/view/' + encodeURIComponent(event.id), location.pathname + location.search + location.hash);
       name.append(link);
       details.append(name);
       if (event.description) details.append(calendarElement('div', 'event-description', event.description));
@@ -1558,7 +1582,6 @@
       const dateOf = day => calendarDate(year, month, day);
       const entriesOn = day => entries.filter(event => Number(event.date.slice(8)) === day);
       function renderDay(day) {
-        selectedDay = day;
         for (const button of grid.querySelectorAll('button[data-day]')) {
           button.setAttribute('aria-pressed', String(Number(button.dataset.day) === day));
         }
@@ -1587,7 +1610,13 @@
           chip.dataset.status = event.status;
           return chip;
         })];
-      }, renderDay, colourDayNumber);
+      }, day => {
+        selectedDay = day;
+        const hash = calendarDayHash(calendarHash(year, month), day);
+        history.replaceState(null, '', hash);
+        schoolLink.href = hash;
+        renderDay(day);
+      }, colourDayNumber);
       renderDay(selectedDay ?? (entries.length ? Number(entries[0].date.slice(8)) : 1));
     }
 
@@ -1597,7 +1626,7 @@
       for (const button of termButtons) {
         button.setAttribute('aria-pressed', String(Number(button.dataset.term) === termViewOf(month)));
       }
-      schoolLink.href = calendarHash(year, month, view);
+      schoolLink.href = calendarDayHash(calendarHash(year, month, view), selectedDay);
       overview.hidden = view !== 'calendar';
       monthView.hidden = view !== 'month';
       if (view === 'calendar') renderCalendarOverview();
@@ -1658,7 +1687,7 @@
     if (!value) return null;
     try {
       const url = new URL(value, location.origin);
-      return url.origin === location.origin && allowedPaths.includes(url.pathname)
+      return url.origin === location.origin && allowedPaths.includes(url.pathname.replace(/\/$/, ""))
         ? url.pathname + url.search + url.hash : null;
     } catch {
       return null;
@@ -1666,16 +1695,32 @@
   }
 
   async function showEventDetails(eventId) {
+    const back = document.querySelector("#back-to-events");
+    const returnPath = readReturnPath("/events/admin", "/events");
+    if (returnPath) {
+      back.href = returnPath;
+      if (returnPath.startsWith("/events/admin")) back.querySelector(".back-label").textContent = "back to event console";
+      back.addEventListener("click", event => {
+        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        const entries = window.navigation?.entries();
+        const previous = entries?.[window.navigation.currentEntry.index - 1];
+        const from = document.referrer ? new URL(document.referrer) : null;
+        const destination = new URL(back.href);
+        const useHistory = entries ? previous?.url === destination.href
+          : history.length > 1 && from?.origin === destination.origin &&
+            from.pathname === destination.pathname && from.search === destination.search;
+        event.preventDefault();
+        if (useHistory) history.back();
+        else location.replace(destination.href);
+      });
+    }
     const status = document.querySelector("#detail-feedback");
     feedback(status, "Loading event…");
     try {
       const { event, photos } = await eventsApi("events/" + eventId);
       document.querySelector("#detail-title").textContent = event.name;
       document.title = event.name + " | Vineyard School Events";
-      const back = document.querySelector("#back-to-events");
-      const returnPath = readReturnPath("/events/admin", "/events");
-      back.href = returnPath || "/events#" + event.event_date.slice(0, 7);
-      if (returnPath?.startsWith("/events/admin")) back.querySelector(".back-label").textContent = "back to event console";
+      if (!returnPath) back.href = "/events#" + event.event_date.slice(0, 7);
       const edit = document.querySelector("#detail-edit");
       edit.href = withReturn("/events/admin/edit/" + encodeURIComponent(eventId), location.pathname + location.search);
       edit.hidden = false;
