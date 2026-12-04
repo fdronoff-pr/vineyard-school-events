@@ -409,8 +409,9 @@
   #school-calendar-days .school-calendar-count { display: none; }
   .holiday-month-layout .school-calendar-details { display: block; }
   .school-calendar-details .event-list { margin-top: 8px; }
-  .school-calendar-details .event { display: block; min-height: 0; padding: 8px 0; }
-  .school-calendar-details .event-name { display: flex; align-items: baseline; gap: 7px; font-size: 16px; }
+  .school-calendar-details .event { grid-template-columns: 10px minmax(0, 1fr); gap: 7px; min-height: 0; padding: 8px 0; }
+  .school-calendar-details .event > .school-status-dot { margin-top: 5px; }
+  .school-calendar-details .event-name { font-size: 16px; }
   .school-calendar-details .event-time { font-size: 14px; }
   .school-calendar-details .event-link { text-decoration: underline; }
   @media (max-width: 735px) {
@@ -1477,12 +1478,12 @@
       const name = calendarElement('div', 'event-name');
       const link = calendarElement('a', 'event-link', event.name);
       link.href = withReturn('/events/view/' + encodeURIComponent(event.id), '/events' + calendarHash(year, month, view));
-      name.append(statusDot(event.status), link);
+      name.append(link);
       details.append(name);
       if (event.description) details.append(calendarElement('div', 'event-description', event.description));
       if (event.time) details.append(calendarElement('div', 'event-time', event.time));
       if (event.groups?.length) details.append(calendarElement('div', 'event-time', groupLabel(event.groups)));
-      row.append(details);
+      row.append(statusDot(event.status), details);
       return row;
     }
 
