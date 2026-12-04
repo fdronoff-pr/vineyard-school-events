@@ -44,7 +44,7 @@
   .school-name { font: bold 17px/1.19 var(--heading-font); letter-spacing: .235em; }
   .hero {
     background-color: #e4f2fb;
-    background-image: url("/events/hero-background.jpg?v=b604d41");
+    background-image: url("/events/hero-background.jpg?v=13594f4");
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
@@ -139,6 +139,9 @@
     .date { min-height: 50px; border-radius: 9px; }
     .weekday { font-size: 12px; }
     .day { font-size: 24px; }
+  }
+  @media (501px <= width <= 1170px) {
+    .hero { background-size: 180% auto; background-position: left center; }
   }
   @media (max-width: 500px) {
     .hero { background-position: left center; }
