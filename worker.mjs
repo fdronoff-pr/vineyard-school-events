@@ -171,7 +171,13 @@ function formDetails(body, isEvent) {
       || ideas.some(idea => typeof idea !== "string" || !idea.trim() || idea.length > 200))) {
     throw new RequestError(400, "Enter up to three suggested activities, with at most 200 characters each.");
   }
+  const volunteers = body.volunteers_required;
+  if (volunteers !== undefined && volunteers !== "" && (
+      !["string", "number"].includes(typeof volunteers) || !/^\d{1,4}$/.test(String(volunteers)) || Number(volunteers) > 1000)) {
+    throw new RequestError(400, "Enter a whole number of volunteers between 0 and 1,000.");
+  }
   return { ...details, event_date: date, event_time: eventTime, status: body.status,
+    ...(volunteers === undefined ? {} : { volunteers_required: Number(volunteers) }),
     ...(body.event_description === undefined ? {} : { event_description: eventDescription }),
     ...(ideas === undefined ? {} : { activity_ideas: ideas.map(idea => idea.trim()) }) };
 }
@@ -233,8 +239,45 @@ const photoLimit = 1572864;
 async function eventDetails(id) {
   const [event] = await database(eventQuery.replace("&order=", ",activity_ideas&order=") + "&id=eq." + id);
   if (!event) throw new RequestError(404, "This event is no longer on the calendar.");
-  const photos = await allRows(photosTable + "?select=id&event_id=eq." + id + "&order=created_at,id");
-  return json({ event, photos });
+  const [photos, volunteers] = await Promise.all([
+    allRows(photosTable + "?select=id&event_id=eq." + id + "&order=created_at,id"),
+    volunteerRpc("vineyard_volunteer_availability", { target_event: id }),
+  ]);
+  if (!volunteers) throw new RequestError(404, "This event is no longer on the calendar.");
+  return json({ event, photos, volunteers });
+}
+
+function volunteerRpc(name, input, token) {
+  return database("rpc/" + name, { token, method: "POST", body: JSON.stringify(input) });
+}
+
+async function volunteerRequest(request, url, id, withdraw) {
+  const body = await jsonBody(request, url, 4096);
+  const target_event = id;
+  if (withdraw) {
+    if (typeof body.token !== "string" || !uuidFormat.test(body.token)) {
+      throw new RequestError(400, "This withdrawal link is invalid.");
+    }
+    const result = await volunteerRpc("withdraw_vineyard_volunteer", { target_event, token_input: body.token });
+    if (result.result === "expired") throw new RequestError(410, "The withdrawal deadline has passed for this event.");
+    if (result.result !== "withdrawn") throw new RequestError(404, "This withdrawal link is invalid or has already been used.");
+    return json({ availability: result.availability });
+  }
+  const field = name => typeof body[name] === "string" ? body[name].trim() : "";
+  const result = await volunteerRpc("apply_vineyard_volunteer", {
+    target_event, name_input: field("name"), year_input: field("year_group"),
+    class_input: field("class_name"), phone_input: field("phone"), email_input: field("email"),
+  });
+  const errors = {
+    missing: [404, "This event is no longer on the calendar."],
+    closed: [409, "Volunteer applications are closed for this event."],
+    duplicate: [409, "This email address is already registered for this event."],
+    full: [409, "There are no volunteer places available."],
+    invalid: [400, "Check your name, class details and email address."],
+  };
+  if (result.result === "applied") return json({ availability: result.availability }, 201);
+  const [status, error] = errors[result.result];
+  return json({ error, availability: result.availability }, status);
 }
 
 async function servePhoto(id, method) {
@@ -370,6 +413,17 @@ async function api(request, url, path) {
   if (path === "/api/holidays" && method === "GET") return json(await allRows(holidayQuery));
   const event = /^\/api\/events\/([^/]+)$/.exec(path);
   if (method === "GET" && event && uuidFormat.test(event[1])) return eventDetails(event[1]);
+  const volunteerRoute = /^\/api\/(admin\/)?events\/([^/]+)\/volunteers(?:\/(withdraw))?$/.exec(path);
+  if (volunteerRoute && uuidFormat.test(volunteerRoute[2])) {
+    const [, admin, id, withdraw] = volunteerRoute;
+    if (admin && !withdraw && method === "GET") {
+      const token = await adminToken(request);
+      if (!token) throw new RequestError(403, "Sign in with the authorised administrator account.");
+      return json(await volunteerRpc("list_vineyard_volunteers", { target_event: id }, token));
+    }
+    if (!admin && method === "POST") return volunteerRequest(request, url, id, withdraw);
+    throw new RequestError(405, "Method not allowed.");
+  }
   const photo = /^\/api\/admin\/events\/([^/]+)\/photos(?:\/([^/]+))?$/.exec(path);
   if (photo && uuidFormat.test(photo[1]) && (!photo[2] || uuidFormat.test(photo[2]))) {
     return managePhoto(request, url, photo[1], photo[2]);
