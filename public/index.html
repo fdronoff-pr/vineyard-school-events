@@ -268,6 +268,7 @@
   .admin-row p { margin: 4px 0; white-space: pre-wrap; }
   .feedback { margin: 8px 0; color: var(--muted); }
   .feedback[data-error] { color: #8b2535; }
+  #suggest-when-help { margin: -9px 0 0; font-size: 14px; }
   .event-description { white-space: pre-wrap; overflow-wrap: anywhere; }
   .event-description :is(p, ul, ol) { margin-block: 0 .45em; }
   .event-description :is(ul, ol) { padding-inline-start: 1.65em; }
@@ -690,6 +691,24 @@
       </label>
       <label>Event name <input name="name" required maxlength="120"></label>
 <label>Description <textarea name="description" required maxlength="2000" rows="5"></textarea></label>
+      <label>When
+        <select name="preferred_month" aria-describedby="suggest-when-help">
+          <option value="">No preference</option>
+          <option value="1">January</option>
+          <option value="2">February</option>
+          <option value="3">March</option>
+          <option value="4">April</option>
+          <option value="5">May</option>
+          <option value="6">June</option>
+          <option value="7">July</option>
+          <option value="8">August</option>
+          <option value="9">September</option>
+          <option value="10">October</option>
+          <option value="11">November</option>
+          <option value="12">December</option>
+        </select>
+      </label>
+      <p class="feedback" id="suggest-when-help">Choose a month if you have one in mind. We’ll confirm the date during planning, based on availability in the school calendar.</p>
 <fieldset class="groups"><legend>Year groups</legend><div class="group-options">
 <label><input type="checkbox" data-all-groups> All classes</label>
 <label><input type="checkbox" name="year_groups" value="YR"> YR</label>
@@ -2321,6 +2340,10 @@
       const meta = document.createElement("p");
       meta.textContent = parts.join(" · ");
       details.append(meta);
+      if (type === "suggestions" && record.preferred_month) {
+        const name = calendarMonthName.format(calendarDate(2026, record.preferred_month, 1));
+        details.append(calendarElement("p", null, "Preferred month: " + name));
+      }
       if (type === "suggestions" && record.related_event_name) {
         const note = document.createElement("p");
         note.textContent = "Related public event: " + record.related_event_name;
