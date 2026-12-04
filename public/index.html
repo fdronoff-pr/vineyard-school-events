@@ -329,14 +329,14 @@
   .calendar-switch .admin-tab svg { flex: none; width: 19.2px; height: 19.2px; }
 
   .holidays-page { padding-block: 13px 50px; color: #20304d; }
-  .holiday-toolbar, .holiday-heading, .holiday-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; }
+  .holiday-toolbar, .holiday-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; }
   .holiday-toolbar { min-height: 45px; margin-bottom: 8px; color: #526582; }
   .holiday-toolbar p, .holiday-heading p, .holiday-footer p { margin: 0; }
   .holiday-back { color: #344e8b; font-weight: bold; text-decoration: none; }
   .holiday-toggle { display: flex; gap: 2px; margin-inline-start: auto; padding: 3px; border: 1px solid #dce4f1; border-radius: 8px; background: white; }
   .holiday-toggle a { padding: 5px 10px; border-radius: 5px; text-decoration: none; color: #526582; font-size: 14px; font-weight: bold; }
   .holiday-toggle a[aria-current="true"] { color: white; background: #344e8b; }
-  .holiday-heading { margin-block: 14px 16px; }
+  .holiday-heading { align-items: center; margin-block: 14px 16px; }
   .holiday-heading h2 { margin: 0; font: normal 36px/1.12 var(--heading-font); }
   .holiday-heading p { margin-top: 4px; color: #526582; }
   .holiday-year-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
@@ -373,9 +373,10 @@
     #school-calendar-days .school-calendar-chip { display: none; }
     #school-calendar-days .school-calendar-count { display: block; text-align: center; font-size: 12px; }
   }
-  .holiday-month-nav { display: flex; flex-wrap: wrap; gap: 8px; }
-  .holiday-month-nav a { padding: 6px 12px; border: 1px solid #dce4f1; border-radius: 7px; background: white; color: #344e8b; text-decoration: none; font-size: 14px; font-weight: bold; }
-  .holiday-month-layout { display: grid; align-items: start; grid-template-columns: minmax(0, 1fr) minmax(200px, 18%); gap: 16px; }
+  .holiday-month-nav { display: flex; gap: 8px; }
+  .holiday-month-nav a { flex: 1 1 0; min-width: 0; padding: 6px; text-align: center; border: 1px solid #dce4f1; border-radius: 7px; background: white; color: #344e8b; text-decoration: none; font-size: 14px; font-weight: bold; }
+  .holiday-heading, .holiday-month-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, 18%); gap: 16px; }
+  .holiday-month-layout { align-items: start; }
   .holiday-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); overflow: hidden; border: 1px solid #dce4f1; border-radius: 12px; background: white; }
   .holiday-weekday { padding: 9px 0; text-align: center; background: white; color: #526582; font-size: 13px; font-weight: bold; }
   .celebration-add { display: none; }
@@ -412,7 +413,8 @@
   .holiday-mobile { display: none; }
   @media (max-width: 1060px) {
     .holiday-year-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .holiday-month-layout { grid-template-columns: minmax(0, 1fr); }
+    .holiday-heading, .holiday-month-layout { grid-template-columns: minmax(0, 1fr); }
+    .holiday-month-view .holiday-month-nav { width: calc((100% - 12px) * 2 / 3); }
     .holiday-month-layout aside { display: grid; grid-template-columns: 2fr 1fr; align-items: start; gap: 12px; }
     .holiday-key { margin-top: 0; }
   }
