@@ -775,7 +775,10 @@
         <button type="button" class="term-arrow" id="admin-next-term" aria-label="Next term"></button>
       </div>
       <div id="admin-month-summary" class="calendar-period-summary is-month" hidden>
-        <h2 id="admin-month-heading" class="calendar-month-title"></h2>
+        <div class="calendar-month-summary">
+          <h2 id="admin-month-heading" class="calendar-month-title"></h2>
+          <p id="admin-month-count" class="summary calendar-month-count" aria-live="polite" hidden></p>
+        </div>
       </div>
       <div class="admin-calendar-actions" id="admin-calendar-actions">
         <a id="add-event" class="action" href="/events/admin/add">Add event</a>
@@ -2227,7 +2230,7 @@
       if (celebration) celebration.linked_event_id = null;
     }
 
-    return { load, renderRow, unlink, records: () => holidays ?? [] };
+    return { load, renderRow, unlink, records: () => holidays };
   }
 
   function setupAdmin() {
@@ -2248,6 +2251,7 @@
     const filterRow = get("admin-filter-row");
     const monthTools = get("admin-month-tools");
     const monthSummary = get("admin-month-summary");
+    const monthCount = get("admin-month-count");
     const calendar = get("admin-calendar");
     const monthCards = get("admin-month-cards");
     const monthView = get("admin-month");
@@ -2256,7 +2260,7 @@
     const suggestionCount = get("admin-suggestions-count");
     const ukDate = submissionIso.format(new Date());
     const holidayAdmin = setupHolidayAdmin(renderCalendar, loadLists, adminReturnPath, openHolidayDate);
-    let calendarEvents = [];
+    let calendarEvents;
     let suggestions;
     let year;
     let term;
@@ -2501,9 +2505,7 @@
         addEvent.href = withReturn("/events/admin/add", adminReturnPath());
         renderDay(number);
       }, selectedType === "events" ? colourDayNumber : undefined);
-      const monthPrefix = iso(1).slice(0, 7);
-      const firstEntry = records.find(entry => entry.date.startsWith(monthPrefix));
-      renderDay(day ?? (firstEntry ? Number(firstEntry.date.slice(8)) : 1));
+      renderDay(day ?? (records.length ? Number(records[0].date.slice(8)) : 1));
     }
 
     function renderCalendar() {
@@ -2516,8 +2518,9 @@
         return Number(date.slice(0, 4)) === year && (suggestionMonth ? number === suggestionMonth : suggestionMonths.includes(number));
       });
       suggestionCount.textContent = matchingSuggestions ? " (" + matchingSuggestions.length + ")" : "";
-      const list = selectedType === "holidays" ? holidayAdmin.records() : selectedType === "events" ? calendarEvents : suggestions ?? [];
-      const records = list.map(record => ({record, date: recordDate(record)}))
+      const list = selectedType === "holidays" ? holidayAdmin.records()
+        : selectedType === "events" ? calendarEvents : suggestions;
+      const records = (list ?? []).map(record => ({record, date: recordDate(record)}))
         .filter(({date}) => Number(date.slice(0, 4)) === year && months.includes(Number(date.slice(5, 7))))
         .sort((a, b) => a.date.localeCompare(b.date));
       monthCards.hidden = Boolean(month);
@@ -2525,8 +2528,15 @@
       monthSummary.hidden = !month;
       const actionsParent = month ? monthTools : filterRow;
       if (actions.parentElement !== actionsParent) actionsParent.append(actions);
-      if (month) renderMonth(records);
-      else renderTerm(months, records);
+      if (month) {
+        const monthly = records.filter(({date}) => Number(date.slice(5, 7)) === month);
+        const unit = { events: "event", suggestions: "suggestion", holidays: "celebration" }[selectedType];
+        monthCount.hidden = !list;
+        monthCount.textContent = monthly.length + "\u00a0" + unit + (monthly.length === 1 ? "" : "s");
+        renderMonth(monthly);
+      } else {
+        renderTerm(months, records);
+      }
     }
 
     function readLocation() {
