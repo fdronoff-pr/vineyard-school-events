@@ -740,7 +740,7 @@
     <div class="admin-toolbar">
       <div class="admin-tabs" role="tablist" aria-label="Event types">
         <button type="button" class="action admin-tab" id="admin-calendar-tab" role="tab" aria-controls="admin-calendar-panel" aria-selected="true">Calendar events</button>
-        <button type="button" class="action admin-tab" id="admin-suggestions-tab" role="tab" aria-controls="admin-suggestions-panel" aria-selected="false" tabindex="-1">Suggested events</button>
+        <button type="button" class="action admin-tab" id="admin-suggestions-tab" role="tab" aria-controls="admin-suggestions-panel" aria-selected="false" tabindex="-1">Suggested events<span id="admin-suggestions-count"></span></button>
         <button type="button" class="action admin-tab" id="admin-holidays-tab" role="tab" aria-controls="admin-holidays-panel" aria-selected="false" tabindex="-1">International celebrations</button>
       </div>
       <a id="add-event" class="action admin-add-action" href="/events/admin/add">Add event</a>
@@ -2131,7 +2131,8 @@
     const periodFilters = document.querySelector("#admin-period-filters");
     const holidayAdmin = setupHolidayAdmin(matchesPeriod, loadLists, adminReturnPath);
     let calendarEvents = [];
-    let suggestions = [];
+    let suggestions;
+    const suggestionCount = document.querySelector("#admin-suggestions-count");
     let selectedType = "events";
     let selectedMonth = "";
 
@@ -2259,14 +2260,16 @@
       target.replaceChildren(...(records.length ? records.map(record => adminRow(record, type)) : [empty]));
     }
 
-    function monthsForSelectedTerm() {
-      return (selectedType === "holidays" ? celebrationMonths : termMonths)[termFilter.value];
+    function monthsForSelectedTerm(type = selectedType) {
+      return (type === "holidays" ? celebrationMonths : termMonths)[termFilter.value];
     }
 
-    function matchesPeriod(period) {
+    function matchesPeriod(period, type = selectedType) {
       const month = period.slice(5, 7);
+      const term = monthsForSelectedTerm(type);
+      const monthFilter = term.includes(Number(selectedMonth)) ? selectedMonth : "";
       return period.startsWith(yearFilter.value + "-") &&
-        (selectedMonth ? month === selectedMonth : monthsForSelectedTerm().includes(Number(month)));
+        (monthFilter ? month === monthFilter : term.includes(Number(month)));
     }
 
     function renderSelectedList() {
@@ -2277,13 +2280,15 @@
       for (const button of calendarMonths.querySelectorAll("button")) {
         button.setAttribute("aria-pressed", String(button.dataset.month === selectedMonth));
       }
+      const matchingSuggestions = suggestions?.filter(record => matchesPeriod(submissionPeriod.format(new Date(record.created_at)), "suggestions"));
+      suggestionCount.textContent = matchingSuggestions ? " (" + matchingSuggestions.length + ")" : "";
       if (selectedType === "holidays") {
         holidayAdmin.render();
         return;
       }
-      const records = (selectedType === "events" ? calendarEvents : suggestions).filter(record => matchesPeriod(
-        selectedType === "events" ? record.event_date.slice(0, 7) : submissionPeriod.format(new Date(record.created_at)),
-      ));
+      const records = selectedType === "events"
+        ? calendarEvents.filter(record => matchesPeriod(record.event_date.slice(0, 7)))
+        : matchingSuggestions ?? [];
       renderList(selectedType, records, selectedType === "events"
         ? "No calendar events match these filters." : "No suggested events match these filters.");
     }
