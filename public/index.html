@@ -937,7 +937,7 @@
         <label id="plain-activities">Suggested activities (optional, up to three lines)<textarea name="activity_ideas" rows="3" maxlength="605"></textarea></label>
         <fieldset id="rich-activities" class="activity-editors" aria-describedby="activity-help" hidden>
           <legend>Suggested activities (optional)</legend>
-          <small id="activity-help">Enter up to three activities, with up to 200 characters each.</small>
+          <small id="activity-help">Enter up to three activities, with up to 1,000 characters each.</small>
           <template id="activity-editor-template">
             <div class="activity-editor">
               <div class="activity-toolbar" role="group" aria-label="Formatting">
@@ -2486,7 +2486,7 @@
           copyDescription(editor, content);
           const text = content.textContent.trim();
           if (!text) return "";
-          return content.childElementCount || text.startsWith(richDescriptionPrefix)
+          return content.childElementCount || text.length > 200 || text.startsWith(richDescriptionPrefix)
             ? richDescriptionPrefix + content.innerHTML : text;
         }).filter(Boolean);
       } else {
