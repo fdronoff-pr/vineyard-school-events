@@ -213,6 +213,10 @@
   }
   .calendar-period-summary { flex: 0 0 auto; margin-block-start: 32px; text-align: end; }
   .calendar-filters:has(.calendar-overview-summary:not([hidden], .is-month)) { align-items: flex-start; }
+  @media (min-width: 736px) {
+    #public-calendar-filters:has(#school-calendar-summary:not([hidden])) { align-items: center; }
+    #school-calendar-summary .calendar-month-summary { min-block-size: 24px; }
+  }
   .calendar-period-summary.is-month .calendar-month-summary { display: flex; align-items: baseline; justify-content: flex-end; gap: 8px; }
   .calendar-month-title { margin: 0; color: #141414; font: 700 18px/1.2 "Open Sans", Arial, sans-serif; }
   .calendar-month-count { margin: 0; color: #526582; }
@@ -1676,7 +1680,6 @@
     const summary = document.querySelector('#school-calendar-summary');
     const total = document.querySelector('#school-calendar-total');
     const heading = document.querySelector('#school-calendar-heading');
-    const key = summary.querySelector('.school-status-key');
     const monthTools = document.querySelector('#school-month-tools');
     const back = document.querySelector('#school-calendar-back');
     const mobile = matchMedia('(max-width: 735px)');
@@ -1842,8 +1845,6 @@
 
     function placeMonthControls(isMonth) {
       placePublicMonthBack(summary, monthTools, back, isMonth, mobile.matches);
-      const keyParent = isMonth && !mobile.matches ? monthTools : summary;
-      if (key.parentElement !== keyParent) keyParent.append(key);
     }
 
     function render() {
