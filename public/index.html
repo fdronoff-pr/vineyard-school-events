@@ -351,6 +351,7 @@
   .calendar-switch {
     --active-tab-border: 2px;
     --tab-height: 43px;
+    --tab-text: #000;
     position: relative;
     padding-block-end: var(--active-tab-border);
   }
@@ -362,13 +363,16 @@
     pointer-events: none;
   }
   .calendar-switch[hidden], [hidden].holidays-page, .holiday-year-view[hidden], .holiday-month-view[hidden] { display: none; }
-  .calendar-switch .wrap { display: flex; align-items: end; gap: 6px; min-height: 54px; }
-  .calendar-switch .admin-tab { display: flex; align-items: end; border: var(--active-tab-border) solid var(--calendar-border); border-bottom: 0; gap: 6px; min-height: var(--tab-height); padding: 10px 12px; color: #000; font-size: 18px; line-height: 1.15; white-space: nowrap; }
+  .calendar-switch .wrap { display: flex; align-items: stretch; gap: 6px; padding-block-start: 11px; }
+  .calendar-switch .admin-tab { display: flex; align-items: end; border: var(--active-tab-border) solid var(--calendar-border); border-bottom: 0; gap: 6px; min-height: var(--tab-height); padding: 10px 12px; color: var(--tab-text); font-size: 18px; line-height: 1.15; white-space: nowrap; }
   .calendar-switch .admin-tab[aria-selected="false"] {
     align-items: center;
     justify-content: center;
     min-height: calc(var(--tab-height) - 3px);
+    margin-block-start: 3px;
     padding-block: 8.5px;
+    border-color: color-mix(in srgb, var(--calendar-border) 70%, white);
+    color: color-mix(in srgb, var(--tab-text) 80%, white);
     font-size: 16px;
   }
   .calendar-switch .admin-tab[aria-selected="true"] {
@@ -505,12 +509,17 @@
     .holiday-year-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
   @media (max-width: 735px) {
-    .calendar-switch .wrap { min-height: 50px; gap: 4px; }
+    .calendar-switch .wrap { gap: 4px; padding-block-start: 7px; }
     .calendar-switch .admin-tab { --tab-inset: clamp(4px, calc(4vw - 9px), 10px); padding-inline: var(--tab-inset); gap: 4px; font-size: 16px; text-align: left; white-space: normal; }
     .calendar-switch .admin-tab[aria-selected="false"] { font-size: 14px; }
     .calendar-switch .admin-tab[aria-selected="true"] { padding-inline: calc(var(--tab-inset) - 2px); }
     .calendar-switch .admin-tab svg { width: 16.8px; height: 16.8px; }
-    #calendar-switch .admin-tab { align-items: flex-start; }
+    #calendar-switch .admin-tab {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: start;
+      align-content: center;
+    }
     #public-calendar-filters:has(.filters:not([hidden])) {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
