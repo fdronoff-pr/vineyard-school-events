@@ -297,6 +297,14 @@
   .event-link::after { content: ""; position: absolute; inset: 0; }
   .event:hover .event-link, .event-link:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
   #title { overflow-wrap: anywhere; }
+  .volunteer-banner { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; padding: 12px 16px; border-radius: 9px; background: #eaf2ff; }
+  .volunteer-banner[hidden], .volunteer-banner [hidden] { display: none; }
+  .volunteer-banner p { margin: 0; }
+  .volunteer-banner .feedback { flex-basis: 100%; }
+  .volunteer-dialog { width: min(95vw, 460px); max-height: 90vh; color: var(--ink); }
+  .volunteer-dialog::backdrop { background: rgb(20 43 74 / 45%); }
+  .volunteer-list { padding-inline-start: 1.4em; overflow-wrap: anywhere; }
+  .volunteer-list li + li { margin-top: 12px; }
   .event-detail-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; gap: clamp(20px, 4vw, 48px); }
   .event-detail-side { min-width: 0; }
   .event-detail-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
@@ -688,6 +696,12 @@
       </div>
     </div>
     <article class="section-card event-detail-layout">
+      <div class="volunteer-banner" id="volunteer-banner" hidden>
+        <p id="volunteer-count" role="status"></p>
+        <button type="button" class="action" id="volunteer-apply" hidden>Apply</button>
+        <a href="#volunteer-list" id="volunteer-list-link" hidden>Volunteer list</a>
+        <p class="feedback" id="volunteer-feedback" role="status" hidden></p>
+      </div>
       <div class="event-detail-copy">
         <h1 id="detail-title">Event details</h1>
         <p id="detail-feedback" class="feedback" role="status"></p>
@@ -705,6 +719,42 @@
         </section>
       </div>
     </article>
+    <dialog id="volunteer-application" class="section-card volunteer-dialog" aria-labelledby="volunteer-application-title">
+      <h2 id="volunteer-application-title">Apply to volunteer</h2>
+      <form id="volunteer-form" class="fields">
+        <label>Volunteer name <input name="name" required maxlength="120" autocomplete="name"></label>
+        <label>Child’s year group
+          <select name="year_group" required>
+            <option value="">Select a year group</option>
+            <option>YR</option><option>Y1</option><option>Y2</option><option>Y3</option>
+            <option>Y4</option><option>Y5</option><option>Y6</option>
+          </select>
+        </label>
+        <label>Child’s class name <input name="class_name" required maxlength="80"></label>
+        <label>Phone number (optional) <input name="phone" type="tel" maxlength="40" autocomplete="tel"></label>
+        <label>Email address <input name="email" type="email" required maxlength="254" autocomplete="email"></label>
+        <div class="form-actions">
+          <button type="submit" class="action">Submit application</button>
+          <button type="button" class="action action-secondary" id="volunteer-form-close">Cancel</button>
+        </div>
+        <p id="volunteer-form-feedback" class="feedback" role="status" hidden></p>
+      </form>
+    </dialog>
+    <dialog id="volunteer-list" class="section-card volunteer-dialog" aria-labelledby="volunteer-list-title">
+      <h2 id="volunteer-list-title">Volunteer list</h2>
+      <p id="volunteer-list-feedback" class="feedback" role="status" hidden></p>
+      <ul class="volunteer-list" id="volunteer-entries"></ul>
+      <form method="dialog"><button class="action action-secondary">Close</button></form>
+    </dialog>
+    <dialog id="volunteer-withdrawal" class="section-card volunteer-dialog" aria-labelledby="volunteer-withdrawal-title">
+      <h2 id="volunteer-withdrawal-title">Withdraw your application?</h2>
+      <p>Your volunteer place will become available to someone else.</p>
+      <form method="dialog" class="form-actions">
+        <button class="action" value="withdraw" id="volunteer-withdraw">Withdraw application</button>
+        <button class="action action-secondary" value="keep">Keep my place</button>
+      </form>
+      <p id="volunteer-withdrawal-feedback" class="feedback" role="status" hidden></p>
+    </dialog>
   </section>
   <section class="wrap workspace" id="suggest-page" hidden>
     <form id="suggest-form" class="section-card editor fields">
@@ -771,6 +821,7 @@
         <label>Date <input type="date" name="event_date" required min="2025-01-01" max="2027-12-31"></label>
         <label>Time (optional) <input name="event_time" maxlength="80" placeholder="For example, 3:15–4:30pm"></label>
         <label>Status <select name="status"><option value="confirmed">Confirmed</option><option value="planned">Planned</option><option value="suggested">Suggested</option></select></label>
+        <label>Number of volunteers required <input name="volunteers_required" type="number" min="0" max="1000" step="1" value="0"></label>
         <label>Suggested activities (optional, up to three lines)<textarea name="activity_ideas" rows="3" maxlength="605"></textarea></label>
         <label>Photos (optional) <input type="file" name="event_photos" accept="image/jpeg,image/png,image/webp" multiple></label>
         <div id="existing-event-photos" class="photo-gallery" aria-label="Existing photos" hidden></div>
@@ -1816,15 +1867,16 @@
     const status = document.querySelector("#detail-feedback");
     feedback(status, "Loading event…");
     try {
-      const { event, photos } = await eventsApi("events/" + eventId);
+      const { event, photos, volunteers } = await eventsApi("events/" + eventId);
       document.querySelector("#detail-title").textContent = event.name;
       document.title = event.name + " | Vineyard School Events";
       if (!returnPath) back.href = "/events#" + event.event_date.slice(0, 7);
       const edit = document.querySelector("#detail-edit");
       edit.href = withReturn("/events/admin/edit/" + encodeURIComponent(eventId), location.pathname + location.search);
-      edit.hidden = false;
+      const isAdmin = await adminSession;
+      edit.hidden = !isAdmin;
       const remove = document.querySelector("#detail-remove");
-      if (canRemoveCalendarEvent(event.event_date)) {
+      if (isAdmin && canRemoveCalendarEvent(event.event_date)) {
         remove.hidden = false;
         remove.addEventListener("click", async () => {
           if (!window.confirm("Remove “" + event.name + "”?")) return;
@@ -1856,10 +1908,133 @@
       renderDescription(description, event.description);
       document.querySelector("#detail-photos").hidden = !photos.length;
       document.querySelector("#event-photo-gallery").replaceChildren(...photos.map((photo, index) => makePhoto(photo, event.name, index)));
+      setupVolunteers(eventId, volunteers, isAdmin);
       feedback(status, "");
     } catch (error) {
       feedback(status, error.message, true);
     }
+  }
+
+  function setupVolunteers(eventId, availability, isAdmin) {
+    if (!availability) return;
+    const banner = document.querySelector("#volunteer-banner");
+    const count = document.querySelector("#volunteer-count");
+    const apply = document.querySelector("#volunteer-apply");
+    const list = document.querySelector("#volunteer-list-link");
+    const message = document.querySelector("#volunteer-feedback");
+    const endpoint = "events/" + eventId + "/volunteers";
+    let applied = false;
+
+    function showAvailability({ required, remaining, open }) {
+      count.textContent = required === 0 ? "No volunteers are required."
+        : remaining === 0 ? "All volunteer places are filled."
+        : remaining === 1 ? "1 more volunteer needed." : remaining + " more volunteers needed.";
+      if (remaining > 0 && !open) count.textContent += " Applications are closed.";
+      apply.hidden = isAdmin || applied || !open || remaining === 0;
+    }
+
+    banner.hidden = false;
+    list.hidden = !isAdmin;
+    showAvailability(availability);
+
+    const application = document.querySelector("#volunteer-application");
+    const form = document.querySelector("#volunteer-form");
+    const formMessage = document.querySelector("#volunteer-form-feedback");
+    const submit = form.querySelector('[type="submit"]');
+    apply.addEventListener("click", () => {
+      feedback(formMessage, "");
+      application.showModal();
+    });
+    document.querySelector("#volunteer-form-close").addEventListener("click", () => application.close());
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      if (submit.disabled) return;
+      submit.disabled = true;
+      feedback(formMessage, "Submitting your application…");
+      try {
+        const { result, availability } = await eventsApi(endpoint, {
+          method: "POST", body: JSON.stringify(Object.fromEntries(new FormData(form))),
+        });
+        if (result === "invalid") {
+          feedback(formMessage, "Check your name, class details and email address.", true);
+          return;
+        }
+        if (result === "applied") {
+          applied = true;
+          form.reset();
+        }
+        if (availability) showAvailability(availability);
+        application.close();
+        const messages = {
+          applied: "Application received. Look out for your confirmation email.",
+          full: "All volunteer places are filled.",
+          closed: "Applications are closed.",
+          missing: "This event is no longer on the calendar.",
+        };
+        feedback(message, messages[result] ?? "Please try again.", result !== "applied");
+      } catch (error) {
+        feedback(formMessage, error.message, true);
+      } finally {
+        submit.disabled = false;
+      }
+    });
+
+    if (isAdmin) list.addEventListener("click", async event => {
+      event.preventDefault();
+      const dialog = document.querySelector("#volunteer-list");
+      const entries = document.querySelector("#volunteer-entries");
+      const status = document.querySelector("#volunteer-list-feedback");
+      entries.replaceChildren();
+      feedback(status, "Loading volunteers…");
+      dialog.showModal();
+      try {
+        const volunteers = await eventsApi("admin/" + endpoint);
+        entries.replaceChildren(...volunteers.map(volunteer => {
+          const row = document.createElement("li");
+          const name = calendarElement("strong", null, volunteer.name);
+          const details = calendarElement("div", null, volunteer.year_group + " · " + volunteer.class_name);
+          row.append(name, details, volunteer.email);
+          return row;
+        }));
+        feedback(status, volunteers.length ? "" : "No volunteers have signed up yet.");
+      } catch (error) {
+        feedback(status, error.message, true);
+      }
+    });
+
+    const token = new URLSearchParams(location.hash.slice(1)).get("withdraw");
+    if (token) setupVolunteerWithdrawal(token, endpoint, showAvailability, message);
+  }
+
+  function setupVolunteerWithdrawal(token, endpoint, showAvailability, message) {
+    const dialog = document.querySelector("#volunteer-withdrawal");
+    const button = document.querySelector("#volunteer-withdraw");
+    const status = document.querySelector("#volunteer-withdrawal-feedback");
+    dialog.showModal();
+    button.addEventListener("click", async event => {
+      event.preventDefault();
+      if (button.disabled) return;
+      button.disabled = true;
+      feedback(status, "Withdrawing your application…");
+      try {
+        const { result, availability } = await eventsApi(endpoint + "/withdraw", {
+          method: "POST", body: JSON.stringify({ token }),
+        });
+        if (availability) showAvailability(availability);
+        history.replaceState(history.state, "", location.pathname + location.search);
+        dialog.close();
+        const messages = {
+          withdrawn: "Your volunteer application has been withdrawn.",
+          expired: "The withdrawal deadline has passed.",
+          missing: "This application has already been withdrawn or the link is invalid.",
+        };
+        feedback(message, messages[result], result !== "withdrawn");
+      } catch (error) {
+        feedback(status, error.message, true);
+      } finally {
+        button.disabled = false;
+      }
+    });
   }
 
   async function jpegForUpload(file) {
@@ -2060,7 +2235,8 @@
       try {
         let record;
         if (editId) {
-          const { event, photos } = await eventsApi("events/" + editId);
+          const { event, photos, volunteers } = await eventsApi("events/" + editId);
+          form.elements.volunteers_required.value = volunteers?.required ?? 0;
           record = event;
           form.elements.event_date.value = event.event_date;
           form.elements.event_time.value = event.event_time;
