@@ -333,8 +333,8 @@
   #detail-groups { margin-block: 12px 4px; font-weight: bold; }
   #detail-activities { margin-top: 24px; }
   #detail-activities h2 { font-size: 19px; margin-bottom: 6px; }
-  #detail-activity-list { margin: 0; padding-inline-start: 22px; }
-  #detail-activity-list li { margin-block: 5px; }
+  #detail-activity-text { white-space: pre-wrap; }
+  #detail-activity-text > div + div { margin-block-start: 5px; }
   #event-photo-gallery { grid-template-columns: minmax(0, 1fr); }
   #event-photo-gallery img { border-radius: 12px; }
   @media (max-width: 735px) { .event-detail-layout { grid-template-columns: minmax(0, 1fr); } }
@@ -824,7 +824,7 @@
         <div class="event-description" id="detail-description" hidden></div>
         <section id="detail-activities" aria-labelledby="detail-activities-title" hidden>
           <h2 id="detail-activities-title">Suggested activities</h2>
-          <ul id="detail-activity-list"></ul>
+          <div id="detail-activity-text"></div>
         </section>
       </div>
       <div class="event-detail-side">
@@ -2045,10 +2045,10 @@
       groups.hidden = false;
       const activities = event.activity_ideas ?? [];
       document.querySelector("#detail-activities").hidden = false;
-      document.querySelector("#detail-activity-list").replaceChildren(...activities.map(idea => {
-        const item = calendarElement("li");
-        renderDescription(item, idea);
-        return item;
+      document.querySelector("#detail-activity-text").replaceChildren(...activities.map(idea => {
+        const activity = calendarElement("div");
+        renderDescription(activity, idea);
+        return activity;
       }));
       const description = document.querySelector("#detail-description");
       description.hidden = !event.description;
