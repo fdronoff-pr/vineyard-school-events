@@ -192,12 +192,14 @@
   .fields input:not([type=checkbox]), .fields textarea, .fields select { min-width: 0; width: 100%; padding: 9px 10px; border: 1px solid #7387a4; border-radius: 7px; background-color: white; color: var(--ink); font: inherit; }
   .fields select { padding-inline-end: 28px; }
   .fields textarea { resize: vertical; }
-  .activity-editors { min-inline-size: 0; display: grid; gap: 10px; }
-  #plain-activities[hidden], .activity-editors[hidden] { display: none; }
+  .activity-field { display: grid; gap: 5px; min-width: 0; }
+  .activity-field > strong { font-weight: bold; }
+  .activity-count { color: var(--muted); }
+  .activity-count[data-over-limit] { color: #a3162d; }
   .activity-toolbar { display: flex; gap: 4px; padding: 4px; border-bottom: 1px solid var(--rule); }
   .activity-toolbar .action { min-width: 32px; padding: 3px 8px; }
   .activity-editor { border: 1px solid #7387a4; border-radius: 7px; background: white; }
-  .activity-text { min-height: 42px; padding: 9px 10px; overflow-wrap: anywhere; }
+  .activity-text { min-height: 82px; padding: 9px 10px; overflow-wrap: anywhere; white-space: pre-wrap; }
   .activity-text:focus-visible { outline: 3px solid #b36b05; outline-offset: -3px; }
   .groups { margin: 0; padding: 9px 12px; border: 1px solid var(--rule); border-radius: 8px; }
   .groups legend { font-weight: bold; }
@@ -934,21 +936,18 @@
         <label>Time (optional) <input name="event_time" maxlength="80" placeholder="For example, 3:15–4:30pm"></label>
         <label>Status <select name="status"><option value="confirmed">Confirmed</option><option value="planned">Planned</option><option value="suggested">Suggested</option></select></label>
         <label>Number of volunteers required <input name="volunteers_required" type="number" min="0" max="1000" step="1" value="0"></label>
-        <label id="plain-activities">Suggested activities (optional, up to three lines)<textarea name="activity_ideas" rows="3" maxlength="605"></textarea></label>
-        <fieldset id="rich-activities" class="activity-editors" aria-describedby="activity-help" hidden>
-          <legend>Suggested activities (optional)</legend>
-          <small id="activity-help">Enter up to three activities, with up to 1,000 characters each.</small>
-          <template id="activity-editor-template">
-            <div class="activity-editor">
-              <div class="activity-toolbar" role="group" aria-label="Formatting">
-                <button type="button" class="action action-secondary" data-format="bold" aria-label="Bold"><strong>B</strong></button>
-                <button type="button" class="action action-secondary" data-format="italic" aria-label="Italic"><em>I</em></button>
-                <button type="button" class="action action-secondary" data-format="underline" aria-label="Underline"><u>U</u></button>
-              </div>
-              <div class="activity-text" contenteditable="true" role="textbox" aria-multiline="true"></div>
+        <div class="activity-field">
+          <strong id="activity-label">Suggested activity (optional)</strong>
+          <div class="activity-editor">
+            <div class="activity-toolbar" role="group" aria-label="Suggested activity formatting">
+              <button type="button" class="action action-secondary" data-format="bold" aria-label="Bold"><strong>B</strong></button>
+              <button type="button" class="action action-secondary" data-format="italic" aria-label="Italic"><em>I</em></button>
+              <button type="button" class="action action-secondary" data-format="underline" aria-label="Underline"><u>U</u></button>
             </div>
-          </template>
-        </fieldset>
+            <div id="activity-text" class="activity-text" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="activity-label" aria-describedby="activity-count"></div>
+          </div>
+          <small id="activity-count" class="activity-count" role="status">500 of 500 characters left</small>
+        </div>
         <label>Photos (optional) <input type="file" name="event_photos" accept="image/jpeg,image/png,image/webp" multiple></label>
         <div id="existing-event-photos" class="photo-gallery" aria-label="Existing photos" hidden></div>
         <div class="form-actions">
@@ -2365,45 +2364,61 @@
     return btoa(binary);
   }
 
-  function setupActivityEditors(form) {
-    const group = form.querySelector("#rich-activities");
-    const template = group.querySelector("#activity-editor-template");
-    form.querySelector("#plain-activities").hidden = true;
-    form.elements.activity_ideas.disabled = true;
-    group.hidden = false;
-    return Array.from({ length: 3 }, (_, index) => {
-      const row = template.content.firstElementChild.cloneNode(true);
-      const editor = row.querySelector(".activity-text");
-      editor.setAttribute("aria-label", "Activity " + (index + 1));
-      row.querySelector(".activity-toolbar").setAttribute("aria-label", "Activity " + (index + 1) + " formatting");
-      let lastRange;
-      editor.addEventListener("blur", () => {
-        const selection = window.getSelection();
-        if (selection.rangeCount && editor.contains(selection.getRangeAt(0).commonAncestorContainer)) {
-          lastRange = selection.getRangeAt(0).cloneRange();
-        }
-      });
-      editor.addEventListener("paste", event => {
-        event.preventDefault();
-        document.execCommand("insertText", false, event.clipboardData.getData("text/plain"));
-      });
-      for (const button of row.querySelectorAll("[data-format]")) {
-        button.addEventListener("mousedown", event => event.preventDefault());
-        button.addEventListener("click", () => {
-          if (document.activeElement !== editor) {
-            editor.focus();
-            if (lastRange && editor.contains(lastRange.commonAncestorContainer)) {
-              const selection = window.getSelection();
-              selection.removeAllRanges();
-              selection.addRange(lastRange);
-            }
-          }
-          document.execCommand(button.dataset.format);
-        });
+  function activityLength(markup) {
+    const text = markup
+      .replace(/<\/(?:div|p|li)>(?=<(?:div|p|li)>)/g, "")
+      .replace(/<\/?(?:div|p|li)>|<br>/g, "\n")
+      .replace(/<\/?(?:b|strong|i|em|u|ul|ol)>/g, "")
+      .replace(/&(amp|lt|gt|nbsp);/g, (_, entity) => entity === "nbsp" ? " " : "x")
+      .trim();
+    return Array.from(text).length;
+  }
+
+  function setupActivityEditor(form) {
+    const editor = form.querySelector("#activity-text");
+    const counter = form.querySelector("#activity-count");
+    let lastRange;
+
+    function read() {
+      const content = document.createElement("div");
+      copyDescription(editor, content);
+      const markup = content.innerHTML;
+      const length = activityLength(markup);
+      const left = 500 - length;
+      counter.textContent = left >= 0
+        ? left + " of 500 characters left"
+        : -left + " " + (left === -1 ? "character" : "characters") + " over the 500-character limit";
+      counter.toggleAttribute("data-over-limit", left < 0);
+      editor.setAttribute("aria-invalid", String(left < 0));
+      return { markup, length };
+    }
+
+    editor.addEventListener("input", read);
+    editor.addEventListener("blur", () => {
+      const selection = window.getSelection();
+      if (selection.rangeCount && editor.contains(selection.getRangeAt(0).commonAncestorContainer)) {
+        lastRange = selection.getRangeAt(0).cloneRange();
       }
-      group.append(row);
-      return editor;
     });
+    editor.addEventListener("paste", event => {
+      event.preventDefault();
+      document.execCommand("insertText", false, event.clipboardData.getData("text/plain"));
+    });
+    for (const button of form.querySelectorAll(".activity-toolbar [data-format]")) {
+      button.addEventListener("mousedown", event => event.preventDefault());
+      button.addEventListener("click", () => {
+        if (document.activeElement !== editor) {
+          editor.focus();
+          if (lastRange && editor.contains(lastRange.commonAncestorContainer)) {
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(lastRange);
+          }
+        }
+        document.execCommand(button.dataset.format);
+      });
+    }
+    return { editor, read };
   }
 
   async function setupEventEditor(editId) {
@@ -2414,7 +2429,8 @@
     const returnPath = readReturnPath("/events/admin", ...(editId ? ["/events/view/" + editId] : []));
     const removedPhotos = new Set();
     const sync = groupControls(form);
-    const activityEditors = editId ? setupActivityEditors(form) : null;
+    const activity = setupActivityEditor(form);
+    let savedActivity = "";
 
     if (suggestionId !== null) document.querySelector("#cancel-editor").href = "/events/admin?tab=suggestions";
     if (editId) submit.textContent = "Save changes";
@@ -2459,12 +2475,13 @@
         form.elements.name.value = record.name;
         form.elements.event_description.value = record.event_description ?? "";
         form.elements.description.value = editId ? plainOverview(record.description) : record.description ?? "";
-        const activities = record.activity_ideas ?? [];
-        if (activityEditors) {
-          activityEditors.forEach((editor, index) => renderDescription(editor, activities[index]));
-        } else {
-          form.elements.activity_ideas.value = activities.join("\n");
+        for (const [index, idea] of (record.activity_ideas ?? []).entries()) {
+          const content = document.createElement("div");
+          renderDescription(content, idea);
+          if (index > 0) activity.editor.append(document.createElement("br"));
+          activity.editor.append(...content.childNodes);
         }
+        savedActivity = activity.read().markup;
         for (const input of form.elements.year_groups) input.checked = record.year_groups.includes(input.value);
         sync();
         feedback(output, "");
@@ -2480,17 +2497,13 @@
       if (submit.disabled) return;
       const details = formPayload(form);
       delete details.event_photos;
-      if (activityEditors) {
-        details.activity_ideas = activityEditors.map(editor => {
-          const content = document.createElement("div");
-          copyDescription(editor, content);
-          const text = content.textContent.trim();
-          if (!text) return "";
-          return content.childElementCount || text.length > 200 || text.startsWith(richDescriptionPrefix)
-            ? richDescriptionPrefix + content.innerHTML : text;
-        }).filter(Boolean);
-      } else {
-        details.activity_ideas = details.activity_ideas.split("\n").map(line => line.trim()).filter(Boolean);
+      const { markup, length } = activity.read();
+      if (!editId || markup !== savedActivity) {
+        if (length > 500) {
+          activity.editor.focus();
+          return;
+        }
+        details.activity_ideas = length ? [richDescriptionPrefix + markup] : [];
       }
       if (suggestionId) details.suggestion_id = suggestionId;
       submit.disabled = true;

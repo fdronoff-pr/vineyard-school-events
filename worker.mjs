@@ -173,9 +173,9 @@ function formDetails(body, isEvent) {
     throw new RequestError(400, "Enter a whole number of volunteers from 0 to 1000.");
   }
   const ideas = body.activity_ideas;
-  if (ideas !== undefined && (!Array.isArray(ideas) || ideas.length > 3
+  if (ideas !== undefined && (!Array.isArray(ideas) || ideas.length > 1
       || ideas.some(idea => !validActivityIdea(idea)))) {
-    throw new RequestError(400, "Enter up to three suggested activities. Rich-text activities can contain up to 1,000 characters each, and plain-text activities can contain up to 200.");
+    throw new RequestError(400, "Suggested activity has a 500-character limit.");
   }
   return { ...details, event_date: date, event_time: eventTime, status: body.status,
     ...(body.event_description === undefined ? {} : { event_description: eventDescription }),
@@ -184,14 +184,22 @@ function formDetails(body, isEvent) {
 }
 
 function validActivityIdea(idea) {
-  if (typeof idea !== "string" || idea.length > 8192) return false;
+  if (typeof idea !== "string" || idea.length > 16384) return false;
   const prefix = "<!--vineyard-rich-text-->";
-  if (!idea.startsWith(prefix)) return Boolean(idea.trim()) && idea.length <= 200;
-  const text = idea.slice(prefix.length)
-    .replace(/<\/?(?:b|strong|i|em|u|div|p|br|ul|ol|li)>/g, "")
+  const length = idea.startsWith(prefix)
+    ? activityLength(idea.slice(prefix.length))
+    : Array.from(idea.trim()).length;
+  return length > 0 && length <= 500;
+}
+
+function activityLength(markup) {
+  const text = markup
+    .replace(/<\/(?:div|p|li)>(?=<(?:div|p|li)>)/g, "")
+    .replace(/<\/?(?:div|p|li)>|<br>/g, "\n")
+    .replace(/<\/?(?:b|strong|i|em|u|ul|ol)>/g, "")
     .replace(/&(amp|lt|gt|nbsp);/g, (_, entity) => entity === "nbsp" ? " " : "x")
     .trim();
-  return text.length > 0 && text.length <= 1000;
+  return Array.from(text).length;
 }
 
 function holidayDetails(body) {
