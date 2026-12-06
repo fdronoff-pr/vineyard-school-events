@@ -174,13 +174,25 @@ function formDetails(body, isEvent) {
   }
   const ideas = body.activity_ideas;
   if (ideas !== undefined && (!Array.isArray(ideas) || ideas.length > 3
-      || ideas.some(idea => typeof idea !== "string" || !idea.trim() || idea.length > 200))) {
+      || ideas.some(idea => !validActivityIdea(idea)))) {
     throw new RequestError(400, "Enter up to three suggested activities, with at most 200 characters each.");
   }
   return { ...details, event_date: date, event_time: eventTime, status: body.status,
     ...(body.event_description === undefined ? {} : { event_description: eventDescription }),
     ...(volunteersRequired === undefined ? {} : { volunteers_required: Number(volunteersRequired) }),
     ...(ideas === undefined ? {} : { activity_ideas: ideas.map(idea => idea.trim()) }) };
+}
+
+function validActivityIdea(idea) {
+  if (typeof idea !== "string" || idea.length > 4096) return false;
+  const prefix = "<!--vineyard-rich-text-->";
+  const text = idea.startsWith(prefix)
+    ? idea.slice(prefix.length)
+      .replace(/<\/?(?:b|strong|i|em|u|div|p|br|ul|ol|li)>/g, "")
+      .replace(/&(amp|lt|gt|nbsp);/g, (_, entity) => entity === "nbsp" ? " " : "x")
+      .trim()
+    : idea.trim();
+  return text.length > 0 && text.length <= 200;
 }
 
 function holidayDetails(body) {

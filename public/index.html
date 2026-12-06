@@ -192,6 +192,13 @@
   .fields input:not([type=checkbox]), .fields textarea, .fields select { min-width: 0; width: 100%; padding: 9px 10px; border: 1px solid #7387a4; border-radius: 7px; background-color: white; color: var(--ink); font: inherit; }
   .fields select { padding-inline-end: 28px; }
   .fields textarea { resize: vertical; }
+  .activity-editors { min-inline-size: 0; display: grid; gap: 10px; }
+  #plain-activities[hidden], .activity-editors[hidden] { display: none; }
+  .activity-toolbar { display: flex; gap: 4px; padding: 4px; border-bottom: 1px solid var(--rule); }
+  .activity-toolbar .action { min-width: 32px; padding: 3px 8px; }
+  .activity-editor { border: 1px solid #7387a4; border-radius: 7px; background: white; }
+  .activity-text { min-height: 42px; padding: 9px 10px; overflow-wrap: anywhere; }
+  .activity-text:focus-visible { outline: 3px solid #b36b05; outline-offset: -3px; }
   .groups { margin: 0; padding: 9px 12px; border: 1px solid var(--rule); border-radius: 8px; }
   .groups legend { font-weight: bold; }
   .group-options { display: flex; gap: 9px 14px; flex-wrap: wrap; }
@@ -253,6 +260,8 @@
   #admin-calendar[data-type="events"] .holiday-card-list li { align-items: start; }
   #admin-selected-day .admin-row { grid-template-columns: minmax(0, 1fr); }
   #admin-selected-day .action { font-size: 13px; padding: 5px 8px; }
+  #admin-calendar[data-type="events"] #admin-selected-day .form-actions { flex-wrap: nowrap; }
+  #admin-selected-day .admin-event-title { color: var(--blue); }
   @media (max-width: 735px) {
     .console-switch .wrap { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .console-switch .admin-tab { flex-direction: column; align-items: center; justify-content: end; min-height: 68px; text-align: center; overflow-wrap: anywhere; }
@@ -925,7 +934,21 @@
         <label>Time (optional) <input name="event_time" maxlength="80" placeholder="For example, 3:15–4:30pm"></label>
         <label>Status <select name="status"><option value="confirmed">Confirmed</option><option value="planned">Planned</option><option value="suggested">Suggested</option></select></label>
         <label>Number of volunteers required <input name="volunteers_required" type="number" min="0" max="1000" step="1" value="0"></label>
-        <label>Suggested activities (optional, up to three lines)<textarea name="activity_ideas" rows="3" maxlength="605"></textarea></label>
+        <label id="plain-activities">Suggested activities (optional, up to three lines)<textarea name="activity_ideas" rows="3" maxlength="605"></textarea></label>
+        <fieldset id="rich-activities" class="activity-editors" aria-describedby="activity-help" hidden>
+          <legend>Suggested activities (optional)</legend>
+          <small id="activity-help">Enter up to three activities, with up to 200 characters each.</small>
+          <template id="activity-editor-template">
+            <div class="activity-editor">
+              <div class="activity-toolbar" role="group" aria-label="Formatting">
+                <button type="button" class="action action-secondary" data-format="bold" aria-label="Bold"><strong>B</strong></button>
+                <button type="button" class="action action-secondary" data-format="italic" aria-label="Italic"><em>I</em></button>
+                <button type="button" class="action action-secondary" data-format="underline" aria-label="Underline"><u>U</u></button>
+              </div>
+              <div class="activity-text" contenteditable="true" role="textbox" aria-multiline="true"></div>
+            </div>
+          </template>
+        </fieldset>
         <label>Photos (optional) <input type="file" name="event_photos" accept="image/jpeg,image/png,image/webp" multiple></label>
         <div id="existing-event-photos" class="photo-gallery" aria-label="Existing photos" hidden></div>
         <div class="form-actions">
@@ -2023,7 +2046,11 @@
       groups.hidden = false;
       const activities = event.activity_ideas ?? [];
       document.querySelector("#detail-activities").hidden = false;
-      document.querySelector("#detail-activity-list").replaceChildren(...activities.map(idea => calendarElement("li", null, idea)));
+      document.querySelector("#detail-activity-list").replaceChildren(...activities.map(idea => {
+        const item = calendarElement("li");
+        renderDescription(item, idea);
+        return item;
+      }));
       const description = document.querySelector("#detail-description");
       description.hidden = !event.description;
       renderDescription(description, event.description);
@@ -2338,6 +2365,47 @@
     return btoa(binary);
   }
 
+  function setupActivityEditors(form) {
+    const group = form.querySelector("#rich-activities");
+    const template = group.querySelector("#activity-editor-template");
+    form.querySelector("#plain-activities").hidden = true;
+    form.elements.activity_ideas.disabled = true;
+    group.hidden = false;
+    return Array.from({ length: 3 }, (_, index) => {
+      const row = template.content.firstElementChild.cloneNode(true);
+      const editor = row.querySelector(".activity-text");
+      editor.setAttribute("aria-label", "Activity " + (index + 1));
+      row.querySelector(".activity-toolbar").setAttribute("aria-label", "Activity " + (index + 1) + " formatting");
+      let lastRange;
+      editor.addEventListener("blur", () => {
+        const selection = window.getSelection();
+        if (selection.rangeCount && editor.contains(selection.getRangeAt(0).commonAncestorContainer)) {
+          lastRange = selection.getRangeAt(0).cloneRange();
+        }
+      });
+      editor.addEventListener("paste", event => {
+        event.preventDefault();
+        document.execCommand("insertText", false, event.clipboardData.getData("text/plain"));
+      });
+      for (const button of row.querySelectorAll("[data-format]")) {
+        button.addEventListener("mousedown", event => event.preventDefault());
+        button.addEventListener("click", () => {
+          if (document.activeElement !== editor) {
+            editor.focus();
+            if (lastRange && editor.contains(lastRange.commonAncestorContainer)) {
+              const selection = window.getSelection();
+              selection.removeAllRanges();
+              selection.addRange(lastRange);
+            }
+          }
+          document.execCommand(button.dataset.format);
+        });
+      }
+      group.append(row);
+      return editor;
+    });
+  }
+
   async function setupEventEditor(editId) {
     const form = document.querySelector("#event-form");
     const output = document.querySelector("#editor-feedback");
@@ -2346,6 +2414,7 @@
     const returnPath = readReturnPath("/events/admin", ...(editId ? ["/events/view/" + editId] : []));
     const removedPhotos = new Set();
     const sync = groupControls(form);
+    const activityEditors = editId ? setupActivityEditors(form) : null;
 
     if (suggestionId !== null) document.querySelector("#cancel-editor").href = "/events/admin?tab=suggestions";
     if (editId) submit.textContent = "Save changes";
@@ -2390,7 +2459,12 @@
         form.elements.name.value = record.name;
         form.elements.event_description.value = record.event_description ?? "";
         form.elements.description.value = editId ? plainOverview(record.description) : record.description ?? "";
-        form.elements.activity_ideas.value = (record.activity_ideas ?? []).join("\n");
+        const activities = record.activity_ideas ?? [];
+        if (activityEditors) {
+          activityEditors.forEach((editor, index) => renderDescription(editor, activities[index]));
+        } else {
+          form.elements.activity_ideas.value = activities.join("\n");
+        }
         for (const input of form.elements.year_groups) input.checked = record.year_groups.includes(input.value);
         sync();
         feedback(output, "");
@@ -2406,7 +2480,18 @@
       if (submit.disabled) return;
       const details = formPayload(form);
       delete details.event_photos;
-      details.activity_ideas = details.activity_ideas.split("\n").map(line => line.trim()).filter(Boolean);
+      if (activityEditors) {
+        details.activity_ideas = activityEditors.map(editor => {
+          const content = document.createElement("div");
+          copyDescription(editor, content);
+          const text = content.textContent.trim();
+          if (!text) return "";
+          return content.childElementCount || text.startsWith(richDescriptionPrefix)
+            ? richDescriptionPrefix + content.innerHTML : text;
+        }).filter(Boolean);
+      } else {
+        details.activity_ideas = details.activity_ideas.split("\n").map(line => line.trim()).filter(Boolean);
+      }
       if (suggestionId) details.suggestion_id = suggestionId;
       submit.disabled = true;
       feedback(output, "Saving event…");
@@ -2672,7 +2757,13 @@
       row.className = "admin-row";
       const details = document.createElement("div");
       const name = document.createElement("strong");
-      name.textContent = record.name;
+      if (type === "events") {
+        const link = calendarElement("a", "admin-event-title", record.name);
+        link.href = withReturn("/events/view/" + encodeURIComponent(record.id), adminReturnPath());
+        name.append(link);
+      } else {
+        name.textContent = record.name;
+      }
       details.append(name);
       const parts = [
         record.event_date ? dateFormat.format(new Date(record.event_date + "T00:00:00Z")) : "Suggested " + submissionDate.format(new Date(record.created_at)),
@@ -2718,13 +2809,10 @@
       } else {
         const edit = document.createElement("a");
         edit.className = "action action-secondary";
-        const viewEvent = calendarElement("a", "action action-secondary", "View event");
-        viewEvent.href = withReturn("/events/view/" + encodeURIComponent(record.id), adminReturnPath());
-        viewEvent.setAttribute("aria-label", "View " + record.name);
         edit.href = withReturn("/events/admin/edit/" + encodeURIComponent(record.id), adminReturnPath());
         edit.textContent = "Edit";
         edit.setAttribute("aria-label", "Edit " + record.name);
-        actions.append(viewEvent, edit);
+        actions.append(edit);
       }
       if (type === "suggestions" || canRemoveCalendarEvent(record.event_date)) {
         const remove = document.createElement("button");
