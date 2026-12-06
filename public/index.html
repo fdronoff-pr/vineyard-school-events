@@ -520,6 +520,14 @@
       align-items: start;
       align-content: center;
     }
+    #calendar-switch .admin-tab[aria-selected="true"]::after {
+      content: "";
+      inset-block-end: -1px;
+      inset-inline: 0;
+      block-size: calc(var(--active-tab-border) + 1px);
+      background: var(--paper);
+      pointer-events: none;
+    }
     #public-calendar-filters:has(.filters:not([hidden])) {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
