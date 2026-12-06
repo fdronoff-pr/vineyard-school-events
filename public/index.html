@@ -320,7 +320,14 @@
   .volunteer-dialog::backdrop { background: rgb(20 43 74 / 45%); }
   .volunteer-list { padding-inline-start: 1.4em; overflow-wrap: anywhere; }
   .volunteer-list li + li { margin-top: 12px; }
-  .event-detail-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; gap: clamp(20px, 4vw, 48px); }
+  .event-detail-layout {
+    --detail-column-gap: clamp(20px, 4vw, 48px);
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    align-items: start;
+    column-gap: var(--detail-column-gap);
+  }
+  .event-detail-layout > .volunteer-banner { margin-block-end: calc(var(--detail-column-gap) / 2); }
   .event-detail-side { min-width: 0; }
   .event-detail-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
   .event-detail-toolbar .event-back { margin-bottom: 0; }
@@ -329,7 +336,11 @@
   .event-detail-actions .action { padding: 5px 14px; font-size: 13px; }
   .event-detail-actions [hidden] { display: none; }
   .event-detail-copy { min-width: 0; overflow-wrap: anywhere; }
-  .event-detail-copy h1 { font-size: clamp(30px, 4vw, 46px); }
+  .event-detail-copy h1 {
+    font-size: clamp(30px, 4vw, 46px);
+    text-box-trim: trim-start;
+    text-box-edge: cap alphabetic;
+  }
   #detail-groups { margin-block: 12px 4px; font-weight: bold; }
   #detail-activities { margin-top: 24px; }
   #detail-activities h2 { font-size: 19px; margin-bottom: 6px; }
@@ -337,7 +348,10 @@
   #detail-activity-text > div + div { margin-block-start: 5px; }
   #event-photo-gallery { grid-template-columns: minmax(0, 1fr); }
   #event-photo-gallery img { border-radius: 12px; }
-  @media (max-width: 735px) { .event-detail-layout { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 735px) {
+    .event-detail-layout { grid-template-columns: minmax(0, 1fr); }
+    #detail-photos { margin-block-start: var(--detail-column-gap); }
+  }
   .detail-meta { color: var(--muted); margin: 0 0 16px; }
   .photo-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr)); gap: 14px; max-width: 1050px; }
   .photo-gallery figure { min-width: 0; margin: 0; }
