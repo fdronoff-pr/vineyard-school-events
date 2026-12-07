@@ -395,7 +395,7 @@ async function addCelebrationEvent(request, url, holidayId) {
   const [existing] = await linkedEvent();
   if (existing) return json({ id: existing.id, created: false });
 
-  const [holiday] = await database(holidayQuery + "&id=eq." + holidayId);
+  const [holiday] = await database(holidayQuery + "&id=eq." + holidayId, { token });
   if (!holiday) throw new RequestError(404, "This celebration is no longer listed.");
   const summer = ["07", "08"].includes(holiday.holiday_date.slice(5, 7));
   if (typeof date !== "string" || (!summer && (date < holiday.holiday_date || date > (holiday.end_date ?? holiday.holiday_date)))) {
@@ -428,7 +428,11 @@ async function api(request, url, path) {
   if (path === "/api/session" && method === "GET") return json({ signedIn: Boolean(await adminToken(request)) });
   if (path === "/api/logout" && method === "POST") return logout(request, url);
   if (path === "/api/events" && method === "GET") return json(await allRows(eventQuery));
-  if (path === "/api/holidays" && method === "GET") return json(await allRows(holidayQuery));
+  if (path === "/api/holidays" && method === "GET") {
+    const token = await adminToken(request);
+    if (!token) throw new RequestError(403, "Sign in with the authorised administrator account.");
+    return json(await allRows(holidayQuery, token));
+  }
   const event = /^\/api\/events\/([^/]+)$/.exec(path);
   if (method === "GET" && event && uuidFormat.test(event[1])) return eventDetails(event[1]);
   const application = /^\/api\/events\/([^/]+)\/volunteers(\/withdraw)?$/.exec(path);

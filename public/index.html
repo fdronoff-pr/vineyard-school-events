@@ -530,6 +530,7 @@
   .holiday-idea strong { display: block; margin-bottom: 3px; color: #344e8b; }
   .holiday-key-dot { display: inline-block; flex: none; width: 10px; height: 10px; border: 1px solid currentColor; border-radius: 50%; }
   .holiday-mobile { display: none; }
+  #calendar-switch #show-holidays[hidden] { display: none; }
   @media (max-width: 1060px) {
     .holiday-year-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
@@ -696,7 +697,7 @@
 <div id="calendar-switch" class="calendar-switch">
   <div class="wrap" role="tablist" aria-label="Public calendars">
     <a class="action admin-tab" id="show-school-events" href="#2026-11-calendar" role="tab" aria-controls="calendar-page" aria-selected="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path fill="#f3b84e" d="M4 9h12v9H4z"/><path fill="#cc654e" d="m2 10 8-7 8 7z"/><path fill="#306eb0" d="M8 18v-5h4v5ZM10 3V0h5v2h-4v1z"/><path fill="#fffdf8" d="M5.5 11h2v2h-2zm7 0h2v2h-2z"/><path stroke="#38649c" stroke-linecap="round" d="M2 18.5h16"/></svg><span>School events</span></a>
-    <a class="action admin-tab" id="show-holidays" href="#holidays" role="tab" aria-controls="holidays-page" aria-selected="false" tabindex="-1"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#287cbe"/><path fill="#8ad4a0" d="M8.2 1.4 6 4.5l.8 1.9-2.2 2.4L2 8.3a8 8 0 0 1 6.2-6.9ZM16 3.3l-2 2-.4 2.5 3 2.4 2.2-.3A9 9 0 0 0 16 3.3ZM7.6 9.3l3.1 1.4.4 2 2 1.1-.6 2.6-2.2 2.3-1.6-4.1-2.2-1.3z"/><circle cx="10" cy="10" r="8.5" fill="none" stroke="#28629a"/></svg><span>International celebrations</span></a>
+    <a class="action admin-tab" id="show-holidays" href="#holidays" hidden role="tab" aria-controls="holidays-page" aria-selected="false" tabindex="-1"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#287cbe"/><path fill="#8ad4a0" d="M8.2 1.4 6 4.5l.8 1.9-2.2 2.4L2 8.3a8 8 0 0 1 6.2-6.9ZM16 3.3l-2 2-.4 2.5 3 2.4 2.2-.3A9 9 0 0 0 16 3.3ZM7.6 9.3l3.1 1.4.4 2 2 1.1-.6 2.6-2.2 2.3-1.6-4.1-2.2-1.3z"/><circle cx="10" cy="10" r="8.5" fill="none" stroke="#28629a"/></svg><span>International celebrations</span></a>
   </div>
 </div>
     <div id="admin-calendar-switch" class="calendar-switch console-switch" hidden>
@@ -1281,9 +1282,14 @@
     const filters = [document.getElementById('school-filters'), document.getElementById('holiday-filters')];
     const renderHolidays = setupHolidays();
     let previousCalendarWasSchool = false;
+    let accessKnown = false;
 
     function showCalendar() {
-      const route = holidayRoute();
+      const requestedRoute = holidayRoute();
+      const route = holidays.hidden ? null : requestedRoute;
+      if (requestedRoute && accessKnown && !route) {
+        history.replaceState(history.state, '', school.hash);
+      }
       const showHolidays = Boolean(route);
       const schoolPeriod = showHolidays && previousCalendarWasSchool
         ? schoolCalendarRoute(school.hash)
@@ -1304,9 +1310,11 @@
       }
     }
 
-    for (const [index, tab] of tabs.entries()) {
+    for (const tab of tabs) {
       tab.addEventListener('keydown', event => {
-        const target = { ArrowLeft: tabs.at(index - 1), ArrowRight: tabs[(index + 1) % tabs.length], Home: tabs[0], End: tabs.at(-1), ' ': tab }[event.key];
+        const visibleTabs = tabs.filter(candidate => !candidate.hidden);
+        const index = visibleTabs.indexOf(tab);
+        const target = { ArrowLeft: visibleTabs.at(index - 1), ArrowRight: visibleTabs[(index + 1) % visibleTabs.length], Home: visibleTabs[0], End: visibleTabs.at(-1), ' ': tab }[event.key];
         if (!target) return;
         event.preventDefault();
         target.focus();
@@ -1315,6 +1323,11 @@
     }
     window.addEventListener('hashchange', showCalendar);
     showCalendar();
+    void adminSession.then(isAdmin => {
+      holidays.hidden = !isAdmin;
+      accessKnown = true;
+      showCalendar();
+    });
   }
 
   function holidayCountryNames(countries) {
