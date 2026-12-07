@@ -5,6 +5,7 @@ const groupCodes = ["YR", "Y1", "Y2", "Y3", "Y4", "Y5", "Y6"];
 const eventsTable = "vineyard_events";
 const suggestionsTable = "vineyard_suggestions";
 const holidaysTable = "vineyard_holidays";
+const activityCharacterLimit = 1000;
 
 class RequestError extends Error {
   constructor(status, message) {
@@ -175,7 +176,7 @@ function formDetails(body, isEvent) {
   const ideas = body.activity_ideas;
   if (ideas !== undefined && (!Array.isArray(ideas) || ideas.length > 1
       || ideas.some(idea => !validActivityIdea(idea)))) {
-    throw new RequestError(400, "Suggested activity has a 500-character limit.");
+    throw new RequestError(400, `Suggested activity has a ${activityCharacterLimit.toLocaleString("en-GB")}-character limit.`);
   }
   return { ...details, event_date: date, event_time: eventTime, status: body.status,
     ...(body.event_description === undefined ? {} : { event_description: eventDescription }),
@@ -189,7 +190,7 @@ function validActivityIdea(idea) {
   const length = idea.startsWith(prefix)
     ? activityLength(idea.slice(prefix.length))
     : Array.from(idea.trim()).length;
-  return length > 0 && length <= 500;
+  return length > 0 && length <= activityCharacterLimit;
 }
 
 function activityLength(markup) {

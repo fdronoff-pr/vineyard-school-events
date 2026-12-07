@@ -960,7 +960,7 @@
             </div>
             <div id="activity-text" class="activity-text" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="activity-label" aria-describedby="activity-count"></div>
           </div>
-          <small id="activity-count" class="activity-count" role="status">500 of 500 characters left</small>
+          <small id="activity-count" class="activity-count" role="status">1,000 of 1,000 characters left</small>
         </div>
         <label>Photos (optional) <input type="file" name="event_photos" accept="image/jpeg,image/png,image/webp" multiple></label>
         <div id="existing-event-photos" class="photo-gallery" aria-label="Existing photos" hidden></div>
@@ -1068,6 +1068,8 @@
   const calendarWeekStart = calendarFormatter({ day: 'numeric', month: 'short' });
   const holidayCountries = new Intl.DisplayNames('en-GB', { type: 'region' });
   const richDescriptionPrefix = '<!--vineyard-rich-text-->';
+  const activityCharacterLimit = 1000;
+  const activityLimitLabel = activityCharacterLimit.toLocaleString("en-GB");
   const descriptionTags = new Set(['b', 'strong', 'i', 'em', 'u', 'div', 'p', 'br', 'ul', 'ol', 'li']);
   const adminSession = setupHeader();
   const path = location.pathname.replace(/\/$/, "");
@@ -2398,10 +2400,10 @@
       copyDescription(editor, content);
       const markup = content.innerHTML;
       const length = activityLength(markup);
-      const left = 500 - length;
+      const left = activityCharacterLimit - length;
       counter.textContent = left >= 0
-        ? left + " of 500 characters left"
-        : -left + " " + (left === -1 ? "character" : "characters") + " over the 500-character limit";
+        ? left.toLocaleString("en-GB") + " of " + activityLimitLabel + " characters left"
+        : -left + " " + (left === -1 ? "character" : "characters") + " over the " + activityLimitLabel + "-character limit";
       counter.toggleAttribute("data-over-limit", left < 0);
       editor.setAttribute("aria-invalid", String(left < 0));
       return { markup, length };
@@ -2513,7 +2515,7 @@
       delete details.event_photos;
       const { markup, length } = activity.read();
       if (!editId || markup !== savedActivity) {
-        if (length > 500) {
+        if (length > activityCharacterLimit) {
           activity.editor.focus();
           return;
         }
