@@ -511,7 +511,7 @@
   .holiday-day.outside { background: #f5f7fa; color: #616f86; }
   .holiday-day[aria-pressed="true"] { background: #f1f5ff; box-shadow: inset 0 0 0 2px #789bd9; }
   .holiday-day:focus-visible { outline-offset: -3px; }
-  .holiday-day[data-bank-holiday], .holiday-card-list .bank-holiday-row {
+  .holiday-day[data-bank-holiday] {
     background-image: repeating-linear-gradient(135deg, rgb(100 110 125 / 30%) 0 1px, transparent 1px 8px);
   }
   .bank-holiday-label {
@@ -527,10 +527,7 @@
     line-height: 1.15;
   }
   .holiday-day > .bank-holiday-label { align-self: center; margin-block: auto; }
-  .holiday-card-list .bank-holiday-row { padding-inline: 4px; border-radius: 5px; }
-  .bank-holiday-row > time, .bank-holiday-row-copy { background: #fff; border-radius: 4px; }
-  .bank-holiday-row-copy { padding: 3px 5px; }
-  .bank-holiday-row-copy .bank-holiday-label, .bank-holiday-summary .bank-holiday-label { padding: 0; margin-inline-end: 5px; }
+  .bank-holiday-summary .bank-holiday-label { padding: 0; margin-inline-end: 5px; }
   @media (max-width: 735px) {
     .holiday-day > .bank-holiday-label { padding-inline: 2px; font-size: clamp(8px, 2.4vw, 11px); }
   }
@@ -1453,20 +1450,6 @@
     return calendarElement('span', 'bank-holiday-label', 'Bank Holiday');
   }
 
-  function monthBankHolidays(year, month) {
-    const prefix = year + '-' + String(month).padStart(2, '0') + '-';
-    return [...bankHolidays].filter(([date]) => date.startsWith(prefix))
-      .map(([date, name]) => ({ date, name, bankHoliday: true }));
-  }
-
-  function bankHolidayTermRow(date, name, previousDate) {
-    const row = calendarElement('li', 'bank-holiday-row');
-    const copy = calendarElement('span', 'bank-holiday-row-copy');
-    copy.append(bankHolidayBadge(), name);
-    row.append(termCardDate(date, previousDate), copy);
-    return row;
-  }
-
   function appendBankHolidayDetails(panel, date) {
     const name = bankHolidays.get(date.toISOString().slice(0, 10));
     if (!name) return false;
@@ -1955,14 +1938,8 @@
         heading.append(calendarElement('h3', null, name), arrow);
         const rows = calendarElement('ul', 'holiday-card-list');
         let previousDate;
-        const entries = [...monthBankHolidays(year, number), ...monthEvents(year, number)]
-          .sort((a, b) => a.date.localeCompare(b.date));
+        const entries = [...monthEvents(year, number)].sort((a, b) => a.date.localeCompare(b.date));
         for (const event of entries) {
-          if (event.bankHoliday) {
-            rows.append(bankHolidayTermRow(event.date, event.name, previousDate));
-            previousDate = event.date;
-            continue;
-          }
           const row = calendarElement('li');
           const label = calendarElement('span', 'school-term-event-name', event.name);
           let marker;
@@ -3031,16 +3008,7 @@
         const prefix = year + "-" + String(number).padStart(2, "0");
         let previousDate;
         const monthRecords = records.filter(({ date }) => date.startsWith(prefix));
-        if (selectedType === "events") {
-          monthRecords.unshift(...monthBankHolidays(year, number).map(record => ({ record, date: record.date })));
-          monthRecords.sort((a, b) => a.date.localeCompare(b.date));
-        }
         for (const { record, date } of monthRecords) {
-          if (record.bankHoliday) {
-            rows.append(bankHolidayTermRow(date, record.name, previousDate));
-            previousDate = date;
-            continue;
-          }
           const row = calendarElement("li");
           const dateLabel = termCardDate(date, previousDate);
           row.append(dateLabel);
