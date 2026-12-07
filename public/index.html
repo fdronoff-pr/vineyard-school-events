@@ -511,6 +511,29 @@
   .holiday-day.outside { background: #f5f7fa; color: #616f86; }
   .holiday-day[aria-pressed="true"] { background: #f1f5ff; box-shadow: inset 0 0 0 2px #789bd9; }
   .holiday-day:focus-visible { outline-offset: -3px; }
+  .holiday-day[data-bank-holiday], .holiday-card-list .bank-holiday-row {
+    background-image: repeating-linear-gradient(135deg, rgb(100 110 125 / 30%) 0 1px, transparent 1px 8px);
+  }
+  .bank-holiday-label {
+    display: inline-block;
+    max-inline-size: 100%;
+    padding: 2px 5px;
+    border-radius: 4px;
+    background: #fff;
+    color: #364254;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.15;
+  }
+  .holiday-day > .bank-holiday-label { align-self: center; margin-block: auto; }
+  .holiday-card-list .bank-holiday-row { padding-inline: 4px; border-radius: 5px; }
+  .bank-holiday-row > time, .bank-holiday-row-copy { background: #fff; border-radius: 4px; }
+  .bank-holiday-row-copy { padding: 3px 5px; }
+  .bank-holiday-row-copy .bank-holiday-label, .bank-holiday-summary .bank-holiday-label { padding: 0; margin-inline-end: 5px; }
+  @media (max-width: 735px) {
+    .holiday-day > .bank-holiday-label { padding-inline: 2px; font-size: clamp(8px, 2.4vw, 11px); }
+  }
   .holiday-day-number { display: grid; place-items: center; align-self: start; min-width: 26px; min-height: 26px; border-radius: 50%; font-size: 14px; font-weight: bold; }
   .holiday-day[aria-pressed="true"] .holiday-day-number { background: #344e8b; color: white; }
   .holiday-chip { display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 5px; overflow-wrap: anywhere; font-size: 12px; line-height: 1.25; font-weight: bold; }
@@ -1068,6 +1091,34 @@
   const selectedDayWeekday = calendarFormatter({ weekday: 'long' });
   const calendarWeekStart = calendarFormatter({ day: 'numeric', month: 'short' });
   const holidayCountries = new Intl.DisplayNames('en-GB', { type: 'region' });
+  // England and Wales dates for the years in the School Events selector.
+  // https://www.gov.uk/bank-holidays
+  const bankHolidays = new Map([
+    ["2025-01-01","New Year’s Day"],
+    ["2025-04-18","Good Friday"],
+    ["2025-04-21","Easter Monday"],
+    ["2025-05-05","Early May bank holiday"],
+    ["2025-05-26","Spring bank holiday"],
+    ["2025-08-25","Summer bank holiday"],
+    ["2025-12-25","Christmas Day"],
+    ["2025-12-26","Boxing Day"],
+    ["2026-01-01","New Year’s Day"],
+    ["2026-04-03","Good Friday"],
+    ["2026-04-06","Easter Monday"],
+    ["2026-05-04","Early May bank holiday"],
+    ["2026-05-25","Spring bank holiday"],
+    ["2026-08-31","Summer bank holiday"],
+    ["2026-12-25","Christmas Day"],
+    ["2026-12-28","Boxing Day (substitute day)"],
+    ["2027-01-01","New Year’s Day"],
+    ["2027-03-26","Good Friday"],
+    ["2027-03-29","Easter Monday"],
+    ["2027-05-03","Early May bank holiday"],
+    ["2027-05-31","Spring bank holiday"],
+    ["2027-08-30","Summer bank holiday"],
+    ["2027-12-27","Christmas Day (substitute day)"],
+    ["2027-12-28","Boxing Day (substitute day)"],
+  ]);
   const richDescriptionPrefix = '<!--vineyard-rich-text-->';
   const activityCharacterLimit = 1000;
   const activityLimitLabel = activityCharacterLimit.toLocaleString("en-GB");
@@ -1398,7 +1449,34 @@
     }
   }
 
-  function renderMonthGrid(grid, year, month, entriesOn, entryName, renderChips, selectDay, decorateDate) {
+  function bankHolidayBadge() {
+    return calendarElement('span', 'bank-holiday-label', 'Bank Holiday');
+  }
+
+  function monthBankHolidays(year, month) {
+    const prefix = year + '-' + String(month).padStart(2, '0') + '-';
+    return [...bankHolidays].filter(([date]) => date.startsWith(prefix))
+      .map(([date, name]) => ({ date, name, bankHoliday: true }));
+  }
+
+  function bankHolidayTermRow(date, name, previousDate) {
+    const row = calendarElement('li', 'bank-holiday-row');
+    const copy = calendarElement('span', 'bank-holiday-row-copy');
+    copy.append(bankHolidayBadge(), name);
+    row.append(termCardDate(date, previousDate), copy);
+    return row;
+  }
+
+  function appendBankHolidayDetails(panel, date) {
+    const name = bankHolidays.get(date.toISOString().slice(0, 10));
+    if (!name) return false;
+    const note = calendarElement('p', 'bank-holiday-summary');
+    note.append(bankHolidayBadge(), name);
+    panel.append(note);
+    return true;
+  }
+
+  function renderMonthGrid(grid, year, month, entriesOn, entryName, renderChips, selectDay, decorateDate, showBankHolidays = false) {
     const dateOf = day => calendarDate(year, month, day);
     grid.replaceChildren();
     for (let index = 0; index < 7; index++) {
@@ -1422,7 +1500,14 @@
         cell.dataset.day = day;
         const entries = entriesOn(day);
         decorateDate?.(dateNumber, entries);
-        cell.setAttribute('aria-label', [calendarFullDate.format(dateOf(day)), ...entries.map(entryName)].join(', '));
+        const label = [calendarFullDate.format(dateOf(day))];
+        const bankHoliday = showBankHolidays && bankHolidays.get(dateOf(day).toISOString().slice(0, 10));
+        if (bankHoliday) {
+          cell.dataset.bankHoliday = '';
+          label.push('Bank Holiday: ' + bankHoliday);
+          cell.append(bankHolidayBadge());
+        }
+        cell.setAttribute('aria-label', [...label, ...entries.map(entryName)].join(', '));
         cell.addEventListener('click', () => selectDay(day));
         cell.append(...renderChips(entries));
       }
@@ -1870,7 +1955,14 @@
         heading.append(calendarElement('h3', null, name), arrow);
         const rows = calendarElement('ul', 'holiday-card-list');
         let previousDate;
-        for (const event of monthEvents(year, number)) {
+        const entries = [...monthBankHolidays(year, number), ...monthEvents(year, number)]
+          .sort((a, b) => a.date.localeCompare(b.date));
+        for (const event of entries) {
+          if (event.bankHoliday) {
+            rows.append(bankHolidayTermRow(event.date, event.name, previousDate));
+            previousDate = event.date;
+            continue;
+          }
           const row = calendarElement('li');
           const label = calendarElement('span', 'school-term-event-name', event.name);
           let marker;
@@ -1903,9 +1995,10 @@
         }
         detail.replaceChildren(calendarElement('p', 'holiday-panel-label', 'Selected day'),
           selectedDayHeading(dateOf(day)));
+        const isBankHoliday = appendBankHolidayDetails(detail, dateOf(day));
         const dayEvents = entriesOn(day);
         if (loadMessage || !dayEvents.length) {
-          detail.append(calendarElement('p', null, loadMessage || 'No events listed.'));
+          if (loadMessage || !isBankHoliday) detail.append(calendarElement('p', null, loadMessage || 'No events listed.'));
           return;
         }
         const list = calendarElement('ul', 'event-list');
@@ -1929,7 +2022,7 @@
         history.replaceState(null, '', hash);
         schoolLink.href = hash;
         renderDay(day);
-      }, colourDayNumber);
+      }, colourDayNumber, true);
       renderDay(selectedDay ?? (entries.length ? Number(entries[0].date.slice(8)) : 1));
     }
 
@@ -2937,8 +3030,17 @@
         const rows = calendarElement("ul", "holiday-card-list");
         const prefix = year + "-" + String(number).padStart(2, "0");
         let previousDate;
-        for (const {record, date} of records) {
-          if (!date.startsWith(prefix)) continue;
+        const monthRecords = records.filter(({ date }) => date.startsWith(prefix));
+        if (selectedType === "events") {
+          monthRecords.unshift(...monthBankHolidays(year, number).map(record => ({ record, date: record.date })));
+          monthRecords.sort((a, b) => a.date.localeCompare(b.date));
+        }
+        for (const { record, date } of monthRecords) {
+          if (record.bankHoliday) {
+            rows.append(bankHolidayTermRow(date, record.name, previousDate));
+            previousDate = date;
+            continue;
+          }
           const row = calendarElement("li");
           const dateLabel = termCardDate(date, previousDate);
           row.append(dateLabel);
@@ -2981,10 +3083,11 @@
           button.setAttribute("aria-pressed", String(Number(button.dataset.day) === number));
         }
         dayPanel.replaceChildren(calendarElement("p", "holiday-panel-label", "Selected day"), selectedDayHeading(dateOf(number)));
+        const isBankHoliday = selectedType === "events" && appendBankHolidayDetails(dayPanel, dateOf(number));
         const entries = entriesOn(number);
         if (!entries.length) {
           const label = selectedType === "holidays" ? "No celebrations listed." : "No events listed.";
-          dayPanel.append(calendarElement("p", null, label));
+          if (!isBankHoliday) dayPanel.append(calendarElement("p", null, label));
           return;
         }
         const rows = calendarElement("ul", "admin-list");
@@ -3012,7 +3115,7 @@
         history.replaceState(null, "", adminReturnPath());
         addEvent.href = withReturn("/events/admin/add", adminReturnPath());
         renderDay(number);
-      }, selectedType === "events" ? colourDayNumber : undefined);
+      }, selectedType === "events" ? colourDayNumber : undefined, selectedType === "events");
       renderDay(day ?? (records.length ? Number(records[0].date.slice(8)) : 1));
     }
 
