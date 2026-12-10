@@ -531,9 +531,6 @@
     outline: 2px solid var(--blue);
     outline-offset: -2px;
   }
-  @media (any-pointer: coarse) and (not (any-pointer: fine)) {
-    #school-calendar-detail .reschedule-help { display: none; }
-  }
   .holiday-day:focus-visible { outline-offset: -3px; }
   .holiday-day[data-bank-holiday] {
     background-image: repeating-linear-gradient(135deg, rgb(100 110 125 / 30%) 0 1px, transparent 1px 8px);
@@ -1902,9 +1899,9 @@
     let draggedEvent = null;
     let dropTarget = null;
     let savingMove = false;
-    const moveFeedback = calendarElement('p', 'feedback');
-    moveFeedback.setAttribute('role', 'status');
-    moveFeedback.hidden = true;
+    const moveError = calendarElement('p', 'feedback');
+    moveError.setAttribute('role', 'status');
+    moveError.hidden = true;
     const lastMonth = { 1: 1, 2: 11 };
 
     function readLocation() {
@@ -1954,7 +1951,7 @@
         drag.dataTransfer.effectAllowed = 'move';
         drag.dataTransfer.setData('text/plain', event.name);
         draggedEvent = event;
-        feedback(moveFeedback, '');
+        feedback(moveError, '');
       });
       source.addEventListener('dragend', () => {
         draggedEvent = null;
@@ -1999,7 +1996,6 @@
 
       const previousDate = event.date;
       savingMove = true;
-      feedback(moveFeedback, 'Moving event…');
       try {
         await eventsApi('admin/events/' + encodeURIComponent(event.id) + '/date', {
           method: 'PATCH',
@@ -2016,9 +2012,8 @@
           if (view === 'month' && monthKey(year, month) === to) selectCalendarDay(Number(cell.dataset.day));
           render();
         }
-        feedback(moveFeedback, 'Moved “' + event.name + '” to ' + calendarFullDate.format(new Date(date + 'T00:00:00Z')) + '.');
       } catch (error) {
-        feedback(moveFeedback, error.message, true);
+        feedback(moveError, error.message, true);
       } finally {
         savingMove = false;
       }
@@ -2130,9 +2125,7 @@
           const add = calendarElement('a', 'action add-calendar-event', 'Add event');
           const returnTo = location.pathname + location.search + calendarDayHash(calendarHash(year, month), day);
           add.href = '/events/admin/add?' + new URLSearchParams({ date: date.toISOString().slice(0, 10), returnTo });
-          detail.append(add);
-          if (entries.length) detail.append(calendarElement('p', 'reschedule-help', 'Drag an event onto another day to reschedule it.'));
-          detail.append(moveFeedback);
+          detail.append(moveError, add);
         }
       }
 
