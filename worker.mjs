@@ -132,6 +132,15 @@ async function jsonBody(request, url, limit = 16384) {
   }
 }
 
+function calendarEventDate(value) {
+  const date = typeof value === "string" ? value : "";
+  if (!/^202[5-7]-(0[1-6]|09|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(date)
+      || Number.isNaN(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date) {
+    throw new RequestError(400, "Choose a valid calendar date outside July and August, between 2025 and 2027.");
+  }
+  return date;
+}
+
 function formDetails(body, isEvent) {
   const name = typeof body.name === "string" ? body.name.trim() : "";
   const description = typeof body.description === "string" ? body.description.trim() : "";
@@ -161,11 +170,7 @@ function formDetails(body, isEvent) {
     return { ...details, description, suggester_name: suggesterName || null, related_event_id: relatedEventId,
       related_event_name: relatedEventName || null, preferred_month: preferredMonth === null ? null : Number(preferredMonth) };
   }
-  const date = typeof body.event_date === "string" ? body.event_date : "";
-  if (!/^202[5-7]-(0[1-6]|09|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(date)
-      || Number.isNaN(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date) {
-    throw new RequestError(400, "Choose a valid calendar date outside July and August, between 2025 and 2027.");
-  }
+  const date = calendarEventDate(body.event_date);
   const eventTime = typeof body.event_time === "string" ? body.event_time.trim() : "";
   if (eventTime.length > 80 || !["confirmed", "planned"].includes(body.status)) {
     throw new RequestError(400, "Enter a valid time and status.");
@@ -429,6 +434,23 @@ async function addCelebrationEvent(request, url, holidayId) {
   return json({ id: concurrent.id, created: false });
 }
 
+async function rescheduleEvent(request, url, id, token) {
+  const body = await jsonBody(request, url, 1024);
+  const date = calendarEventDate(body.event_date);
+  const previousDate = calendarEventDate(body.previous_date);
+  const query = eventsTable + "?select=id,event_date&id=eq." + id;
+  const [saved] = await database(query + "&event_date=eq." + previousDate, {
+    token, method: "PATCH",
+    headers: { Prefer: "return=representation" },
+    body: JSON.stringify({ event_date: date }),
+  });
+  if (saved) return json(saved);
+  const [current] = await database(query, { token });
+  if (!current) throw new RequestError(404, "This event is no longer on the calendar.");
+  if (current.event_date === date) return json(current);
+  throw new RequestError(409, "This event has already moved. Refresh the calendar and try again.");
+}
+
 async function api(request, url, path) {
   const method = request.method;
   const celebrationEvent = /^\/api\/admin\/holidays\/([^/]+)\/event$/.exec(path);
@@ -486,9 +508,12 @@ async function api(request, url, path) {
     return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
   }
   const resource = /^\/api\/admin\/(events|suggestions)(?:\/([a-f\d-]{36}))?$/.exec(path);
-  if (path !== "/api/admin" && !resource) throw new RequestError(404, "Not found.");
+  const reschedule = /^\/api\/admin\/events\/([^/]+)\/date$/.exec(path);
+  const isReschedule = method === "PATCH" && reschedule && uuidFormat.test(reschedule[1]);
+  if (path !== "/api/admin" && !resource && !isReschedule) throw new RequestError(404, "Not found.");
   const token = await adminToken(request);
   if (!token) throw new RequestError(403, "Sign in with the authorised administrator account.");
+  if (isReschedule) return rescheduleEvent(request, url, reschedule[1], token);
   if (path === "/api/admin" && method === "GET") {
     const [events, suggestions] = await Promise.all([allRows(eventQuery, token), allRows(suggestionQuery, token)]);
     return json({ events, suggestions });

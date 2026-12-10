@@ -525,6 +525,15 @@
   .holiday-day.weekend { background: #fafbfe; }
   .holiday-day.outside { background: #f5f7fa; color: #616f86; }
   .holiday-day[aria-pressed="true"] { background: #f1f5ff; box-shadow: inset 0 0 0 2px #789bd9; }
+  #school-calendar-month [data-reschedule-event] { cursor: grab; }
+  #school-calendar-days .holiday-day[data-drop-target] {
+    background-color: #e4efff;
+    outline: 2px solid var(--blue);
+    outline-offset: -2px;
+  }
+  @media (any-pointer: coarse) and (not (any-pointer: fine)) {
+    #school-calendar-detail .reschedule-help { display: none; }
+  }
   .holiday-day:focus-visible { outline-offset: -3px; }
   .holiday-day[data-bank-holiday] {
     background-image: repeating-linear-gradient(135deg, rgb(100 110 125 / 30%) 0 1px, transparent 1px 8px);
@@ -1890,6 +1899,12 @@
     let selectedDay = null;
     let loadMessage = 'Loading events…';
     let isAdmin = false;
+    let draggedEvent = null;
+    let dropTarget = null;
+    let savingMove = false;
+    const moveFeedback = calendarElement('p', 'feedback');
+    moveFeedback.setAttribute('role', 'status');
+    moveFeedback.hidden = true;
     const lastMonth = { 1: 1, 2: 11 };
 
     function readLocation() {
@@ -1927,12 +1942,102 @@
 
     const calendarEventsById = new Map();
 
+    function makeDraggable(source, event) {
+      if (!isAdmin) return;
+      source.draggable = true;
+      source.dataset.rescheduleEvent = '';
+      source.addEventListener('dragstart', drag => {
+        if (savingMove || !drag.dataTransfer) {
+          drag.preventDefault();
+          return;
+        }
+        drag.dataTransfer.effectAllowed = 'move';
+        drag.dataTransfer.setData('text/plain', event.name);
+        draggedEvent = event;
+        feedback(moveFeedback, '');
+      });
+      source.addEventListener('dragend', () => {
+        draggedEvent = null;
+        highlightDropTarget(null);
+      });
+    }
+
+    function highlightDropTarget(cell) {
+      if (cell === dropTarget) return;
+      dropTarget?.removeAttribute('data-drop-target');
+      dropTarget = cell;
+      dropTarget?.setAttribute('data-drop-target', '');
+    }
+
+    function dropDate(cell) {
+      return calendarDate(year, month, Number(cell.dataset.day)).toISOString().slice(0, 10);
+    }
+
+    grid.addEventListener('dragover', drag => {
+      if (!draggedEvent) return;
+      const cell = drag.target.closest('button[data-day]');
+      const target = cell && dropDate(cell) !== draggedEvent.date ? cell : null;
+      highlightDropTarget(target);
+      if (!target) return;
+      drag.preventDefault();
+      drag.dataTransfer.dropEffect = 'move';
+    });
+
+    grid.addEventListener('dragleave', drag => {
+      if (!grid.contains(drag.relatedTarget)) highlightDropTarget(null);
+    });
+
+    grid.addEventListener('drop', async drag => {
+      const event = draggedEvent;
+      const cell = drag.target.closest('button[data-day]');
+      if (!event || !cell) return;
+      drag.preventDefault();
+      draggedEvent = null;
+      highlightDropTarget(null);
+      const date = dropDate(cell);
+      if (date === event.date || savingMove) return;
+
+      const previousDate = event.date;
+      savingMove = true;
+      feedback(moveFeedback, 'Moving event…');
+      try {
+        await eventsApi('admin/events/' + encodeURIComponent(event.id) + '/date', {
+          method: 'PATCH',
+          body: JSON.stringify({ previous_date: previousDate, event_date: date }),
+        });
+        const from = previousDate.slice(0, 7);
+        const to = date.slice(0, 7);
+        eventsByMonth.set(from, eventsByMonth.get(from).filter(item => item.id !== event.id));
+        event.date = date;
+        calendarEventsById.get(event.id).event_date = date;
+        eventsByMonth.set(to, [...(eventsByMonth.get(to) ?? []), event]);
+
+        if (!holidayRoute()) {
+          if (view === 'month' && monthKey(year, month) === to) selectCalendarDay(Number(cell.dataset.day));
+          render();
+        }
+        feedback(moveFeedback, 'Moved “' + event.name + '” to ' + calendarFullDate.format(new Date(date + 'T00:00:00Z')) + '.');
+      } catch (error) {
+        feedback(moveFeedback, error.message, true);
+      } finally {
+        savingMove = false;
+      }
+    });
+
+    function selectCalendarDay(day) {
+      selectedDay = day;
+      const hash = calendarDayHash(calendarHash(year, month), day);
+      history.replaceState(null, '', hash);
+      schoolLink.href = hash;
+    }
+
     function renderEvent(event) {
       const row = calendarElement('li', 'event');
       const details = calendarElement('div');
       const name = calendarElement('div', 'event-name');
       const link = calendarElement('a', 'event-link', event.name);
       link.href = withReturn('/events/view/' + encodeURIComponent(event.id), location.pathname + location.search + location.hash);
+      makeDraggable(link, event);
       name.append(link);
       details.append(name);
       if (event.description) details.append(calendarElement('div', 'event-description', event.description));
@@ -2026,6 +2131,8 @@
           const returnTo = location.pathname + location.search + calendarDayHash(calendarHash(year, month), day);
           add.href = '/events/admin/add?' + new URLSearchParams({ date: date.toISOString().slice(0, 10), returnTo });
           detail.append(add);
+          if (entries.length) detail.append(calendarElement('p', 'reschedule-help', 'Drag an event onto another day to reschedule it.'));
+          detail.append(moveFeedback);
         }
       }
 
@@ -2037,13 +2144,11 @@
         return dayEvents.map(event => {
           const chip = calendarElement('span', 'holiday-chip school-calendar-chip', event.name);
           chip.dataset.status = event.status;
+          makeDraggable(chip, event);
           return chip;
         });
       }, day => {
-        selectedDay = day;
-        const hash = calendarDayHash(calendarHash(year, month), day);
-        history.replaceState(null, '', hash);
-        schoolLink.href = hash;
+        selectCalendarDay(day);
         renderDay(day);
       }, colourDayNumber, true);
       renderDay(selectedDay ?? (entries.length ? Number(entries[0].date.slice(8)) : 1));
