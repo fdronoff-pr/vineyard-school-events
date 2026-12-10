@@ -2318,27 +2318,36 @@
       }
       document.querySelector("#detail-photos").hidden = !photos.length;
       document.querySelector("#event-photo-gallery").replaceChildren(...photos.map((photo, index) => makePhoto(photo, event.name, index)));
-      setupVolunteers(eventId, volunteers, isAdmin, event.event_type === "planning_session");
+      setupVolunteers(event, volunteers, isAdmin);
       feedback(status, "");
     } catch (error) {
       feedback(status, error.message, true);
     }
   }
 
-  function setupVolunteers(eventId, availability, isAdmin, planningSession) {
-    if (!availability) return;
+  function setupVolunteers(event, availability, isAdmin) {
+    const planned = event.status === "planned";
+    if (!availability && !planned) return;
+    const planningSession = event.event_type === "planning_session";
     const banner = document.querySelector("#volunteer-banner");
     const count = document.querySelector("#volunteer-count");
     const apply = document.querySelector("#volunteer-apply");
     const list = document.querySelector("#volunteer-list-link");
     const message = document.querySelector("#volunteer-feedback");
-    const endpoint = "events/" + eventId + "/volunteers";
+    const endpoint = "events/" + event.id + "/volunteers";
+    const canViewList = isAdmin && !planned;
     let applied = false;
+    let listCountLoaded = false;
 
-    function showAvailability({ required, remaining, open, unlimited }) {
+    function showAvailability({ required, remaining, open, unlimited } = {}) {
+      if (planned) {
+        count.textContent = "Event is being planned";
+        apply.hidden = true;
+        return;
+      }
       if (planningSession) {
         count.textContent = "Everybody welcome";
-        apply.hidden = applied || !open || !unlimited;
+        apply.hidden = isAdmin || applied || !open || !unlimited;
         return;
       }
       count.textContent = required === 0 ? "No volunteers are required."
@@ -2349,8 +2358,8 @@
     }
 
     banner.hidden = false;
-    list.hidden = !isAdmin;
-    showAvailability(availability);
+    list.hidden = !canViewList;
+    showAvailability(availability ?? undefined);
 
     const application = document.querySelector("#volunteer-application");
     const form = document.querySelector("#volunteer-form");
@@ -2364,6 +2373,13 @@
       document.querySelector("#volunteer-application-title").textContent = "Sign up for the planning session";
       document.querySelector("#volunteer-name-label").textContent = "Your name";
       document.querySelector("#volunteer-withdrawal-note").hidden = true;
+      if (canViewList) {
+        void eventsApi("admin/" + endpoint + "?count=1").then(({ count }) => {
+          if (!listCountLoaded && Number.isInteger(count)) list.textContent = "Signup list (" + count + ")";
+        }).catch(() => {
+          // The link still opens the full list if the count could not be loaded.
+        });
+      }
     }
     apply.addEventListener("click", () => {
       feedback(formMessage, "");
@@ -2403,7 +2419,7 @@
       }
     });
 
-    if (isAdmin) list.addEventListener("click", async event => {
+    if (canViewList) list.addEventListener("click", async event => {
       event.preventDefault();
       const dialog = document.querySelector("#volunteer-list");
       const entries = document.querySelector("#volunteer-entries");
@@ -2413,6 +2429,10 @@
       dialog.showModal();
       try {
         const volunteers = await eventsApi("admin/" + endpoint);
+        if (planningSession) {
+          listCountLoaded = true;
+          list.textContent = "Signup list (" + volunteers.length + ")";
+        }
         entries.replaceChildren(...volunteers.map(volunteer => {
           const row = document.createElement("li");
           const name = calendarElement("strong", null, volunteer.name);

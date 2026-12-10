@@ -307,10 +307,11 @@ async function volunteerWithdrawal(request, url, id) {
   return json(await volunteerRpc("withdraw_vineyard_volunteer", { target_event: id, token_input: token }));
 }
 
-async function volunteerList(request, id) {
+async function volunteerList(request, id, countOnly) {
   const token = await adminToken(request);
   if (!token) throw new RequestError(403, "Sign in with the authorised administrator account.");
-  return json(await volunteerRpc("list_vineyard_volunteers", { target_event: id }, token));
+  const volunteers = await volunteerRpc("list_vineyard_volunteers", { target_event: id }, token);
+  return json(countOnly ? { count: volunteers.length } : volunteers);
 }
 
 async function servePhoto(id, method) {
@@ -472,7 +473,9 @@ async function api(request, url, path) {
     return application[2] ? volunteerWithdrawal(request, url, application[1]) : volunteerApplication(request, url, application[1]);
   }
   const volunteers = /^\/api\/admin\/events\/([^/]+)\/volunteers$/.exec(path);
-  if (method === "GET" && volunteers && uuidFormat.test(volunteers[1])) return volunteerList(request, volunteers[1]);
+  if (method === "GET" && volunteers && uuidFormat.test(volunteers[1])) {
+    return volunteerList(request, volunteers[1], url.searchParams.get("count") === "1");
+  }
   const photo = /^\/api\/admin\/events\/([^/]+)\/photos(?:\/([^/]+))?$/.exec(path);
   if (photo && uuidFormat.test(photo[1]) && (!photo[2] || uuidFormat.test(photo[2]))) {
     return managePhoto(request, url, photo[1], photo[2]);
