@@ -558,6 +558,7 @@
   .holiday-panel .selected-day-heading { color: #141414; font: 700 16px/1.2 "Open Sans", Arial, sans-serif; }
   .selected-day-weekday { display: block; margin-top: 1px; color: #383838; font-size: 14px; font-weight: normal; }
   .holiday-panel p { margin: 4px 0; color: #526582; font-size: 14px; }
+  #school-calendar-detail .add-calendar-event { margin-top: 12px; }
   .holiday-panel .holiday-panel-label { margin: 0 0 6px; color: #344e8b; font-size: 11px; font-weight: bold; letter-spacing: .07em; text-transform: uppercase; }
   .holiday-detail { border-top: 1px solid #dce4f1; padding-block: 8px 2px; }
   .holiday-detail h4 { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0; font-size: 16px; }
@@ -1880,6 +1881,7 @@
     let view = 'calendar';
     let selectedDay = null;
     let loadMessage = 'Loading events…';
+    let isAdmin = false;
     const lastMonth = { 1: 1, 2: 11 };
 
     function readLocation() {
@@ -2000,17 +2002,23 @@
         for (const button of grid.querySelectorAll('button[data-day]')) {
           button.setAttribute('aria-pressed', String(Number(button.dataset.day) === day));
         }
-        detail.replaceChildren(calendarElement('p', 'holiday-panel-label', 'Selected day'),
-          selectedDayHeading(dateOf(day)));
-        const isBankHoliday = appendBankHolidayDetails(detail, dateOf(day));
+        const date = dateOf(day);
+        detail.replaceChildren(calendarElement('p', 'holiday-panel-label', 'Selected day'), selectedDayHeading(date));
+        const isBankHoliday = appendBankHolidayDetails(detail, date);
         const dayEvents = entriesOn(day);
         if (loadMessage || !dayEvents.length) {
           if (loadMessage || !isBankHoliday) detail.append(calendarElement('p', null, loadMessage || 'No events listed.'));
-          return;
+        } else {
+          const list = calendarElement('ul', 'event-list');
+          list.append(...dayEvents.map(renderEvent));
+          detail.append(list);
         }
-        const list = calendarElement('ul', 'event-list');
-        list.append(...dayEvents.map(renderEvent));
-        detail.append(list);
+        if (isAdmin) {
+          const add = calendarElement('a', 'action add-calendar-event', 'Add event');
+          const returnTo = location.pathname + location.search + calendarDayHash(calendarHash(year, month), day);
+          add.href = '/events/admin/add?' + new URLSearchParams({ date: date.toISOString().slice(0, 10), returnTo });
+          detail.append(add);
+        }
       }
 
       setPublicMonthHeading(heading, dateOf(1));
@@ -2071,6 +2079,10 @@
     });
     readLocation();
     render();
+    void adminSession.then(signedIn => {
+      isAdmin = signedIn;
+      if (isAdmin && view === 'month' && !holidayRoute()) renderSchoolMonth();
+    });
     eventsApi("events").then(records => {
       for (const record of records) {
         calendarEventsById.set(record.id, record);
@@ -2564,8 +2576,12 @@
     const form = document.querySelector("#event-form");
     const output = document.querySelector("#editor-feedback");
     const submit = form.querySelector('[type="submit"]');
-    const suggestionId = editId ? null : new URLSearchParams(location.search).get("suggestion");
-    const returnPath = readReturnPath("/events/admin", ...(editId ? ["/events/view/" + editId] : []));
+    const params = new URLSearchParams(location.search);
+    const suggestionId = editId ? null : params.get("suggestion");
+    const returnPath = readReturnPath("/events/admin", editId ? "/events/view/" + editId : "/events");
+    if (!editId && !suggestionId) {
+      form.elements.event_date.value = params.get("date") ?? "";
+    }
     const removedPhotos = new Set();
     const sync = groupControls(form);
     const activity = setupActivityEditor(form);
