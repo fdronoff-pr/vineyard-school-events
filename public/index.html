@@ -184,6 +184,19 @@
   .workspace { padding-block: 32px 56px; }
   .workspace[hidden], .layout[hidden], .filters[hidden] { display: none; }
   .editor { width: min(100%, 680px); margin: 0; }
+  .event-editor { width: 100%; }
+  .event-editor-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    align-items: start;
+    gap: clamp(22px, 4vw, 44px);
+  }
+  .event-editor-columns > div { min-width: 0; }
+  .event-editor-columns [hidden]:not(.photo-gallery) { display: none; }
+  .event-editor-columns #activity-text { min-height: 185px; }
+  @media (max-width: 735px) {
+    .event-editor-columns { grid-template-columns: minmax(0, 1fr); }
+  }
   .section-card { padding: clamp(16px, 3vw, 26px); border: 1px solid var(--rule); border-radius: 14px; background: #fffdf8; }
   .section-card + .section-card { margin-top: 20px; }
   .section-card h2 { margin: 0 0 14px; font: bold 24px var(--heading-font); }
@@ -328,7 +341,11 @@
     column-gap: var(--detail-column-gap);
   }
   .event-detail-layout > .volunteer-banner { margin-block-end: calc(var(--detail-column-gap) / 2); }
-  .event-detail-side { min-width: 0; }
+  .event-detail-side { min-width: 0; overflow-wrap: anywhere; }
+  #detail-linked-event h2 { margin-bottom: 6px; font-size: 19px; }
+  #detail-linked-event p { margin: 0 0 6px; }
+  #detail-linked-event:not([hidden]) + #detail-photos { margin-top: 18px; }
+  .calendar-linked-event { margin-block: 4px; }
   .event-detail-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
   .event-detail-toolbar .event-back { margin-bottom: 0; }
   .event-detail-actions { display: none; }
@@ -430,11 +447,9 @@
   .school-calendar-summary, #calendar-page, #admin-page {
     --event-confirmed: #23734e;
     --event-planned: #345b9a;
-    --event-suggested: #8c5a17;
   }
   :is(.school-calendar-summary, #calendar-page, #admin-page) [data-status="confirmed"] { --event-status: var(--event-confirmed); --event-fill: #e4f2e9; }
   :is(.school-calendar-summary, #calendar-page, #admin-page) [data-status="planned"] { --event-status: var(--event-planned); --event-fill: #e8effc; }
-  :is(.school-calendar-summary, #calendar-page, #admin-page) [data-status="suggested"] { --event-status: var(--event-suggested); --event-fill: #fff1da; }
   .school-status-key { display: flex; justify-content: end; gap: 6px 16px; margin: 3px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 13px; }
   .school-status-key li { display: flex; align-items: center; gap: 6px; }
   @media (max-width: 620px) {
@@ -750,7 +765,6 @@
       <ul class="school-status-key" aria-label="Event status colour key">
         <li><span class="school-status-dot" data-status="confirmed" aria-hidden="true"></span>Confirmed</li>
         <li><span class="school-status-dot" data-status="planned" aria-hidden="true"></span>Planned</li>
-        <li><span class="school-status-dot" data-status="suggested" aria-hidden="true"></span>Suggested</li>
       </ul>
     </div>
     <div class="filters" id="holiday-filters" hidden>
@@ -856,13 +870,16 @@
         <p id="detail-feedback" class="feedback" role="status"></p>
         <p id="detail-groups" hidden></p>
         <p class="detail-meta" id="detail-meta" hidden></p>
-        <div class="event-description" id="detail-description" hidden></div>
         <section id="detail-activities" aria-labelledby="detail-activities-title" hidden>
-          <h2 id="detail-activities-title">Suggested activities</h2>
+          <h2 id="detail-activities-title">Event details</h2>
           <div id="detail-activity-text"></div>
         </section>
       </div>
       <div class="event-detail-side">
+        <section id="detail-linked-event" aria-labelledby="detail-linked-heading" hidden>
+          <h2 id="detail-linked-heading">Linked event</h2>
+          <div id="detail-linked-content"></div>
+        </section>
         <section id="detail-photos" aria-label="Event pictures" hidden>
           <div id="event-photo-gallery" class="photo-gallery"></div>
         </section>
@@ -953,38 +970,44 @@
     </div>
   </section>
   <section class="wrap workspace" id="add-page" aria-labelledby="title" hidden>
-      <form id="event-form" class="section-card editor fields">
-        <label>Event name <input name="name" required maxlength="120"></label>
-        <label>Event Description (optional) <input name="event_description" maxlength="500"></label>
-        <label>Event Overview (optional) <textarea name="description" maxlength="2000" rows="5"></textarea></label>
-<fieldset class="groups"><legend>Year groups</legend><div class="group-options">
-<label><input type="checkbox" data-all-groups> All classes</label>
-<label><input type="checkbox" name="year_groups" value="YR"> YR</label>
-<label><input type="checkbox" name="year_groups" value="Y1"> Y1</label>
-<label><input type="checkbox" name="year_groups" value="Y2"> Y2</label>
-<label><input type="checkbox" name="year_groups" value="Y3"> Y3</label>
-<label><input type="checkbox" name="year_groups" value="Y4"> Y4</label>
-<label><input type="checkbox" name="year_groups" value="Y5"> Y5</label>
-<label><input type="checkbox" name="year_groups" value="Y6"> Y6</label>
-</div></fieldset>
-        <label>Date <input type="date" name="event_date" required min="2025-01-01" max="2027-12-31"></label>
-        <label>Time (optional) <input name="event_time" maxlength="80" placeholder="For example, 3:15–4:30pm"></label>
-        <label>Status <select name="status"><option value="confirmed">Confirmed</option><option value="planned">Planned</option><option value="suggested">Suggested</option></select></label>
-        <label>Number of volunteers required <input name="volunteers_required" type="number" min="0" max="1000" step="1" value="0"></label>
-        <div class="activity-field">
-          <strong id="activity-label">Suggested activity (optional)</strong>
-          <div class="activity-editor">
-            <div class="activity-toolbar" role="group" aria-label="Suggested activity formatting">
-              <button type="button" class="action action-secondary" data-format="bold" aria-label="Bold"><strong>B</strong></button>
-              <button type="button" class="action action-secondary" data-format="italic" aria-label="Italic"><em>I</em></button>
-              <button type="button" class="action action-secondary" data-format="underline" aria-label="Underline"><u>U</u></button>
-            </div>
-            <div id="activity-text" class="activity-text" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="activity-label" aria-describedby="activity-count"></div>
+      <form id="event-form" class="section-card editor event-editor fields">
+        <div class="event-editor-columns">
+          <div class="fields">
+            <label>Event name <input name="name" required maxlength="120"></label>
+            <label>Event type <select name="event_type"><option value="event">Event</option><option value="planning_session">Planning session</option></select></label>
+            <label id="linked-event-field" hidden>Linked event <select name="linked_event_id" disabled><option value="">Select an event (optional)</option></select></label>
+            <fieldset class="groups"><legend>Year groups</legend><div class="group-options">
+              <label><input type="checkbox" data-all-groups> All classes</label>
+              <label><input type="checkbox" name="year_groups" value="YR"> YR</label>
+              <label><input type="checkbox" name="year_groups" value="Y1"> Y1</label>
+              <label><input type="checkbox" name="year_groups" value="Y2"> Y2</label>
+              <label><input type="checkbox" name="year_groups" value="Y3"> Y3</label>
+              <label><input type="checkbox" name="year_groups" value="Y4"> Y4</label>
+              <label><input type="checkbox" name="year_groups" value="Y5"> Y5</label>
+              <label><input type="checkbox" name="year_groups" value="Y6"> Y6</label>
+            </div></fieldset>
+            <label>Date <input type="date" name="event_date" required min="2025-01-01" max="2027-12-31"></label>
+            <label>Time (optional) <input name="event_time" maxlength="80" placeholder="For example, 3:15–4:30pm"></label>
+            <label>Status <select name="status"><option value="planned">Planned</option><option value="confirmed">Confirmed</option></select></label>
+            <label id="volunteers-required-field">Number of volunteers required <input name="volunteers_required" type="number" min="0" max="1000" step="1" value="0"></label>
           </div>
-          <small id="activity-count" class="activity-count" role="status">1,000 of 1,000 characters left</small>
+          <div class="fields">
+            <div class="activity-field">
+              <strong id="activity-label">Event details (optional)</strong>
+              <div class="activity-editor">
+                <div class="activity-toolbar" role="group" aria-label="Event details formatting">
+                  <button type="button" class="action action-secondary" data-format="bold" aria-label="Bold"><strong>B</strong></button>
+                  <button type="button" class="action action-secondary" data-format="italic" aria-label="Italic"><em>I</em></button>
+                  <button type="button" class="action action-secondary" data-format="underline" aria-label="Underline"><u>U</u></button>
+                </div>
+                <div id="activity-text" class="activity-text" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="activity-label" aria-describedby="activity-count"></div>
+              </div>
+              <small id="activity-count" class="activity-count" role="status">6,000 of 6,000 characters left</small>
+            </div>
+            <label>Pictures (optional) <input type="file" name="event_photos" accept="image/jpeg,image/png,image/webp" multiple></label>
+            <div id="existing-event-photos" class="photo-gallery" aria-label="Existing photos" hidden></div>
+          </div>
         </div>
-        <label>Photos (optional) <input type="file" name="event_photos" accept="image/jpeg,image/png,image/webp" multiple></label>
-        <div id="existing-event-photos" class="photo-gallery" aria-label="Existing photos" hidden></div>
         <div class="form-actions">
           <button type="submit" class="action">Create event</button>
           <a href="/events/admin" id="cancel-editor" class="action action-secondary">Cancel</a>
@@ -1117,7 +1140,7 @@
     ["2027-12-28","Boxing Day (substitute day)"],
   ]);
   const richDescriptionPrefix = '<!--vineyard-rich-text-->';
-  const activityCharacterLimit = 1000;
+  const activityCharacterLimit = 6000;
   const activityLimitLabel = activityCharacterLimit.toLocaleString("en-GB");
   const descriptionTags = new Set(['b', 'strong', 'i', 'em', 'u', 'div', 'p', 'br', 'ul', 'ol', 'li']);
   const adminSession = setupHeader();
@@ -1435,7 +1458,7 @@
   }
 
   function colourDayNumber(number, events) {
-    const statuses = ['confirmed', 'planned', 'suggested'].filter(status => events.some(event => event.status === status));
+    const statuses = ['confirmed', 'planned'].filter(status => events.some(event => event.status === status));
     if (statuses.length === 1) {
       number.dataset.status = statuses[0];
     } else if (statuses.length > 1) {
@@ -1606,13 +1629,13 @@
       button.addEventListener('click', async () => {
         button.disabled = true;
         remove.disabled = true;
-        feedback(status, 'Adding suggested event…');
+        feedback(status, 'Adding event…');
         try {
           const result = await eventsApi('admin/holidays/' + encodeURIComponent(holidayId) + '/event', {
             method: 'POST', body: JSON.stringify({ event_date: date }),
           });
           button.hidden = true;
-          feedback(status, result.created ? 'Added as Suggested. ' : 'Already on the calendar. ');
+          feedback(status, result.created ? 'Added as Planned. ' : 'Already on the calendar. ');
           const link = calendarElement('a', null, 'View event');
           link.href = withReturn('/events/view/' + encodeURIComponent(result.id), returnPath);
           const edit = calendarElement('a', null, 'Edit event');
@@ -1892,6 +1915,8 @@
       return dot;
     }
 
+    const calendarEventsById = new Map();
+
     function renderEvent(event) {
       const row = calendarElement('li', 'event');
       const details = calendarElement('div');
@@ -1903,6 +1928,11 @@
       if (event.description) details.append(calendarElement('div', 'event-description', event.description));
       if (event.time) details.append(calendarElement('div', 'event-time', event.time));
       if (event.groups?.length) details.append(calendarElement('div', 'event-time', groupLabel(event.groups)));
+      if (event.event_type === "planning_session") {
+        details.append(calendarElement("div", "event-time", "Planning session"));
+        const linked = calendarEventsById.get(event.linked_event_id);
+        if (linked) details.append(linkedEventNote(linked, location.pathname + location.search + location.hash));
+      }
       row.append(statusDot(event.status), details);
       return row;
     }
@@ -2043,11 +2073,13 @@
     render();
     eventsApi("events").then(records => {
       for (const record of records) {
+        calendarEventsById.set(record.id, record);
         const key = record.event_date.slice(0, 7);
         if (!eventsByMonth.has(key)) eventsByMonth.set(key, []);
         eventsByMonth.get(key).push({
           id: record.id, date: record.event_date, name: record.name, time: record.event_time,
           description: record.event_description, groups: record.year_groups, status: record.status,
+          event_type: record.event_type, linked_event_id: record.linked_event_id,
         });
       }
       loadMessage = "";
@@ -2086,6 +2118,14 @@
     }
   }
 
+  function linkedEventNote(event, returnPath) {
+    const note = calendarElement("p", "calendar-linked-event");
+    const link = calendarElement("a", null, event.name);
+    link.href = withReturn("/events/view/" + encodeURIComponent(event.id), returnPath);
+    note.append("Linked event: ", link);
+    return note;
+  }
+
   async function showEventDetails(eventId) {
     const back = document.querySelector("#back-to-events");
     const returnPath = readReturnPath("/events/admin", "/events");
@@ -2109,7 +2149,7 @@
     const status = document.querySelector("#detail-feedback");
     feedback(status, "Loading event…");
     try {
-      const { event, photos, volunteers } = await eventsApi("events/" + eventId);
+      const { event, photos, volunteers, linkedEvent } = await eventsApi("events/" + eventId);
       document.querySelector("#detail-title").textContent = event.name;
       document.title = event.name + " | Vineyard School Events";
       if (!returnPath) back.href = "/events#" + event.event_date.slice(0, 7);
@@ -2137,24 +2177,32 @@
         eventDetailDate.format(new Date(event.event_date + "T00:00:00Z")),
         event.event_time,
         eventStatusLabel(event.status),
+        event.event_type === "planning_session" ? "Planning session" : "",
       ].filter(Boolean).join(" · ");
       details.hidden = false;
       const groups = document.querySelector("#detail-groups");
       groups.textContent = "Year groups: " + (groupLabel(event.year_groups) || "To be confirmed");
       groups.hidden = false;
-      const activities = event.activity_ideas ?? [];
-      document.querySelector("#detail-activities").hidden = false;
-      document.querySelector("#detail-activity-text").replaceChildren(...activities.map(idea => {
-        const activity = calendarElement("div");
-        renderDescription(activity, idea);
-        return activity;
-      }));
-      const description = document.querySelector("#detail-description");
-      description.hidden = !event.description;
-      renderDescription(description, event.description);
+      const content = eventContent(event);
+      document.querySelector("#detail-activities").hidden = !content.length;
+      document.querySelector("#detail-activity-text").replaceChildren(...content);
+      if (event.event_type === "planning_session") {
+        document.querySelector("#detail-linked-event").hidden = false;
+        const linkedContent = document.querySelector("#detail-linked-content");
+        if (linkedEvent) {
+          const link = calendarElement("a", null, linkedEvent.name);
+          link.href = withReturn("/events/view/" + encodeURIComponent(linkedEvent.id), back.href);
+          linkedContent.append(link, calendarElement("p", "detail-meta",
+            eventDetailDate.format(new Date(linkedEvent.event_date + "T00:00:00Z"))));
+        } else {
+          linkedContent.textContent = "No event linked.";
+        }
+      }
       document.querySelector("#detail-photos").hidden = !photos.length;
       document.querySelector("#event-photo-gallery").replaceChildren(...photos.map((photo, index) => makePhoto(photo, event.name, index)));
-      setupVolunteers(eventId, volunteers, isAdmin);
+      if (event.event_type !== "planning_session" || isAdmin || new URLSearchParams(location.hash.slice(1)).has("withdraw")) {
+        setupVolunteers(eventId, volunteers, isAdmin);
+      }
       feedback(status, "");
     } catch (error) {
       feedback(status, error.message, true);
@@ -2312,7 +2360,7 @@
   }
 
   function eventStatusLabel(status) {
-    return { confirmed: "Confirmed", planned: "Planned", suggested: "Suggested" }[status] ?? "";
+    return { confirmed: "Confirmed", planned: "Planned" }[status] ?? "";
   }
 
   function groupLabel(groups) {
@@ -2374,21 +2422,13 @@
     copyDescription(template.content, target);
   }
 
-  function plainOverview(value) {
-    if (!value?.startsWith(richDescriptionPrefix)) return value ?? "";
-    const content = document.createElement("div");
-    renderDescription(content, value);
-    for (const list of content.querySelectorAll("ul, ol")) {
-      Array.from(list.children).forEach((item, index) => {
-        if (item.localName === "li") item.prepend(list.localName === "ol" ? (index + 1) + ". " : "• ");
-      });
-    }
-    for (const br of content.querySelectorAll("br")) br.replaceWith("\n");
-    for (const block of content.querySelectorAll("div, p, ul, ol, li")) {
-      if (block.localName !== "li") block.before("\n");
-      block.after("\n");
-    }
-    return content.textContent.replace(/\n{3,}/g, "\n\n").trim();
+  function eventContent(record) {
+    const values = [record.event_description, record.description, ...(record.activity_ideas ?? [])];
+    return [...new Set(values.map(value => value?.trim()).filter(Boolean))].map(value => {
+      const section = document.createElement("div");
+      renderDescription(section, value);
+      return section;
+    });
   }
 
   async function completeAdminSignIn() {
@@ -2529,66 +2569,88 @@
     const removedPhotos = new Set();
     const sync = groupControls(form);
     const activity = setupActivityEditor(form);
+    const type = form.elements.event_type;
+    const linkedEvent = form.elements.linked_event_id;
+    const linkField = document.querySelector("#linked-event-field");
+    const volunteerField = document.querySelector("#volunteers-required-field");
     let savedActivity = "";
+    let hasLegacyContent = false;
+
+    function syncType() {
+      const planning = type.value === "planning_session";
+      linkField.hidden = !planning;
+      linkedEvent.disabled = !planning;
+      volunteerField.hidden = planning;
+      form.elements.volunteers_required.disabled = planning;
+    }
+
+    type.addEventListener("change", syncType);
+    syncType();
 
     if (suggestionId !== null) document.querySelector("#cancel-editor").href = "/events/admin?tab=suggestions";
     if (editId) submit.textContent = "Save changes";
     if (returnPath) document.querySelector("#cancel-editor").href = returnPath;
-    if (editId || suggestionId !== null) {
-      submit.disabled = true;
-      feedback(output, editId ? "Loading event…" : "Loading suggestion…");
-      try {
-        let record;
-        if (editId) {
-          const { event, photos, volunteers } = await eventsApi("events/" + editId);
-          form.elements.volunteers_required.value = volunteers?.required ?? 0;
-          record = event;
-          form.elements.event_date.value = event.event_date;
-          form.elements.event_time.value = event.event_time;
-          form.elements.status.value = event.status;
-          const gallery = document.querySelector("#existing-event-photos");
-          gallery.hidden = photos.length === 0;
-          gallery.replaceChildren(...photos.map((photo, index) => {
-            const figure = makePhoto(photo, event.name, index);
-            const caption = document.createElement("figcaption");
-            const remove = document.createElement("button");
-            remove.type = "button";
-            remove.className = "action action-danger";
-            const updateLabel = () => remove.textContent = (removedPhotos.has(photo.id) ? "Keep photo " : "Remove photo ") + (index + 1);
-            updateLabel();
-            remove.addEventListener("click", () => {
-              if (removedPhotos.has(photo.id)) removedPhotos.delete(photo.id);
-              else removedPhotos.add(photo.id);
-              figure.toggleAttribute("data-removed", removedPhotos.has(photo.id));
-              updateLabel();
-            });
-            caption.append(remove);
-            figure.append(caption);
-            return figure;
-          }));
-        } else {
-          const { suggestions } = await eventsApi("admin");
-          record = suggestions.find(item => item.id === suggestionId);
-          if (!record) throw new Error("This suggestion is no longer available.");
-        }
-        form.elements.name.value = record.name;
-        form.elements.event_description.value = record.event_description ?? "";
-        form.elements.description.value = editId ? plainOverview(record.description) : record.description ?? "";
-        for (const [index, idea] of (record.activity_ideas ?? []).entries()) {
-          const content = document.createElement("div");
-          renderDescription(content, idea);
-          if (index > 0) activity.editor.append(document.createElement("br"));
-          activity.editor.append(...content.childNodes);
-        }
-        savedActivity = activity.read().markup;
-        for (const input of form.elements.year_groups) input.checked = record.year_groups.includes(input.value);
-        sync();
-        feedback(output, "");
-        submit.disabled = false;
-      } catch (error) {
-        feedback(output, error.message, true);
-        return;
+    submit.disabled = true;
+    feedback(output, editId ? "Loading event…" : suggestionId ? "Loading suggestion…" : "Loading calendar…");
+    try {
+      let record;
+      const [calendar, editorData] = await Promise.all([
+        eventsApi("events"),
+        editId ? eventsApi("events/" + editId) : suggestionId ? eventsApi("admin") : null,
+      ]);
+      for (const event of calendar) {
+        if (event.id === editId || event.event_type !== "event" || !eventStatusLabel(event.status)) continue;
+        const date = eventDetailDate.format(new Date(event.event_date + "T00:00:00Z"));
+        linkedEvent.add(new Option(event.name + " · " + date + " · " + eventStatusLabel(event.status), event.id));
       }
+      if (editId) {
+        const { event, photos, volunteers } = editorData;
+        form.elements.volunteers_required.value = volunteers?.required ?? 0;
+        record = event;
+        form.elements.event_date.value = event.event_date;
+        form.elements.event_time.value = event.event_time;
+        form.elements.status.value = event.status;
+        type.value = event.event_type;
+        linkedEvent.value = event.linked_event_id ?? "";
+        if (linkedEvent.selectedIndex === -1) linkedEvent.selectedIndex = 0;
+        hasLegacyContent = Boolean(event.description || event.event_description);
+        const gallery = document.querySelector("#existing-event-photos");
+        gallery.hidden = photos.length === 0;
+        gallery.replaceChildren(...photos.map((photo, index) => {
+          const figure = makePhoto(photo, event.name, index);
+          const caption = document.createElement("figcaption");
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "action action-danger";
+          const updateLabel = () => remove.textContent = (removedPhotos.has(photo.id) ? "Keep photo " : "Remove photo ") + (index + 1);
+          updateLabel();
+          remove.addEventListener("click", () => {
+            if (removedPhotos.has(photo.id)) removedPhotos.delete(photo.id);
+            else removedPhotos.add(photo.id);
+            figure.toggleAttribute("data-removed", removedPhotos.has(photo.id));
+            updateLabel();
+          });
+          caption.append(remove);
+          figure.append(caption);
+          return figure;
+        }));
+      } else if (suggestionId) {
+        record = editorData.suggestions.find(item => item.id === suggestionId);
+        if (!record) throw new Error("This suggestion is no longer available.");
+      }
+      if (record) {
+        form.elements.name.value = record.name;
+        activity.editor.append(...eventContent(record));
+        for (const input of form.elements.year_groups) input.checked = record.year_groups.includes(input.value);
+      }
+      savedActivity = activity.read().markup;
+      sync();
+      syncType();
+      feedback(output, "");
+      submit.disabled = false;
+    } catch (error) {
+      feedback(output, error.message, true);
+      return;
     }
 
     form.addEventListener("submit", async event => {
@@ -2597,7 +2659,7 @@
       const details = formPayload(form);
       delete details.event_photos;
       const { markup, length } = activity.read();
-      if (!editId || markup !== savedActivity) {
+      if (!editId || hasLegacyContent || markup !== savedActivity) {
         if (length > activityCharacterLimit) {
           activity.editor.focus();
           return;
@@ -2697,7 +2759,7 @@
             });
             holiday.linked_event_id = result.id;
             renderCalendar();
-            feedback(status, result.created ? "Added as Suggested in School Events." : "Already on the School Events calendar.");
+            feedback(status, result.created ? "Added as Planned in School Events." : "Already on the School Events calendar.");
             void refreshEvents();
           } catch (error) {
             feedback(status, error.message, true);
@@ -2881,12 +2943,17 @@
         record.event_date ? dateFormat.format(new Date(record.event_date + "T00:00:00Z")) : "Suggested " + submissionDate.format(new Date(record.created_at)),
         record.event_time,
         eventStatusLabel(record.status),
+        record.event_type === "planning_session" ? "Planning session" : "",
         groupLabel(record.year_groups),
         type === "suggestions" && record.suggester_name ? "Suggested by " + record.suggester_name : "",
       ].filter(Boolean);
       const meta = document.createElement("p");
       meta.textContent = parts.join(" · ");
       details.append(meta);
+      if (record.linked_event_id) {
+        const linked = calendarEvents.find(event => event.id === record.linked_event_id);
+        if (linked) details.append(linkedEventNote(linked, adminReturnPath()));
+      }
       if (type === "suggestions") {
         details.append(calendarElement("p", null, "Suggested time: " + suggestedTime(record)));
       }

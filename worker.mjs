@@ -5,7 +5,7 @@ const groupCodes = ["YR", "Y1", "Y2", "Y3", "Y4", "Y5", "Y6"];
 const eventsTable = "vineyard_events";
 const suggestionsTable = "vineyard_suggestions";
 const holidaysTable = "vineyard_holidays";
-const activityCharacterLimit = 1000;
+const activityCharacterLimit = 6000;
 
 class RequestError extends Error {
   constructor(status, message) {
@@ -70,6 +70,12 @@ async function database(path, { token, headers, ...options } = {}) {
     if (path === holidaysTable && response.status === 409) {
       throw new RequestError(409, "A holiday with that name already exists on that date.");
     }
+    if (response.status === 409 && (path === "rpc/save_vineyard_calendar_event" || path.startsWith(eventsTable + "?"))) {
+      const problem = await response.json().catch(() => null);
+      if (problem?.code === "23503" || problem?.code === "23514") {
+        throw new RequestError(409, "The planning-session link is no longer valid. Refresh the calendar and check the linked event and its type.");
+      }
+    }
     if (path === suggestionsTable && response.status === 409) {
       const problem = await response.json().catch(() => null);
       if (problem?.code === "23503") throw new RequestError(409, "The related event is no longer available. Choose another event or leave the field blank.");
@@ -130,13 +136,14 @@ function formDetails(body, isEvent) {
   const name = typeof body.name === "string" ? body.name.trim() : "";
   const description = typeof body.description === "string" ? body.description.trim() : "";
   const groups = body.year_groups;
-  if (!name || name.length > 120 || (!isEvent && !description) || description.length > 2000) {
-    throw new RequestError(400, "Enter a valid event name and description.");
+  if (!name || name.length > 120) throw new RequestError(400, "Enter a valid event name.");
+  if (!isEvent && (!description || description.length > 2000)) {
+    throw new RequestError(400, "Enter a valid suggestion description.");
   }
   if (!Array.isArray(groups) || groups.length > 7 || (!isEvent && !groups.length) || groups.some(group => !groupCodes.includes(group))) {
     throw new RequestError(400, "Select valid year groups.");
   }
-  const details = { name, description, year_groups: groupCodes.filter(group => groups.includes(group)) };
+  const details = { name, year_groups: groupCodes.filter(group => groups.includes(group)) };
   if (!isEvent) {
     const suggesterName = typeof body.suggester_name === "string" ? body.suggester_name.trim() : "";
     if (suggesterName.length > 120) throw new RequestError(400, "Suggester name must be 120 characters or fewer.");
@@ -151,7 +158,7 @@ function formDetails(body, isEvent) {
         || !/^(?:[1-9]|1[0-2])$/.test(String(preferredMonth)))) {
       throw new RequestError(400, "Choose a valid preferred month.");
     }
-    return { ...details, suggester_name: suggesterName || null, related_event_id: relatedEventId,
+    return { ...details, description, suggester_name: suggesterName || null, related_event_id: relatedEventId,
       related_event_name: relatedEventName || null, preferred_month: preferredMonth === null ? null : Number(preferredMonth) };
   }
   const date = typeof body.event_date === "string" ? body.event_date : "";
@@ -160,12 +167,14 @@ function formDetails(body, isEvent) {
     throw new RequestError(400, "Choose a valid calendar date outside July and August, between 2025 and 2027.");
   }
   const eventTime = typeof body.event_time === "string" ? body.event_time.trim() : "";
-  if (eventTime.length > 80 || !["confirmed", "planned", "suggested"].includes(body.status)) {
+  if (eventTime.length > 80 || !["confirmed", "planned"].includes(body.status)) {
     throw new RequestError(400, "Enter a valid time and status.");
   }
-  const eventDescription = typeof body.event_description === "string" ? body.event_description.trim() : "";
-  if (body.event_description !== undefined && (typeof body.event_description !== "string" || eventDescription.length > 500)) {
-    throw new RequestError(400, "Event Description must be 500 characters or fewer.");
+  const eventType = body.event_type ?? "event";
+  if (!["event", "planning_session"].includes(eventType)) throw new RequestError(400, "Choose a valid event type.");
+  const linkedEventId = body.linked_event_id || null;
+  if (linkedEventId !== null && (eventType !== "planning_session" || typeof linkedEventId !== "string" || !uuidFormat.test(linkedEventId))) {
+    throw new RequestError(400, "Choose a linked event from the calendar.");
   }
   const volunteerInput = body.volunteers_required;
   const volunteersRequired = volunteerInput === "" ? 0 : volunteerInput;
@@ -176,16 +185,16 @@ function formDetails(body, isEvent) {
   const ideas = body.activity_ideas;
   if (ideas !== undefined && (!Array.isArray(ideas) || ideas.length > 1
       || ideas.some(idea => !validActivityIdea(idea)))) {
-    throw new RequestError(400, `Suggested activity has a ${activityCharacterLimit.toLocaleString("en-GB")}-character limit.`);
+    throw new RequestError(400, `Event details have a ${activityCharacterLimit.toLocaleString("en-GB")}-character limit.`);
   }
   return { ...details, event_date: date, event_time: eventTime, status: body.status,
-    ...(body.event_description === undefined ? {} : { event_description: eventDescription }),
+    event_type: eventType, linked_event_id: linkedEventId,
     ...(volunteersRequired === undefined ? {} : { volunteers_required: Number(volunteersRequired) }),
     ...(ideas === undefined ? {} : { activity_ideas: ideas.map(idea => idea.trim()) }) };
 }
 
 function validActivityIdea(idea) {
-  if (typeof idea !== "string" || idea.length > 16384) return false;
+  if (typeof idea !== "string" || idea.length > 65536) return false;
   const prefix = "<!--vineyard-rich-text-->";
   const length = idea.startsWith(prefix)
     ? activityLength(idea.slice(prefix.length))
@@ -229,7 +238,7 @@ function holidayDetails(body) {
 }
 
 const holidayQuery = holidaysTable + "?select=id,holiday_date,end_date,name,countries,kind,note,idea&order=holiday_date,name,id";
-const eventQuery = eventsTable + "?select=id,event_date,name,event_time,description,event_description,year_groups,status&order=event_date,sort_order,created_at,id";
+const eventQuery = eventsTable + "?select=id,event_date,name,event_time,description,event_description,year_groups,status,event_type,linked_event_id&order=event_date,sort_order,created_at,id";
 const suggestionQuery = suggestionsTable + "?select=id,name,description,year_groups,suggester_name,related_event_id,related_event_name,preferred_month,created_at&order=created_at.desc,id";
 const uuidFormat = /^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i;
 
@@ -260,11 +269,12 @@ const photoLimit = 1572864;
 async function eventDetails(id) {
   const [event] = await database(eventQuery.replace("&order=", ",activity_ideas&order=") + "&id=eq." + id);
   if (!event) throw new RequestError(404, "This event is no longer on the calendar.");
-  const [photos, volunteers] = await Promise.all([
+  const [photos, volunteers, linkedEvents] = await Promise.all([
     allRows(photosTable + "?select=id&event_id=eq." + id + "&order=created_at,id"),
     volunteerRpc("vineyard_volunteer_availability", { target_event: id }),
+    event.linked_event_id ? database(eventsTable + "?select=id,name,event_date&id=eq." + event.linked_event_id) : [],
   ]);
-  return json({ event, photos, volunteers });
+  return json({ event, photos, volunteers, linkedEvent: linkedEvents[0] ?? null });
 }
 
 async function volunteerRpc(name, params, token) {
@@ -406,7 +416,7 @@ async function addCelebrationEvent(request, url, holidayId) {
   const description = note && note !== "UNESCO-listed international observance."
     ? note : "Pupils explore what " + holiday.name + " marks and why people observe it.";
   const details = formDetails({
-    name: holiday.name, event_date: date, description, year_groups: groupCodes, status: "suggested",
+    name: holiday.name, event_date: date, activity_ideas: [description], year_groups: groupCodes, status: "planned",
   }, true);
   const [saved] = await database(eventsTable + "?on_conflict=source_holiday_id", {
     token, method: "POST",
@@ -488,6 +498,9 @@ async function api(request, url, path) {
   if (isCreate || isEdit) {
     const body = await jsonBody(request, url, 12 * 1024 * 1024);
     const details = formDetails(body, true);
+    if (isEdit && details.linked_event_id?.toLowerCase() === resource[2].toLowerCase()) {
+      throw new RequestError(400, "Choose a different event to link to this planning session.");
+    }
     const suggestionId = isCreate ? body.suggestion_id ?? null : null;
     if (suggestionId !== null && (typeof suggestionId !== "string" || !uuidFormat.test(suggestionId))) {
       throw new RequestError(400, "Invalid suggestion.");
