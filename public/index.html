@@ -903,7 +903,7 @@
     <dialog id="volunteer-application" class="section-card volunteer-dialog" aria-labelledby="volunteer-application-title">
       <h2 id="volunteer-application-title">Apply to volunteer</h2>
       <form id="volunteer-form" class="fields">
-        <label>Volunteer name <input name="name" required maxlength="120" autocomplete="name"></label>
+        <label><span id="volunteer-name-label">Volunteer name</span> <input name="name" required maxlength="120" autocomplete="name"></label>
         <label>Child’s year group
           <select name="year_group" required>
             <option value="">Select a year group</option>
@@ -929,7 +929,7 @@
     </dialog>
     <dialog id="volunteer-withdrawal" class="section-card volunteer-dialog" aria-labelledby="volunteer-withdrawal-title">
       <h2 id="volunteer-withdrawal-title">Withdraw your application?</h2>
-      <p>Your volunteer place will become available to someone else.</p>
+      <p id="volunteer-withdrawal-note">Your volunteer place will become available to someone else.</p>
       <form method="dialog" class="form-actions">
         <button class="action" value="withdraw" id="volunteer-withdraw">Withdraw application</button>
         <button class="action action-secondary" value="keep">Keep my place</button>
@@ -2318,16 +2318,14 @@
       }
       document.querySelector("#detail-photos").hidden = !photos.length;
       document.querySelector("#event-photo-gallery").replaceChildren(...photos.map((photo, index) => makePhoto(photo, event.name, index)));
-      if (event.event_type !== "planning_session" || isAdmin || new URLSearchParams(location.hash.slice(1)).has("withdraw")) {
-        setupVolunteers(eventId, volunteers, isAdmin);
-      }
+      setupVolunteers(eventId, volunteers, isAdmin, event.event_type === "planning_session");
       feedback(status, "");
     } catch (error) {
       feedback(status, error.message, true);
     }
   }
 
-  function setupVolunteers(eventId, availability, isAdmin) {
+  function setupVolunteers(eventId, availability, isAdmin, planningSession) {
     if (!availability) return;
     const banner = document.querySelector("#volunteer-banner");
     const count = document.querySelector("#volunteer-count");
@@ -2337,7 +2335,12 @@
     const endpoint = "events/" + eventId + "/volunteers";
     let applied = false;
 
-    function showAvailability({ required, remaining, open }) {
+    function showAvailability({ required, remaining, open, unlimited }) {
+      if (planningSession) {
+        count.textContent = "Everybody welcome";
+        apply.hidden = applied || !open || !unlimited;
+        return;
+      }
       count.textContent = required === 0 ? "No volunteers are required."
         : remaining === 0 ? "All volunteer places are filled."
         : remaining === 1 ? "1 more volunteer needed." : remaining + " more volunteers needed.";
@@ -2353,6 +2356,15 @@
     const form = document.querySelector("#volunteer-form");
     const formMessage = document.querySelector("#volunteer-form-feedback");
     const submit = form.querySelector('[type="submit"]');
+    if (planningSession) {
+      apply.textContent = "Sign up";
+      submit.textContent = "Sign up";
+      list.textContent = "Signup list";
+      document.querySelector("#volunteer-list-title").textContent = "Signup list";
+      document.querySelector("#volunteer-application-title").textContent = "Sign up for the planning session";
+      document.querySelector("#volunteer-name-label").textContent = "Your name";
+      document.querySelector("#volunteer-withdrawal-note").hidden = true;
+    }
     apply.addEventListener("click", () => {
       feedback(formMessage, "");
       application.showModal();
@@ -2378,7 +2390,7 @@
         if (availability) showAvailability(availability);
         application.close();
         const messages = {
-          applied: "Application received. Look out for your confirmation email.",
+          applied: planningSession ? "Signup received. Look out for your confirmation email." : "Application received. Look out for your confirmation email.",
           full: "All volunteer places are filled.",
           closed: "Applications are closed.",
           missing: "This event is no longer on the calendar.",
@@ -2408,7 +2420,7 @@
           row.append(name, details, volunteer.email);
           return row;
         }));
-        feedback(status, volunteers.length ? "" : "No volunteers have signed up yet.");
+        feedback(status, volunteers.length ? "" : planningSession ? "Nobody has signed up yet." : "No volunteers have signed up yet.");
       } catch (error) {
         feedback(status, error.message, true);
       }
