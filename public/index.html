@@ -536,6 +536,8 @@
     background-image: repeating-linear-gradient(135deg, rgb(100 110 125 / 30%) 0 1px, transparent 1px 8px);
   }
   .holiday-day[data-school-closure="full"] {
+    display: grid;
+    grid-template: 1fr auto 1fr / minmax(0, 1fr);
     background-image: repeating-linear-gradient(135deg, rgb(100 110 125 / 30%) 0 1px, transparent 1px 8px);
   }
   .holiday-day[data-school-closure="afternoon"] { position: relative; }
@@ -582,9 +584,12 @@
     font-weight: 700;
     line-height: 1.15;
   }
-  .holiday-day > .bank-holiday-label { align-self: center; margin-block: auto; }
+  .holiday-day[data-school-closure="full"] > .holiday-day-number { justify-self: start; }
+  .holiday-day > .bank-holiday-label { place-self: center; }
+  .school-closure-events { display: grid; align-self: start; gap: 4px; min-width: 0; }
   .bank-holiday-summary .bank-holiday-label { padding: 0; margin-inline-end: 5px; }
   @media (max-width: 735px) {
+    #school-calendar-days .holiday-day[data-school-closure="full"] > .holiday-day-number { place-self: start center; }
     .holiday-day > .bank-holiday-label { padding-inline: 2px; font-size: clamp(8px, 2.4vw, 11px); }
   }
   .holiday-day-number { display: grid; place-items: center; align-self: start; min-width: 26px; min-height: 26px; border-radius: 50%; font-size: 14px; font-weight: bold; }
@@ -1613,7 +1618,14 @@
         }
         cell.setAttribute('aria-label', [...label, ...entries.map(entryName)].join(', '));
         cell.addEventListener('click', () => selectDay(day));
-        cell.append(...renderChips(entries));
+        const chips = renderChips(entries);
+        if (closure?.period === 'full') {
+          const events = calendarElement('span', 'school-closure-events');
+          events.append(...chips);
+          cell.append(events);
+        } else {
+          cell.append(...chips);
+        }
       }
       grid.append(cell);
     }
