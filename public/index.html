@@ -535,6 +535,40 @@
   .holiday-day[data-bank-holiday] {
     background-image: repeating-linear-gradient(135deg, rgb(100 110 125 / 30%) 0 1px, transparent 1px 8px);
   }
+  .holiday-day[data-school-closure="full"] {
+    background-image: repeating-linear-gradient(135deg, rgb(100 110 125 / 30%) 0 1px, transparent 1px 8px);
+  }
+  .holiday-day[data-school-closure="afternoon"] { position: relative; }
+  .school-closure-afternoon {
+    position: absolute;
+    inset: 50% 0 0;
+    display: grid;
+    place-items: center;
+    padding: 2px;
+    pointer-events: none;
+    background-image: repeating-linear-gradient(135deg, rgb(100 110 125 / 30%) 0 1px, transparent 1px 8px);
+  }
+  .holiday-day[data-school-closure="afternoon"] .school-calendar-chip { position: relative; }
+  @media (max-width: 735px) {
+    .school-closure-afternoon .bank-holiday-label { padding-inline: 2px; font-size: clamp(8px, 2.4vw, 11px); }
+  }
+  :is([data-event-category="internal"], [data-event-category="internal_showcase"]) {
+    --category-fill: #e8dcf8;
+    --category-text: #49266d;
+  }
+  [data-event-category="external"] {
+    --category-fill: #882c50;
+    --category-text: #fff;
+  }
+  :is(#school-calendar-days, #admin-month-days) .school-calendar-chip[data-status][data-event-category],
+  :is(#calendar-page, #admin-page) :is(.school-term-event-name, .event, .admin-row)[data-event-category] {
+    background: var(--category-fill);
+    color: var(--category-text);
+    border-radius: 5px;
+  }
+  .school-term-event-name[data-event-category] { padding: 3px 5px; }
+  :is(.event, .admin-row)[data-event-category] { padding-inline: 8px; }
+  [data-event-category] :is(.event-link, .event-time, .event-description, .admin-event-title, p) { color: inherit; }
   .bank-holiday-label {
     display: inline-block;
     max-inline-size: 100%;
@@ -990,6 +1024,12 @@
           <div class="fields">
             <label>Event name <input name="name" required maxlength="120"></label>
             <label>Event type <select name="event_type"><option value="event">Event</option><option value="planning_session">Planning session</option></select></label>
+            <label id="event-category-field">Event category <select name="event_category">
+              <option value="">Uncategorised</option>
+              <option value="internal">Internal</option>
+              <option value="internal_showcase">Internal + showcase</option>
+              <option value="external">External</option>
+            </select></label>
             <label id="linked-event-field" hidden>Linked event <select name="linked_event_id" disabled><option value="">Select an event (optional)</option></select></label>
             <fieldset class="groups"><legend>Year groups</legend><div class="group-options">
               <label><input type="checkbox" data-all-groups> All classes</label>
@@ -1154,6 +1194,25 @@
     ["2027-12-27","Christmas Day (substitute day)"],
     ["2027-12-28","Boxing Day (substitute day)"],
   ]);
+  // The Vineyard School's published 2026–27 term dates, within T1 2027.
+  const schoolHolidayPeriods = [
+    ["2027-02-15", "2027-02-19"],
+    ["2027-03-26", "2027-04-09"],
+    ["2027-05-31", "2027-06-04"],
+  ];
+  const schoolInsetDays = new Set(["2027-04-12"]);
+  const schoolEarlyClosures = new Map([["2027-03-25", "1:30 pm"]]);
+  const eventCategoryLabels = { internal: "Internal", internal_showcase: "Internal + showcase", external: "External" };
+
+  function markEventCategory(element, event) {
+    const label = eventCategoryLabels[event.event_category];
+    if (label) {
+      element.dataset.eventCategory = event.event_category;
+      element.title = label;
+    }
+    return element;
+  }
+
   const richDescriptionPrefix = '<!--vineyard-rich-text-->';
   const activityCharacterLimit = 6000;
   const activityLimitLabel = activityCharacterLimit.toLocaleString("en-GB");
@@ -1484,20 +1543,35 @@
     }
   }
 
-  function bankHolidayBadge() {
-    return calendarElement('span', 'bank-holiday-label', 'Bank Holiday');
+  function schoolClosure(date) {
+    const iso = date.toISOString().slice(0, 10);
+    const bankHoliday = bankHolidays.get(iso);
+    if (bankHoliday) return { label: 'Bank Holiday', detail: bankHoliday, period: 'full' };
+    const earlyClose = schoolEarlyClosures.get(iso);
+    if (earlyClose) return { label: 'Closes at ' + earlyClose, detail: 'School is closed for the afternoon.', period: 'afternoon' };
+    if (schoolInsetDays.has(iso)) return { label: 'INSET day', detail: 'School is closed to pupils.', period: 'full' };
+    const weekday = (date.getUTCDay() + 6) % 7 < 5;
+    if (weekday && schoolHolidayPeriods.some(([start, end]) => start <= iso && iso <= end)) {
+      return { label: 'School holiday', period: 'full' };
+    }
+    return null;
   }
 
-  function appendBankHolidayDetails(panel, date) {
-    const name = bankHolidays.get(date.toISOString().slice(0, 10));
-    if (!name) return false;
+  function closureBadge(closure) {
+    return calendarElement('span', 'bank-holiday-label', closure.label);
+  }
+
+  function appendSchoolClosureDetails(panel, date) {
+    const closure = schoolClosure(date);
+    if (!closure) return false;
     const note = calendarElement('p', 'bank-holiday-summary');
-    note.append(bankHolidayBadge(), name);
+    note.append(closureBadge(closure));
+    if (closure.detail) note.append(closure.detail);
     panel.append(note);
     return true;
   }
 
-  function renderMonthGrid(grid, year, month, entriesOn, entryName, renderChips, selectDay, decorateDate, showBankHolidays = false) {
+  function renderMonthGrid(grid, year, month, entriesOn, entryName, renderChips, selectDay, decorateDate, showSchoolClosures = false) {
     const dateOf = day => calendarDate(year, month, day);
     grid.replaceChildren();
     for (let index = 0; index < 7; index++) {
@@ -1522,11 +1596,19 @@
         const entries = entriesOn(day);
         decorateDate?.(dateNumber, entries);
         const label = [calendarFullDate.format(dateOf(day))];
-        const bankHoliday = showBankHolidays && bankHolidays.get(dateOf(day).toISOString().slice(0, 10));
-        if (bankHoliday) {
-          cell.dataset.bankHoliday = '';
-          label.push('Bank Holiday: ' + bankHoliday);
-          cell.append(bankHolidayBadge());
+        const closure = showSchoolClosures && schoolClosure(dateOf(day));
+        if (closure) {
+          cell.dataset.schoolClosure = closure.period;
+          label.push(closure.label);
+          if (closure.detail) label.push(closure.detail);
+          const badge = closureBadge(closure);
+          if (closure.period === 'afternoon') {
+            const afternoon = calendarElement('span', 'school-closure-afternoon');
+            afternoon.append(badge);
+            cell.append(afternoon);
+          } else {
+            cell.append(badge);
+          }
         }
         cell.setAttribute('aria-label', [...label, ...entries.map(entryName)].join(', '));
         cell.addEventListener('click', () => selectDay(day));
@@ -2027,7 +2109,7 @@
     }
 
     function renderEvent(event) {
-      const row = calendarElement('li', 'event');
+      const row = markEventCategory(calendarElement('li', 'event'), event);
       const details = calendarElement('div');
       const name = calendarElement('div', 'event-name');
       const link = calendarElement('a', 'event-link', event.name);
@@ -2081,7 +2163,7 @@
         const entries = [...monthEvents(year, number)].sort((a, b) => a.date.localeCompare(b.date));
         for (const event of entries) {
           const row = calendarElement('li');
-          const label = calendarElement('span', 'school-term-event-name', event.name);
+          const label = markEventCategory(calendarElement('span', 'school-term-event-name', event.name), event);
           let marker;
           if (event.date === previousDate) {
             marker = calendarElement('span', 'school-status-date');
@@ -2112,10 +2194,10 @@
         }
         const date = dateOf(day);
         detail.replaceChildren(calendarElement('p', 'holiday-panel-label', 'Selected day'), selectedDayHeading(date));
-        const isBankHoliday = appendBankHolidayDetails(detail, date);
+        const isSchoolClosure = appendSchoolClosureDetails(detail, date);
         const dayEvents = entriesOn(day);
         if (loadMessage || !dayEvents.length) {
-          if (loadMessage || !isBankHoliday) detail.append(calendarElement('p', null, loadMessage || 'No events listed.'));
+          if (loadMessage || !isSchoolClosure) detail.append(calendarElement('p', null, loadMessage || 'No events listed.'));
         } else {
           const list = calendarElement('ul', 'event-list');
           list.append(...dayEvents.map(renderEvent));
@@ -2133,10 +2215,11 @@
       total.textContent = loadMessage || countLabel(entries.length);
       back.href = calendarHash(year, month, 'calendar');
       renderMonthNavigation(document.querySelector('#school-calendar-month-nav'), years, calendarMonths, year, month, calendarHash);
-      renderMonthGrid(grid, year, month, entriesOn, event => event.name + ', ' + eventStatusLabel(event.status), dayEvents => {
+      renderMonthGrid(grid, year, month, entriesOn, event => [event.name, eventCategoryLabels[event.event_category], eventStatusLabel(event.status)].filter(Boolean).join(', '), dayEvents => {
         return dayEvents.map(event => {
           const chip = calendarElement('span', 'holiday-chip school-calendar-chip', event.name);
           chip.dataset.status = event.status;
+          markEventCategory(chip, event);
           makeDraggable(chip, event);
           return chip;
         });
@@ -2197,7 +2280,7 @@
         eventsByMonth.get(key).push({
           id: record.id, date: record.event_date, name: record.name, time: record.event_time,
           description: record.event_description, groups: record.year_groups, status: record.status,
-          event_type: record.event_type, linked_event_id: record.linked_event_id,
+          event_type: record.event_type, event_category: record.event_category, linked_event_id: record.linked_event_id,
         });
       }
       loadMessage = "";
@@ -2724,6 +2807,8 @@
     const sync = groupControls(form);
     const activity = setupActivityEditor(form);
     const type = form.elements.event_type;
+    const category = form.elements.event_category;
+    const categoryField = document.querySelector("#event-category-field");
     const linkedEvent = form.elements.linked_event_id;
     const linkField = document.querySelector("#linked-event-field");
     const volunteerField = document.querySelector("#volunteers-required-field");
@@ -2732,6 +2817,8 @@
 
     function syncType() {
       const planning = type.value === "planning_session";
+      categoryField.hidden = planning;
+      category.disabled = planning;
       linkField.hidden = !planning;
       linkedEvent.disabled = !planning;
       volunteerField.hidden = planning;
@@ -2765,6 +2852,7 @@
         form.elements.event_time.value = event.event_time;
         form.elements.status.value = event.status;
         type.value = event.event_type;
+        category.value = event.event_category ?? "";
         linkedEvent.value = event.linked_event_id ?? "";
         if (linkedEvent.selectedIndex === -1) linkedEvent.selectedIndex = 0;
         hasLegacyContent = Boolean(event.description || event.event_description);
@@ -3086,6 +3174,7 @@
       const details = document.createElement("div");
       const name = document.createElement("strong");
       if (type === "events") {
+        markEventCategory(row, record);
         const link = calendarElement("a", "admin-event-title", record.name);
         link.href = withReturn("/events/view/" + encodeURIComponent(record.id), adminReturnPath());
         name.append(link);
@@ -3250,7 +3339,7 @@
             row.append(holidayCopy(record.name, record.countries, record.note));
           } else {
             const nameClass = selectedType === "events" ? "holiday-card-copy school-term-event-name" : "holiday-card-copy";
-            row.append(calendarElement("span", nameClass, record.name));
+            row.append(markEventCategory(calendarElement("span", nameClass, record.name), record));
           }
           previousDate = date;
           rows.append(row);
@@ -3272,11 +3361,11 @@
           button.setAttribute("aria-pressed", String(Number(button.dataset.day) === number));
         }
         dayPanel.replaceChildren(calendarElement("p", "holiday-panel-label", "Selected day"), selectedDayHeading(dateOf(number)));
-        const isBankHoliday = selectedType === "events" && appendBankHolidayDetails(dayPanel, dateOf(number));
+        const isSchoolClosure = selectedType === "events" && appendSchoolClosureDetails(dayPanel, dateOf(number));
         const entries = entriesOn(number);
         if (!entries.length) {
           const label = selectedType === "holidays" ? "No celebrations listed." : "No events listed.";
-          if (!isBankHoliday) dayPanel.append(calendarElement("p", null, label));
+          if (!isSchoolClosure) dayPanel.append(calendarElement("p", null, label));
           return;
         }
         const rows = calendarElement("ul", "admin-list");
@@ -3296,7 +3385,10 @@
         return [count, ...entries.map(record => {
           const chip = calendarElement("span", "holiday-chip school-calendar-chip", record.name);
           if (selectedType === "holidays") chip.dataset.kind = record.kind;
-          else chip.dataset.status = record.status;
+          else {
+            chip.dataset.status = record.status;
+            markEventCategory(chip, record);
+          }
           return chip;
         })];
       }, number => {

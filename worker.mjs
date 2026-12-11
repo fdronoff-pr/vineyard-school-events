@@ -177,6 +177,10 @@ function formDetails(body, isEvent) {
   }
   const eventType = body.event_type ?? "event";
   if (!["event", "planning_session"].includes(eventType)) throw new RequestError(400, "Choose a valid event type.");
+  const category = eventType === "planning_session" || body.event_category === "" ? null : body.event_category;
+  if (category != null && !["internal", "internal_showcase", "external"].includes(category)) {
+    throw new RequestError(400, "Choose a valid event category.");
+  }
   const linkedEventId = body.linked_event_id || null;
   if (linkedEventId !== null && (eventType !== "planning_session" || typeof linkedEventId !== "string" || !uuidFormat.test(linkedEventId))) {
     throw new RequestError(400, "Choose a linked event from the calendar.");
@@ -194,6 +198,7 @@ function formDetails(body, isEvent) {
   }
   return { ...details, event_date: date, event_time: eventTime, status: body.status,
     event_type: eventType, linked_event_id: linkedEventId,
+    ...(category === undefined ? {} : { event_category: category }),
     ...(volunteersRequired === undefined ? {} : { volunteers_required: Number(volunteersRequired) }),
     ...(ideas === undefined ? {} : { activity_ideas: ideas.map(idea => idea.trim()) }) };
 }
@@ -243,7 +248,7 @@ function holidayDetails(body) {
 }
 
 const holidayQuery = holidaysTable + "?select=id,holiday_date,end_date,name,countries,kind,note,idea&order=holiday_date,name,id";
-const eventQuery = eventsTable + "?select=id,event_date,name,event_time,description,event_description,year_groups,status,event_type,linked_event_id&order=event_date,sort_order,created_at,id";
+const eventQuery = eventsTable + "?select=id,event_date,name,event_time,description,event_description,year_groups,status,event_type,event_category,linked_event_id&order=event_date,sort_order,created_at,id";
 const suggestionQuery = suggestionsTable + "?select=id,name,description,year_groups,suggester_name,related_event_id,related_event_name,preferred_month,created_at&order=created_at.desc,id";
 const uuidFormat = /^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i;
 
