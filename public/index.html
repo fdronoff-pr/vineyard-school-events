@@ -632,7 +632,16 @@
   }
   .calendar-month-tools { grid-area: controls; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; }
   .calendar-month-tools .school-status-key { display: flex; flex-wrap: wrap; margin: 0 0 0 auto; }
-  .calendar-month-layout > .holiday-grid, #school-calendar-grid-block { grid-area: days; min-width: 0; }
+  #school-calendar-month .calendar-month-layout {
+    grid-template-areas: "controls controls" "nav nav" "days side";
+    row-gap: 10px;
+  }
+  #school-calendar-month-nav { grid-area: nav; }
+  #school-month-tools #school-calendar-status-key { margin: 0 0 0 auto; }
+  @media (max-width: 1060px) {
+    #school-calendar-month .calendar-month-layout { grid-template-areas: "controls" "nav" "days" "side"; }
+  }
+  .calendar-month-layout > .holiday-grid { grid-area: days; min-width: 0; }
   .event-calendar-preview {
     position: fixed; z-index: 10;
     width: min(310px, calc(100vw - 20px)); padding: 10px 12px;
@@ -647,8 +656,10 @@
   .event-calendar-preview [data-answer="yes"] { color: #23734e; }
   .event-calendar-preview [data-answer="no"] { color: #a1253c; }
   #detail-title:focus { outline: none; }
-  .event-calendar-returns { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; }
-  .event-calendar-returns a { color: #344e8b; font-size: 14px; }
+  .event-calendar-returns { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; justify-content: flex-end; margin-inline-start: auto; }
+  .event-calendar-returns a { color: #344e8b; font-size: 14px; white-space: nowrap; }
+  .event-detail-actions:not(:has(> :not([hidden]))) { display: none; }
+  #back-to-event-term { padding-inline-start: 12px; border-inline-start: 1px solid var(--rule); }
   @media print { .event-calendar-preview { display: none !important; } }
   .calendar-month-side { grid-area: side; display: grid; min-width: 0; gap: 16px; }
   @media (max-width: 1060px) {
@@ -844,10 +855,8 @@
     #public-calendar-filters .school-status-key li { gap: 4px; }
     #public-calendar-filters .school-status-key .school-status-dot { width: 7px; height: 7px; }
     #calendar-page, .holidays-page:has(.holiday-year-view:not([hidden])) { padding-block-start: 16px; }
-    #school-calendar-month .calendar-month-layout, #holiday-month-view .calendar-month-layout {
-      grid-template-areas: "nav" "days" "side";
-    }
-    #school-month-tools, #holiday-month-tools { display: none; }
+    #holiday-month-view .calendar-month-layout { grid-template-areas: "nav" "days" "side"; }
+    #holiday-month-tools { display: none; }
     .holiday-desktop { display: none; }
     .holiday-mobile:not([hidden]) { display: block; }
     .holiday-mobile .event-name { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 7px; }
@@ -1042,11 +1051,9 @@
         <div class="calendar-month-tools" id="school-month-tools">
           <a id="school-calendar-back" class="holiday-back" href="#2026-11-calendar">‹ Back to term view</a>
         </div>
-        <div id="school-calendar-grid-block">
-          <div id="school-calendar-days" class="holiday-grid" role="group" aria-labelledby="school-calendar-heading"></div>
-        </div>
+        <nav id="school-calendar-month-nav" class="holiday-month-nav" aria-label="Previous and next months"></nav>
+        <div id="school-calendar-days" class="holiday-grid" role="group" aria-labelledby="school-calendar-heading"></div>
         <div class="calendar-month-side">
-          <nav id="school-calendar-month-nav" class="holiday-month-nav" aria-label="Previous and next months"></nav>
           <aside id="school-calendar-detail" class="holiday-panel school-calendar-details" aria-live="polite"></aside>
         </div>
       </div>
@@ -1099,8 +1106,8 @@
   </section>
   <section class="wrap workspace" id="view-page" aria-labelledby="detail-title" hidden>
     <div class="event-detail-toolbar">
+      <a href="/events" class="event-back" id="back-to-events"><span class="back-icon" aria-hidden="true"></span><span class="back-label">back to events</span></a>
       <nav class="event-calendar-returns" aria-label="Return to calendar">
-        <a href="/events" class="event-back" id="back-to-events"><span class="back-icon" aria-hidden="true"></span><span class="back-label">back to events</span></a>
         <a id="back-to-event-month" hidden></a>
         <a id="back-to-event-term" hidden></a>
       </nav>
@@ -1452,9 +1459,9 @@
       setupSubscriptionLink();
     } else if (detailRoute) {
       document.querySelector("#school-hero").hidden = true;
-      document.querySelector("#detail-title").focus();
-      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-      void showEventDetails(detailRoute[1]);
+      history.scrollRestoration = "manual";
+      scrollEventDetailsToTop();
+      void showEventDetails(detailRoute[1]).finally(() => requestAnimationFrame(scrollEventDetailsToTop));
     }
     else setupWorkspace(mode, editRoute?.[1]);
   } else {
@@ -2319,7 +2326,6 @@
     const schoolLink = document.querySelector('#show-school-events');
     const summary = document.querySelector('#school-calendar-summary');
     const statusKey = document.querySelector('#school-calendar-status-key');
-    const monthGridBlock = document.querySelector('#school-calendar-grid-block');
     const preview = calendarElement('div', 'event-calendar-preview');
     preview.id = 'calendar-event-preview';
     preview.setAttribute('role', 'tooltip');
@@ -2341,7 +2347,7 @@
       return entries.filter(event => {
         const groups = event.groups ?? [];
         const wholeSchool = groups.length === 7;
-        return wholeSchool ? selectedGroups.includes("whole") : selectedGroups.some(group => groups.includes(group));
+        return wholeSchool || selectedGroups.some(group => groups.includes(group));
       });
     };
     const overview = document.querySelector('#school-calendar-overview');
@@ -2542,6 +2548,10 @@
       const link = calendarElement('a', className, event.name);
       const returnPath = location.pathname + location.search + returnHash;
       link.href = withReturn('/events/view/' + encodeURIComponent(event.id), returnPath);
+      return link;
+    }
+
+    function addCalendarEventPreview(link, event) {
       link.title = '';
       link.addEventListener('pointerenter', pointer => {
         if (pointer.pointerType !== 'touch') showEventPreview(link, event);
@@ -2552,11 +2562,11 @@
       });
       link.addEventListener('focus', () => showEventPreview(link, event));
       link.addEventListener('blur', () => hideEventPreview(link));
-      return link;
     }
 
     function renderEvent(event) {
       const row = markEventCategory(calendarElement('li', 'event'), event);
+      row.removeAttribute('title');
       const details = calendarElement('div');
       const name = calendarElement('div', 'event-name');
       const link = calendarEventLink(event, 'event-link');
@@ -2609,7 +2619,7 @@
         for (const event of entries) {
           const row = calendarElement('li');
           const label = markEventCategory(calendarEventLink(event, 'school-term-event-name'), event);
-          label.title = '';
+          addCalendarEventPreview(label, event);
           let marker;
           if (event.date === previousDate) {
             marker = calendarElement('span', 'school-status-date');
@@ -2668,7 +2678,7 @@
           const chip = calendarEventLink(event, 'holiday-chip school-calendar-chip', returnHash);
           chip.dataset.status = event.status;
           markEventCategory(chip, event);
-          chip.title = '';
+          addCalendarEventPreview(chip, event);
           makeDraggable(chip, event);
           return chip;
         });
@@ -2700,7 +2710,8 @@
       }
       overview.hidden = isMonth;
       monthView.hidden = !isMonth;
-      (isMonth ? monthGridBlock : overview).prepend(statusKey);
+      if (isMonth) monthTools.append(statusKey);
+      else overview.prepend(statusKey);
       heading.hidden = !isMonth;
       summary.classList.toggle('is-month', isMonth);
       placeMonthControls(isMonth);
@@ -2785,6 +2796,15 @@
     link.href = withReturn("/events/view/" + encodeURIComponent(event.id), returnPath);
     note.append("Linked event: ", link);
     return note;
+  }
+
+  function scrollEventDetailsToTop() {
+    const heading = document.querySelector("#detail-title");
+    heading.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    if (!calendarEmbed || window.parent === window) return;
+    const parentOrigin = document.referrer ? new URL(document.referrer).origin : "https://www.vineyard.richmond.sch.uk";
+    window.parent.postMessage({ type: "vineyard-calendar:event-opened" }, parentOrigin);
   }
 
   async function showEventDetails(eventId) {
