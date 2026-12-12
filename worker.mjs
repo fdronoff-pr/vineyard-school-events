@@ -597,17 +597,18 @@ export default {
     const editor = /^\/admin\/(edit|photos)\/([^/]+)$/.exec(path);
     const photo = /^\/photos\/([^/]+)$/.exec(path);
     const adminPage = path === "/admin" || path === "/admin/add" || Boolean(editor && uuidFormat.test(editor[2]));
+    const staticAsset = ["/hero-background.jpg", "/juniper-calendar.js"].includes(path);
     try {
       if (path.startsWith("/api/")) return await api(request, url, path);
       const photoRequest = photo && uuidFormat.test(photo[1]);
-      if (!adminPage && !photoRequest && !(publicEvent && uuidFormat.test(publicEvent[1])) &&
-          !["", "/suggest", "/login", "/subscription", "/hero-background.jpg"].includes(path)) return new Response("Not found", { status: 404 });
+      if (!adminPage && !photoRequest && !staticAsset && !(publicEvent && uuidFormat.test(publicEvent[1])) &&
+          !["", "/suggest", "/login", "/subscription"].includes(path)) return new Response("Not found", { status: 404 });
       if (!["GET", "HEAD"].includes(request.method)) return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
       if (photoRequest) return await servePhoto(photo[1], request.method);
       if (adminPage && !await adminToken(request)) return redirect(url, "/events/login?access=denied");
       if (editor?.[1] === "photos") return redirect(url, "/events/admin/edit/" + editor[2]);
       if (path === "/login" && await adminToken(request)) return redirect(url, "/events/admin");
-      url.pathname = path === "/hero-background.jpg" ? path : "/";
+      url.pathname = staticAsset ? path : "/";
       url.search = "";
       const assetRequest = new Request(url, request);
       if (adminPage || path === "/login") {
