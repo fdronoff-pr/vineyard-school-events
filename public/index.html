@@ -69,6 +69,7 @@
     .calendar-embed .calendar-embed-actions, .calendar-embed .filters,
     .calendar-embed .holiday-back, .calendar-embed .holiday-month-nav,
     .calendar-embed .holiday-card-arrow, .calendar-embed .school-calendar-details,
+    .calendar-embed .school-calendar-day-control,
     .calendar-embed dialog { display: none !important; }
     .calendar-embed .calendar-embed-print-heading:not([hidden]) { display: block; font-size: 18pt; margin-block: 0 12px; }
     .calendar-embed .calendar-period-summary { margin: 0 0 8px; }
@@ -76,7 +77,7 @@
     .calendar-embed .holiday-year-grid { display: block; }
     .calendar-embed .holiday-month-card { margin-block-end: 12px; }
     .calendar-embed .holiday-card-heading, .calendar-embed .holiday-card-list li,
-    .calendar-embed .holiday-grid button { break-inside: avoid; }
+    .calendar-embed .holiday-day { break-inside: avoid; }
     .calendar-embed #school-calendar-days .school-calendar-chip { display: block; white-space: normal; overflow: visible; }
     .calendar-embed #school-calendar-days .school-calendar-count { display: none; }
     .calendar-embed .holiday-day { min-height: 0; }
@@ -512,6 +513,16 @@
   }
   #school-calendar-months .holiday-card-list li { align-items: start; }
   .school-term-event-name { padding-top: 3px; }
+  #school-calendar-months .holiday-month-card { position: relative; }
+  #school-calendar-months .holiday-card-heading { color: inherit; text-decoration: none; }
+  #school-calendar-months .holiday-card-heading::after { content: ""; position: absolute; inset: 0; }
+  #school-calendar-months .school-term-event-name[href] { position: relative; color: inherit; text-decoration: none; }
+  #school-calendar-months .school-term-event-name[href]:hover,
+  #school-calendar-days .school-calendar-chip[href]:hover { text-decoration: underline; }
+  #school-calendar-days .school-calendar-linked-day { position: relative; isolation: isolate; }
+  #school-calendar-days .school-calendar-day-control { position: absolute; inset: 0; z-index: 1; border: 0; background: transparent; }
+  #school-calendar-days .school-calendar-day-control:focus-visible { outline-offset: -3px; }
+  #school-calendar-days .school-calendar-chip[href] { position: relative; z-index: 2; text-decoration: none; }
   :is(#school-calendar-days, #admin-month-days) .school-calendar-chip[data-status] { background: var(--event-fill); color: var(--event-status); }
   .calendar-month-layout .school-calendar-count { display: none; color: var(--muted); }
   #school-calendar-overview[hidden], #school-calendar-month[hidden] { display: none; }
@@ -530,7 +541,7 @@
     .calendar-month-layout .school-calendar-count { display: block; text-align: center; font-size: 12px; }
     #school-calendar-days .holiday-day { align-items: center; justify-content: center; }
     #school-calendar-days .holiday-day-number { align-self: center; }
-    #school-calendar-days .holiday-day[aria-pressed="true"] .holiday-day-number:not([data-status]) {
+    #school-calendar-days .holiday-day:has(> .school-calendar-day-control[aria-pressed="true"]) .holiday-day-number:not([data-status]) {
       background: transparent;
       color: inherit;
     }
@@ -566,7 +577,7 @@
   .holiday-grid > :not(:nth-last-child(-n + 7)) { border-block-end: 1px solid #dce4f1; }
   .holiday-day.weekend { background: #fafbfe; }
   .holiday-day.outside { background: #f5f7fa; color: #616f86; }
-  .holiday-day[aria-pressed="true"] { background: #f1f5ff; box-shadow: inset 0 0 0 2px #789bd9; }
+  .holiday-day:is([aria-pressed="true"], :has(> .school-calendar-day-control[aria-pressed="true"])) { background: #f1f5ff; box-shadow: inset 0 0 0 2px #789bd9; }
   #school-calendar-month [data-reschedule-event] { cursor: grab; }
   #school-calendar-days .holiday-day[data-drop-target] {
     background-color: #e4efff;
@@ -635,7 +646,7 @@
     .holiday-day > .bank-holiday-label { padding-inline: 2px; font-size: clamp(8px, 2.4vw, 11px); }
   }
   .holiday-day-number { display: grid; place-items: center; align-self: start; min-width: 26px; min-height: 26px; border-radius: 50%; font-size: 14px; font-weight: bold; }
-  .holiday-day[aria-pressed="true"] .holiday-day-number { background: #344e8b; color: white; }
+  .holiday-day:is([aria-pressed="true"], :has(> .school-calendar-day-control[aria-pressed="true"])) .holiday-day-number { background: #344e8b; color: white; }
   .holiday-chip { display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 5px; overflow-wrap: anywhere; font-size: 12px; line-height: 1.25; font-weight: bold; }
   [data-kind="faith"] { --holiday-chip: #eeeafd; --holiday-text: #5d4593; }
   [data-kind="national"] { --holiday-chip: #e8f5ee; --holiday-text: #286a53; }
@@ -1000,7 +1011,7 @@
         <p class="feedback" id="volunteer-feedback" role="status" hidden></p>
       </div>
       <div class="event-detail-copy">
-        <h1 id="detail-title">Event details</h1>
+        <h1 id="detail-title" tabindex="-1">Event details</h1>
         <p id="detail-feedback" class="feedback" role="status"></p>
         <p id="detail-groups" hidden></p>
         <p class="detail-meta" id="detail-meta" hidden></p>
@@ -1329,6 +1340,8 @@
       setupSubscriptionLink();
     } else if (detailRoute) {
       document.querySelector("#school-hero").hidden = true;
+      document.querySelector("#detail-title").focus();
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
       void showEventDetails(detailRoute[1]);
     }
     else setupWorkspace(mode, editRoute?.[1]);
@@ -1667,7 +1680,7 @@
     return true;
   }
 
-  function renderMonthGrid(grid, year, month, entriesOn, entryName, renderChips, selectDay, decorateDate, showSchoolClosures = false) {
+  function renderMonthGrid(grid, year, month, entriesOn, entryName, renderChips, selectDay, decorateDate, { showSchoolClosures = false, linkEvents = false } = {}) {
     const dateOf = day => calendarDate(year, month, day);
     grid.replaceChildren();
     for (let index = 0; index < 7; index++) {
@@ -1679,7 +1692,7 @@
     for (let index = 0; index < slots; index++) {
       const day = index - first + 1;
       const outside = day < 1 || day > numberOfDays;
-      const cell = calendarElement(outside ? 'div' : 'button', 'holiday-day');
+      const cell = calendarElement(outside || linkEvents ? 'div' : 'button', 'holiday-day');
       cell.classList.toggle('weekend', index % 7 >= 5);
       const dateNumber = calendarElement('span', 'holiday-day-number', dateOf(day).getUTCDate());
       cell.append(dateNumber);
@@ -1687,8 +1700,14 @@
         cell.classList.add('outside');
         cell.setAttribute('aria-hidden', 'true');
       } else {
-        cell.type = 'button';
+        const dayControl = linkEvents ? calendarElement('button', 'school-calendar-day-control') : cell;
+        dayControl.type = 'button';
         cell.dataset.day = day;
+        dayControl.dataset.day = day;
+        if (linkEvents) {
+          cell.classList.add('school-calendar-linked-day');
+          cell.append(dayControl);
+        }
         const entries = entriesOn(day);
         decorateDate?.(dateNumber, entries);
         const label = [calendarFullDate.format(dateOf(day))];
@@ -1706,8 +1725,8 @@
             cell.append(badge);
           }
         }
-        cell.setAttribute('aria-label', [...label, ...entries.map(entryName)].join(', '));
-        cell.addEventListener('click', () => selectDay(day));
+        dayControl.setAttribute('aria-label', [...label, ...entries.map(entryName)].join(', '));
+        dayControl.addEventListener('click', () => selectDay(day));
         const chips = renderChips(entries);
         if (closure?.period === 'full') {
           const events = calendarElement('span', 'school-closure-events');
@@ -2247,7 +2266,7 @@
 
     grid.addEventListener('dragover', drag => {
       if (!draggedEvent) return;
-      const cell = drag.target.closest('button[data-day]');
+      const cell = drag.target.closest('.holiday-day[data-day]');
       const target = cell && dropDate(cell) !== draggedEvent.date ? cell : null;
       highlightDropTarget(target);
       if (!target) return;
@@ -2261,7 +2280,7 @@
 
     grid.addEventListener('drop', async drag => {
       const event = draggedEvent;
-      const cell = drag.target.closest('button[data-day]');
+      const cell = drag.target.closest('.holiday-day[data-day]');
       if (!event || !cell) return;
       drag.preventDefault();
       draggedEvent = null;
@@ -2301,12 +2320,18 @@
       schoolLink.href = hash;
     }
 
+    function calendarEventLink(event, className, returnHash = location.hash) {
+      const link = calendarElement('a', className, event.name);
+      const returnPath = location.pathname + location.search + returnHash;
+      link.href = withReturn('/events/view/' + encodeURIComponent(event.id), returnPath);
+      return link;
+    }
+
     function renderEvent(event) {
       const row = markEventCategory(calendarElement('li', 'event'), event);
       const details = calendarElement('div');
       const name = calendarElement('div', 'event-name');
-      const link = calendarElement('a', 'event-link', event.name);
-      link.href = withReturn('/events/view/' + encodeURIComponent(event.id), location.pathname + location.search + location.hash);
+      const link = calendarEventLink(event, 'event-link');
       makeDraggable(link, event);
       name.append(link);
       details.append(name);
@@ -2344,10 +2369,9 @@
       total.textContent = loadMessage || countLabel(eventCount);
       document.querySelector('#school-calendar-months').replaceChildren(...shown.map(number => {
         const name = calendarMonthName.format(calendarDate(year, number, 1));
-        const card = calendarElement('a', 'holiday-month-card');
-        card.href = calendarHash(year, number);
-        card.setAttribute('aria-label', name);
-        const heading = calendarElement('div', 'holiday-card-heading');
+        const card = calendarElement('article', 'holiday-month-card');
+        const heading = calendarElement('a', 'holiday-card-heading');
+        heading.href = calendarHash(year, number);
         const arrow = calendarElement('span', 'holiday-card-arrow', '›');
         arrow.setAttribute('aria-hidden', 'true');
         heading.append(calendarElement('h3', null, name), arrow);
@@ -2356,7 +2380,7 @@
         const entries = [...monthEvents(year, number)].sort((a, b) => a.date.localeCompare(b.date));
         for (const event of entries) {
           const row = calendarElement('li');
-          const label = markEventCategory(calendarElement('span', 'school-term-event-name', event.name), event);
+          const label = markEventCategory(calendarEventLink(event, 'school-term-event-name'), event);
           let marker;
           if (event.date === previousDate) {
             marker = calendarElement('span', 'school-status-date');
@@ -2410,7 +2434,9 @@
       renderMonthNavigation(document.querySelector('#school-calendar-month-nav'), years, calendarMonths, year, month, calendarHash);
       renderMonthGrid(grid, year, month, entriesOn, event => [event.name, eventCategoryLabels[event.event_category], eventStatusLabel(event.status)].filter(Boolean).join(', '), dayEvents => {
         return dayEvents.map(event => {
-          const chip = calendarElement('span', 'holiday-chip school-calendar-chip', event.name);
+          const day = Number(event.date.slice(8));
+          const returnHash = calendarDayHash(calendarHash(year, month), day);
+          const chip = calendarEventLink(event, 'holiday-chip school-calendar-chip', returnHash);
           chip.dataset.status = event.status;
           markEventCategory(chip, event);
           makeDraggable(chip, event);
@@ -2419,7 +2445,7 @@
       }, day => {
         selectCalendarDay(day);
         renderDay(day);
-      }, colourDayNumber, true);
+      }, colourDayNumber, { showSchoolClosures: true, linkEvents: true });
       renderDay(selectedDay ?? (entries.length ? Number(entries[0].date.slice(8)) : 1));
     }
 
@@ -3602,7 +3628,7 @@
         history.replaceState(null, "", adminReturnPath());
         addEvent.href = withReturn("/events/admin/add", adminReturnPath());
         renderDay(number);
-      }, selectedType === "events" ? colourDayNumber : undefined, selectedType === "events");
+      }, selectedType === "events" ? colourDayNumber : undefined, { showSchoolClosures: selectedType === "events" });
       renderDay(day ?? (records.length ? Number(records[0].date.slice(8)) : 1));
     }
 
