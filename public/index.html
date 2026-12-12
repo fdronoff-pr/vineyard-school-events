@@ -2359,7 +2359,7 @@
   async function showEventDetails(eventId) {
     const back = document.querySelector("#back-to-events");
     const returnPath = calendarEmbed ? readReturnPath("/events") : readReturnPath("/events/admin", "/events");
-    const calendarPath = calendarEmbed ? "/events?embed=calendar" : "/events";
+    const calendarPath = calendarEmbed ? "/events/?embed=calendar" : "/events";
     back.href = returnPath ?? calendarPath;
     if (returnPath) {
       if (returnPath.startsWith("/events/admin")) back.querySelector(".back-label").textContent = "back to event console";
