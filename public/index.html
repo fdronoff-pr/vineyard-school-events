@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vineyard School Events</title>
+<script>
+  if (new URLSearchParams(location.search).get("embed") === "calendar" &&
+      /^\/events(?:\/view\/[a-f\d-]+)?\/?$/i.test(location.pathname)) {
+    document.documentElement.classList.add("calendar-embed");
+  }
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@700&amp;family=Open+Sans:wght@400..800&amp;display=swap">
@@ -40,6 +46,7 @@
   select.year-control[data-pointer-focus]:focus { outline: none; }
   .wrap { width: min(100%, 1430px); margin-inline: auto; padding-inline: var(--gutter); }
   .brand { background: var(--blue); color: white; }
+  .calendar-embed .brand, .calendar-embed main > .hero { display: none; }
   .lockup { display: flex; align-items: center; gap: 19px; min-height: 91px; }
   .crest { display: block; flex: none; width: 82px; height: 64px; object-fit: contain; filter: brightness(0) invert(1); }
   .school-name { font: 700 17px/1.19 "Libre Baskerville", Georgia, serif; letter-spacing: .235em; }
@@ -1223,7 +1230,8 @@
   const activityCharacterLimit = 6000;
   const activityLimitLabel = activityCharacterLimit.toLocaleString("en-GB");
   const descriptionTags = new Set(['b', 'strong', 'i', 'em', 'u', 'div', 'p', 'br', 'ul', 'ol', 'li']);
-  const adminSession = setupHeader();
+  const calendarEmbed = document.documentElement.classList.contains("calendar-embed");
+  const adminSession = calendarEmbed ? Promise.resolve(false) : setupHeader();
   const path = location.pathname.replace(/\/$/, "");
   const detailRoute = /^\/events\/view\/([a-f\d-]+)$/i.exec(path);
   const editRoute = /^\/events\/admin\/edit\/([a-f\d-]+)$/i.exec(path);
@@ -1249,7 +1257,13 @@
     }
     else setupWorkspace(mode, editRoute?.[1]);
   } else {
-    setupPublicCalendars();
+    if (calendarEmbed) {
+      const calendar = document.querySelector("#calendar-page");
+      calendar.removeAttribute("role");
+      calendar.removeAttribute("aria-labelledby");
+    } else {
+      setupPublicCalendars();
+    }
     setupCalendar();
   }
 
@@ -2275,7 +2289,7 @@
       button.addEventListener('click', () => selectMonth(year, lastMonth[Number(button.dataset.term)]));
     }
     window.addEventListener('hashchange', () => {
-      if (holidayRoute()) return;
+      if (!calendarEmbed && holidayRoute()) return;
       readLocation();
       render();
     });
@@ -2317,7 +2331,9 @@
   }
 
   function withReturn(path, returnTo) {
-    return path + '?' + new URLSearchParams({ returnTo });
+    const params = new URLSearchParams({ returnTo });
+    if (calendarEmbed && path.startsWith("/events/view/")) params.set("embed", "calendar");
+    return path + "?" + params;
   }
 
   function readReturnPath(...allowedPaths) {
@@ -2342,9 +2358,10 @@
 
   async function showEventDetails(eventId) {
     const back = document.querySelector("#back-to-events");
-    const returnPath = readReturnPath("/events/admin", "/events");
+    const returnPath = calendarEmbed ? readReturnPath("/events") : readReturnPath("/events/admin", "/events");
+    const calendarPath = calendarEmbed ? "/events?embed=calendar" : "/events";
+    back.href = returnPath ?? calendarPath;
     if (returnPath) {
-      back.href = returnPath;
       if (returnPath.startsWith("/events/admin")) back.querySelector(".back-label").textContent = "back to event console";
       back.addEventListener("click", event => {
         if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -2366,7 +2383,7 @@
       const { event, photos, volunteers, linkedEvent } = await eventsApi("events/" + eventId);
       document.querySelector("#detail-title").textContent = event.name;
       document.title = event.name + " | Vineyard School Events";
-      if (!returnPath) back.href = "/events#" + event.event_date.slice(0, 7);
+      if (!returnPath) back.href = calendarPath + "#" + event.event_date.slice(0, 7);
       const edit = document.querySelector("#detail-edit");
       edit.href = withReturn("/events/admin/edit/" + encodeURIComponent(eventId), location.pathname + location.search);
       const isAdmin = await adminSession;
