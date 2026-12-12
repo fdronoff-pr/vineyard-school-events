@@ -50,6 +50,9 @@
   .calendar-embed-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding-block: 16px 0; }
   .calendar-embed-actions[hidden], .calendar-embed-print-heading[hidden] { display: none; }
   .calendar-embed-actions .action { padding: 6px 12px; font-size: 14px; }
+  .calendar-embed-actions > button { display: inline-flex; align-items: center; gap: 6px; background: #f1f5f8; }
+  .calendar-embed-actions > button:hover { background: #e6eef5; }
+  .calendar-embed-actions > button svg { width: 16px; height: 16px; flex: none; }
   .calendar-embed-filter { position: relative; }
   .calendar-embed-filter summary { cursor: pointer; display: list-item; }
   .calendar-embed-filter ul { position: absolute; inset: 100% 0 auto auto; z-index: 3;
@@ -65,7 +68,54 @@
   .calendar-subscribe-dialog input { width: 100%; padding: 8px; font: inherit; }
   .calendar-subscribe-buttons { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
   .calendar-embed-print-heading { display: none; }
+  .calendar-term-print-sheet {
+    position: fixed;
+    inset: 0 auto auto -200vw;
+    width: calc(190mm / var(--calendar-print-scale, 1));
+    margin-inline: auto;
+    visibility: hidden;
+    background: white;
+    color: var(--ink);
+    font: 9pt/1.3 "Open Sans", Arial, sans-serif;
+    zoom: var(--calendar-print-scale, 1);
+  }
+  .calendar-print-brand {
+    display: flex;
+    align-items: center;
+    padding: 2mm 4mm;
+    background: var(--blue);
+    color: white;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .calendar-print-brand .school-logo { gap: 3mm; }
+  .calendar-print-brand .crest { width: 11mm; height: 9mm; }
+  .calendar-print-brand .school-name { font-size: 7.5pt; }
+  .calendar-print-summary { display: flex; align-items: baseline; justify-content: space-between; gap: 3mm; margin-block: 3mm; }
+  .calendar-print-summary h1 { margin: 0; font: 700 14pt/1.2 var(--heading-font); }
+  .calendar-print-summary .school-status-key { display: flex; flex-wrap: wrap; gap: 2mm; margin: 0; font-size: 8pt; }
+  .calendar-term-print-sheet .holiday-year-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 2.5mm; }
+  .calendar-term-print-sheet .holiday-year-grid:has(> :nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .calendar-term-print-sheet .holiday-month-card { padding-bottom: 1.5mm; border-radius: 2mm; }
+  .calendar-term-print-sheet .holiday-card-heading { padding: 1.4mm 2mm; background: #f1f5fa; print-color-adjust: exact; }
+  .calendar-term-print-sheet .holiday-card-heading h3 { font-size: 11pt; }
+  .calendar-term-print-sheet .holiday-card-arrow { display: none; }
+  .calendar-term-print-sheet .holiday-card-list { padding: 0.6mm 2mm 0; font-size: 8.5pt; overflow-wrap: anywhere; }
+  .calendar-term-print-sheet .holiday-card-list li { align-items: start; gap: 1.3mm; padding-block: 0.75mm; }
+  .calendar-term-print-sheet .school-term-event-name { padding: 0 0.6mm; }
+  .calendar-term-print-sheet a { color: inherit; text-decoration: none; }
+  .calendar-term-print-sheet .school-status-dot, .calendar-term-print-sheet .school-status-date,
+  .calendar-term-print-sheet [data-event-category] { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .calendar-term-print-sheet .school-status-date { width: 4.5mm; height: 4.5mm; font-size: 7.5pt; }
+  .calendar-term-print-sheet .school-status-dot { width: 1.8mm; height: 1.8mm; }
+  @page vineyard-term { size: A4 portrait; margin: 10mm; }
   @media print {
+    .calendar-embed:has(.calendar-term-print-sheet) body > :not(.calendar-term-print-sheet) { display: none !important; }
+    .calendar-embed .calendar-term-print-sheet {
+      position: static;
+      visibility: visible;
+      page: vineyard-term;
+    }
     .calendar-embed .calendar-embed-actions, .calendar-embed .filters,
     .calendar-embed .holiday-back, .calendar-embed .holiday-month-nav,
     .calendar-embed .holiday-card-arrow, .calendar-embed .school-calendar-details,
@@ -74,8 +124,6 @@
     .calendar-embed .calendar-embed-print-heading:not([hidden]) { display: block; font-size: 18pt; margin-block: 0 12px; }
     .calendar-embed .calendar-period-summary { margin: 0 0 8px; }
     .calendar-embed .calendar-month-layout { display: block; }
-    .calendar-embed .holiday-year-grid { display: block; }
-    .calendar-embed .holiday-month-card { margin-block-end: 12px; }
     .calendar-embed .holiday-card-heading, .calendar-embed .holiday-card-list li,
     .calendar-embed .holiday-day { break-inside: avoid; }
     .calendar-embed #school-calendar-days .school-calendar-chip { display: block; white-space: normal; overflow: visible; }
@@ -487,12 +535,12 @@
   .holiday-card-copy { min-width: 0; overflow-wrap: anywhere; }
   .holiday-card-association { display: block; color: var(--muted); font-size: 11px; }
   .holiday-footer { flex-wrap: wrap; margin-top: 17px; color: #526582; font-size: 13px; }
-  .school-calendar-summary, #calendar-page, #admin-page {
+  .school-calendar-summary, #calendar-page, #admin-page, .calendar-term-print-sheet {
     --event-confirmed: #23734e;
     --event-planned: #345b9a;
   }
-  :is(.school-calendar-summary, #calendar-page, #admin-page) [data-status="confirmed"] { --event-status: var(--event-confirmed); --event-fill: #e4f2e9; }
-  :is(.school-calendar-summary, #calendar-page, #admin-page) [data-status="planned"] { --event-status: var(--event-planned); --event-fill: #e8effc; }
+  :is(.school-calendar-summary, #calendar-page, #admin-page, .calendar-term-print-sheet) [data-status="confirmed"] { --event-status: var(--event-confirmed); --event-fill: #e4f2e9; }
+  :is(.school-calendar-summary, #calendar-page, #admin-page, .calendar-term-print-sheet) [data-status="planned"] { --event-status: var(--event-planned); --event-fill: #e8effc; }
   .school-status-key { display: flex; justify-content: end; gap: 6px 16px; margin: 3px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 13px; }
   .school-status-key li { display: flex; align-items: center; gap: 6px; }
   @media (max-width: 620px) {
@@ -547,6 +595,8 @@
     }
   }
   .holiday-month-nav { display: flex; gap: 8px; }
+  #school-calendar-month-nav a { background: #eaf3fd; }
+  #school-calendar-month-nav a:hover { background: #dcecff; }
   .holiday-month-nav a { flex: 1 1 0; min-width: 0; padding: 6px; text-align: center; border: 1px solid #dce4f1; border-radius: 7px; background: var(--term-idle); color: #344e8b; text-decoration: none; font-size: 14px; font-weight: bold; }
   .calendar-month-layout {
     display: grid;
@@ -617,7 +667,7 @@
     --category-text: #fff;
   }
   :is(#school-calendar-days, #admin-month-days) .school-calendar-chip[data-status][data-event-category],
-  :is(#calendar-page, #admin-page) :is(.school-term-event-name, .event, .admin-row)[data-event-category] {
+  :is(#calendar-page, #admin-page, .calendar-term-print-sheet) :is(.school-term-event-name, .event, .admin-row)[data-event-category] {
     background: var(--category-fill);
     color: var(--category-text);
     border-radius: 5px;
@@ -852,8 +902,14 @@
     </div>
   </div>
   <div class="wrap calendar-embed-actions" id="calendar-embed-actions" hidden>
-    <button type="button" class="action action-secondary" id="calendar-embed-print">Print</button>
-    <button type="button" class="action action-secondary" id="calendar-embed-subscribe">Subscribe</button>
+    <button type="button" class="action action-secondary" id="calendar-embed-print">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 17H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M6 14h12v7H6zM6 12h1"/></svg>
+      Print
+    </button>
+    <button type="button" class="action action-secondary" id="calendar-embed-subscribe">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+      Subscribe
+    </button>
     <details class="calendar-embed-filter" id="calendar-embed-filter">
       <summary class="action action-secondary" id="calendar-embed-filter-label">All year groups</summary>
       <ul aria-label="Filter by year group">
@@ -2098,7 +2154,42 @@
     });
   }
 
+  function setupCalendarPrinting() {
+    let printSheet;
+    window.addEventListener("beforeprint", () => {
+      printSheet?.remove();
+      if (document.querySelector("#school-calendar-overview").hidden) return;
+      printSheet = calendarElement("section", "calendar-term-print-sheet");
+      const brand = calendarElement("header", "calendar-print-brand");
+      brand.append(document.querySelector(".brand .school-logo").cloneNode(true));
+      const summary = calendarElement("div", "calendar-print-summary");
+      summary.append(
+        calendarElement("h1", null, document.querySelector("#calendar-print-heading").textContent),
+        document.querySelector("#school-calendar-summary .school-status-key").cloneNode(true),
+      );
+      const cards = document.querySelector("#school-calendar-months").cloneNode(true);
+      cards.removeAttribute("id");
+      printSheet.append(brand, summary, cards);
+      document.body.append(printSheet);
+      // Leave room for the print renderer's font and line-height rounding.
+      const availableHeight = 260 * 96 / 25.4;
+      if (printSheet.getBoundingClientRect().height > availableHeight) {
+        let fits = 0;
+        let exceeds = 1;
+        for (let pass = 0; pass < 7; pass++) {
+          const scale = (fits + exceeds) / 2;
+          printSheet.style.setProperty("--calendar-print-scale", scale);
+          if (printSheet.getBoundingClientRect().height <= availableHeight) fits = scale;
+          else exceeds = scale;
+        }
+        printSheet.style.setProperty("--calendar-print-scale", fits || exceeds);
+      }
+    });
+    window.addEventListener("afterprint", () => printSheet?.remove());
+  }
+
   function setupCalendarEmbedActions(updateFilter) {
+    setupCalendarPrinting();
     const actions = document.querySelector("#calendar-embed-actions");
     actions.hidden = false;
     const filter = document.querySelector("#calendar-embed-filter");
