@@ -2155,7 +2155,7 @@
       return entries.filter(event => {
         const groups = event.groups ?? [];
         const wholeSchool = groups.length === 7;
-        return wholeSchool || selectedGroups.some(group => groups.includes(group));
+        return wholeSchool ? selectedGroups.includes("whole") : selectedGroups.some(group => groups.includes(group));
       });
     };
     const overview = document.querySelector('#school-calendar-overview');
