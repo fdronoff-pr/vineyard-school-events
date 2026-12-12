@@ -108,14 +108,20 @@
   .calendar-print-sheet [data-event-category] { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .calendar-print-sheet .school-status-date { width: 4.5mm; height: 4.5mm; font-size: 7.5pt; }
   .calendar-print-sheet .school-status-dot { width: 1.8mm; height: 1.8mm; }
+  .calendar-print-month-frame {
+    border: 0.45mm solid #687b92;
+    overflow: hidden;
+    break-inside: avoid;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
   .calendar-print-sheet .calendar-print-month-grid {
     grid-template-rows: auto;
     grid-auto-rows: minmax(32mm, 1fr);
     gap: 0.5mm;
     background: #bac7d7;
-    border: 0.35mm solid #8091a6;
-    overflow: visible;
-    border-radius: 2mm;
+    border: 0;
+    border-radius: 0;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
@@ -2234,11 +2240,16 @@
       const source = document.querySelector(printMonth ? "#school-calendar-days" : "#school-calendar-months");
       const calendar = source.cloneNode(true);
       calendar.removeAttribute("id");
+      printSheet.append(brand, summary);
       if (printMonth) {
         calendar.classList.add("calendar-print-month-grid");
         calendar.querySelectorAll(".school-calendar-day-control").forEach(button => button.remove());
+        const frame = calendarElement("div", "calendar-print-month-frame");
+        frame.append(calendar);
+        printSheet.append(frame);
+      } else {
+        printSheet.append(calendar);
       }
-      printSheet.append(brand, summary, calendar);
       document.body.append(printSheet);
       // Leave room for the print renderer's font and line-height rounding.
       const availableHeight = 260 * 96 / 25.4;
