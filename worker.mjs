@@ -188,6 +188,14 @@ function formDetails(body, isEvent) {
   if (linkedEventId !== null && (eventType !== "planning_session" || typeof linkedEventId !== "string" || !uuidFormat.test(linkedEventId))) {
     throw new RequestError(400, "Choose a linked event from the calendar.");
   }
+  const location = body.location === undefined ? undefined : body.location;
+  if (location != null && (typeof location !== "string" || location.trim().length > 160)) {
+    throw new RequestError(400, "Use 160 characters or fewer for the event location.");
+  }
+  const parentsCanAttend = body.parents_can_attend;
+  if (parentsCanAttend !== undefined && parentsCanAttend !== null && typeof parentsCanAttend !== "boolean") {
+    throw new RequestError(400, "Choose a valid parent attendance option.");
+  }
   const volunteerInput = body.volunteers_required;
   const volunteersRequired = volunteerInput === "" ? 0 : volunteerInput;
   if (volunteersRequired !== undefined && (!["number", "string"].includes(typeof volunteersRequired)
@@ -202,6 +210,8 @@ function formDetails(body, isEvent) {
   return { ...details, event_date: date, event_time: eventTime, status: body.status,
     event_type: eventType, linked_event_id: linkedEventId,
     ...(category === undefined ? {} : { event_category: category }),
+    ...(location === undefined ? {} : { location: location?.trim() || null }),
+    ...(parentsCanAttend === undefined ? {} : { parents_can_attend: parentsCanAttend }),
     ...(volunteersRequired === undefined ? {} : { volunteers_required: Number(volunteersRequired) }),
     ...(ideas === undefined ? {} : { activity_ideas: ideas.map(idea => idea.trim()) }) };
 }
@@ -251,7 +261,7 @@ function holidayDetails(body) {
 }
 
 const holidayQuery = holidaysTable + "?select=id,holiday_date,end_date,name,countries,kind,note,idea&order=holiday_date,name,id";
-const eventQuery = eventsTable + "?select=id,event_date,name,event_time,description,event_description,year_groups,status,event_type,event_category,linked_event_id&order=event_date,sort_order,created_at,id";
+const eventQuery = eventsTable + "?select=id,event_date,name,event_time,description,event_description,year_groups,status,event_type,event_category,linked_event_id,location,parents_can_attend,volunteers_required&order=event_date,sort_order,created_at,id";
 const suggestionQuery = suggestionsTable + "?select=id,name,description,year_groups,suggester_name,related_event_id,related_event_name,preferred_month,created_at&order=created_at.desc,id";
 const uuidFormat = /^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i;
 
