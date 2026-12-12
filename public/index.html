@@ -109,7 +109,8 @@
   .calendar-print-sheet .school-status-date { width: 4.5mm; height: 4.5mm; font-size: 7.5pt; }
   .calendar-print-sheet .school-status-dot { width: 1.8mm; height: 1.8mm; }
   .calendar-print-sheet .calendar-print-month-grid {
-    grid-template-rows: auto repeat(6, minmax(32mm, 1fr));
+    grid-template-rows: auto;
+    grid-auto-rows: minmax(32mm, 1fr);
     gap: 0.5mm;
     background: #bac7d7;
     overflow: visible;
@@ -2235,13 +2236,6 @@
       if (printMonth) {
         calendar.classList.add("calendar-print-month-grid");
         calendar.querySelectorAll(".school-calendar-day-control").forEach(button => button.remove());
-        // Reserve six full weeks, even when this month uses fewer rows.
-        const totalCells = 42;
-        for (let cell = calendar.querySelectorAll(".holiday-day").length; cell < totalCells; cell++) {
-          const empty = calendarElement("div", "holiday-day outside");
-          empty.setAttribute("aria-hidden", "true");
-          calendar.append(empty);
-        }
       }
       printSheet.append(brand, summary, calendar);
       document.body.append(printSheet);
