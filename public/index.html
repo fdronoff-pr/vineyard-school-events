@@ -637,8 +637,8 @@
     }
   }
   .holiday-month-nav { display: flex; gap: 8px; }
-  #school-calendar-month-nav a { background: #eaf3fd; }
-  #school-calendar-month-nav a:hover { background: #dcecff; }
+  #school-calendar-month-nav a { background: #0848AC; color: #fff; }
+  #school-calendar-month-nav a:hover { background: #073E94; }
   .holiday-month-nav a { flex: 1 1 0; min-width: 0; padding: 6px; text-align: center; border: 1px solid #dce4f1; border-radius: 7px; background: var(--term-idle); color: #344e8b; text-decoration: none; font-size: 14px; font-weight: bold; }
   .calendar-month-layout {
     display: grid;
@@ -687,7 +687,8 @@
   }
   .holiday-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); overflow: hidden; border: 1px solid #dce4f1; border-radius: 12px; background: white; }
   .holiday-weekday { padding: 9px 0; text-align: center; background: white; color: #526582; font-size: 13px; font-weight: bold; }
-  :is(#school-calendar-days, .calendar-print-month-grid) .holiday-weekday { background: #f5f6f8; }
+  #school-calendar-days .holiday-weekday { background: #E0E9FA; }
+  .calendar-print-month-grid .holiday-weekday { background: #f5f6f8; }
   .celebration-add { display: none; }
   body[data-events-admin] .celebration-add { display: block; margin-top: 8px; }
   .celebration-add .action { font-size: 13px; padding: 6px 10px; }
