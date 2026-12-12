@@ -71,7 +71,7 @@
   .calendar-print-sheet {
     position: fixed;
     inset: 0 auto auto -200vw;
-    width: calc(190mm / var(--calendar-print-scale, 1));
+    width: calc(var(--calendar-print-width, 190mm) / var(--calendar-print-scale, 1));
     margin-inline: auto;
     visibility: hidden;
     background: white;
@@ -108,8 +108,9 @@
   .calendar-print-sheet [data-event-category] { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .calendar-print-sheet .school-status-date { width: 4.5mm; height: 4.5mm; font-size: 7.5pt; }
   .calendar-print-sheet .school-status-dot { width: 1.8mm; height: 1.8mm; }
+  .calendar-print-sheet:has(.calendar-print-month-frame) { --calendar-print-width: 178mm; }
   .calendar-print-month-frame {
-    border: 0.45mm solid #687b92;
+    border: 0.5mm solid #52647a;
     overflow: hidden;
     break-inside: avoid;
     print-color-adjust: exact;
@@ -135,11 +136,15 @@
   .calendar-print-month-grid .bank-holiday-label { font-size: 7pt; }
   @page vineyard-calendar { size: A4 portrait; margin: 10mm; }
   @media print {
+    html.calendar-embed { scrollbar-gutter: auto; }
     .calendar-embed:has(.calendar-print-sheet) body > :not(.calendar-print-sheet) { display: none !important; }
     .calendar-embed .calendar-print-sheet {
       position: static;
       visibility: visible;
       page: vineyard-calendar;
+    }
+    .calendar-embed .calendar-print-sheet:has(.calendar-print-month-frame) {
+      max-width: calc(100% - 4mm);
     }
     .calendar-embed .calendar-embed-actions, .calendar-embed .filters,
     .calendar-embed .holiday-back, .calendar-embed .holiday-month-nav,
@@ -2251,8 +2256,8 @@
         printSheet.append(calendar);
       }
       document.body.append(printSheet);
-      // Leave room for the print renderer's font and line-height rounding.
-      const availableHeight = 260 * 96 / 25.4;
+      // Leave room for print margins and font rounding at actual size.
+      const availableHeight = (printMonth ? 248 : 260) * 96 / 25.4;
       if (printSheet.getBoundingClientRect().height > availableHeight) {
         let fits = 0;
         let exceeds = 1;
