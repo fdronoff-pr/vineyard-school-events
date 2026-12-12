@@ -604,7 +604,9 @@
   #school-calendar-months .holiday-card-list li { align-items: start; }
   .school-term-event-name { padding-top: 3px; }
   #school-calendar-months .holiday-month-card { position: relative; }
-  #school-calendar-months .holiday-card-heading { color: inherit; text-decoration: none; }
+  #school-calendar-months .holiday-card-heading { background: #0848AC; color: #fff; text-decoration: none; }
+  #school-calendar-months .holiday-card-heading:is(:hover, :focus-visible) { background: #073E94; }
+  #school-calendar-months .holiday-card-arrow { border-color: rgb(255 255 255 / 55%); background: transparent; color: inherit; }
   #school-calendar-months .holiday-card-heading::after { content: ""; position: absolute; inset: 0; }
   #school-calendar-months .school-term-event-name[href] { position: relative; color: inherit; text-decoration: none; }
   #school-calendar-months .school-term-event-name[href]:hover,
