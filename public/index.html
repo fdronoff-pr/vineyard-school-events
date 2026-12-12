@@ -47,6 +47,40 @@
   .wrap { width: min(100%, 1430px); margin-inline: auto; padding-inline: var(--gutter); }
   .brand { background: var(--blue); color: white; }
   .calendar-embed body { background-color: #fff; }
+  .calendar-embed-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding-block: 16px 0; }
+  .calendar-embed-actions[hidden], .calendar-embed-print-heading[hidden] { display: none; }
+  .calendar-embed-actions .action { padding: 6px 12px; font-size: 14px; }
+  .calendar-embed-filter { position: relative; }
+  .calendar-embed-filter summary { cursor: pointer; display: list-item; }
+  .calendar-embed-filter ul { position: absolute; inset: 100% 0 auto auto; z-index: 3;
+    min-width: 175px; margin: 4px 0 0; padding: 8px 12px; list-style: none; background: white;
+    border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 4px 14px #1120511a; }
+  .calendar-embed-filter label { display: flex; gap: 8px; padding: 4px 0; white-space: nowrap; }
+  .calendar-embed-filter li:last-child { border-top: 1px solid var(--rule); margin-top: 4px; padding-top: 4px; }
+  .calendar-subscribe-dialog { width: min(420px, calc(100% - 32px)); max-height: calc(100% - 32px);
+    padding: 22px; border: 1px solid var(--rule); border-radius: 12px; color: var(--ink); }
+  .calendar-subscribe-dialog::backdrop { background: #11205166; }
+  .calendar-subscribe-dialog h2 { margin-top: 0; }
+  .calendar-subscribe-dialog label { display: grid; gap: 6px; }
+  .calendar-subscribe-dialog input { width: 100%; padding: 8px; font: inherit; }
+  .calendar-subscribe-buttons { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .calendar-embed-print-heading { display: none; }
+  @media print {
+    .calendar-embed .calendar-embed-actions, .calendar-embed .filters,
+    .calendar-embed .holiday-back, .calendar-embed .holiday-month-nav,
+    .calendar-embed .holiday-card-arrow, .calendar-embed .school-calendar-details,
+    .calendar-embed dialog { display: none !important; }
+    .calendar-embed .calendar-embed-print-heading:not([hidden]) { display: block; font-size: 18pt; margin-block: 0 12px; }
+    .calendar-embed .calendar-period-summary { margin: 0 0 8px; }
+    .calendar-embed .calendar-month-layout { display: block; }
+    .calendar-embed .holiday-year-grid { display: block; }
+    .calendar-embed .holiday-month-card { margin-block-end: 12px; }
+    .calendar-embed .holiday-card-heading, .calendar-embed .holiday-card-list li,
+    .calendar-embed .holiday-grid button { break-inside: avoid; }
+    .calendar-embed #school-calendar-days .school-calendar-chip { display: block; white-space: normal; overflow: visible; }
+    .calendar-embed #school-calendar-days .school-calendar-count { display: none; }
+    .calendar-embed .holiday-day { min-height: 0; }
+  }
   .calendar-embed .brand, .calendar-embed main > .hero { display: none; }
   .lockup { display: flex; align-items: center; gap: 19px; min-height: 91px; }
   .crest { display: block; flex: none; width: 82px; height: 64px; object-fit: contain; filter: brightness(0) invert(1); }
@@ -806,6 +840,43 @@
       </div>
     </div>
   </div>
+  <div class="wrap calendar-embed-actions" id="calendar-embed-actions" hidden>
+    <button type="button" class="action action-secondary" id="calendar-embed-print">Print</button>
+    <button type="button" class="action action-secondary" id="calendar-embed-subscribe">Subscribe</button>
+    <details class="calendar-embed-filter" id="calendar-embed-filter">
+      <summary class="action action-secondary" id="calendar-embed-filter-label">All year groups</summary>
+      <ul aria-label="Filter by year group">
+        <li><label><input type="checkbox" value="YR"> Reception</label></li>
+        <li><label><input type="checkbox" value="Y1"> Year 1</label></li>
+        <li><label><input type="checkbox" value="Y2"> Year 2</label></li>
+        <li><label><input type="checkbox" value="Y3"> Year 3</label></li>
+        <li><label><input type="checkbox" value="Y4"> Year 4</label></li>
+        <li><label><input type="checkbox" value="Y5"> Year 5</label></li>
+        <li><label><input type="checkbox" value="Y6"> Year 6</label></li>
+        <li><label><input type="checkbox" value="whole"> Whole School</label></li>
+        <li><button type="button" class="action action-secondary" id="calendar-embed-reset">Show all</button></li>
+      </ul>
+    </details>
+  </div>
+  <dialog class="calendar-subscribe-dialog" id="calendar-subscribe-dialog" aria-labelledby="calendar-subscribe-title">
+    <h2 id="calendar-subscribe-title">Subscribe to school events</h2>
+    <p>Get an email when a confirmed event is added and a reminder two days before it takes place. You can unsubscribe at any time.</p>
+    <form id="calendar-subscribe-form">
+      <label>Email address <input name="email" type="email" maxlength="254" autocomplete="email" required></label>
+      <div class="calendar-subscribe-buttons">
+        <button class="action" type="submit">Subscribe</button>
+        <button class="action action-secondary" type="button" id="calendar-subscribe-close">Close</button>
+      </div>
+      <p class="feedback" id="calendar-subscribe-feedback" role="status" hidden></p>
+    </form>
+  </dialog>
+  <section class="wrap workspace" id="subscription-page" aria-labelledby="subscription-title" hidden>
+    <h1 id="subscription-title">School Events email updates</h1>
+    <p id="subscription-message" role="status"></p>
+    <button type="button" class="action" id="subscription-action" hidden></button>
+    <p><a href="/events/?embed=calendar">Back to the calendar</a></p>
+  </section>
+  <h1 class="wrap calendar-embed-print-heading" id="calendar-print-heading" hidden></h1>
   <div class="wrap calendar-filters" id="public-calendar-filters">
     <div class="filters" id="school-filters">
           <button type="button" class="term-arrow" id="previous-term" aria-label="Previous term"></button>
@@ -1237,10 +1308,10 @@
   const detailRoute = /^\/events\/view\/([a-f\d-]+)$/i.exec(path);
   const editRoute = /^\/events\/admin\/edit\/([a-f\d-]+)$/i.exec(path);
   const mode = detailRoute ? "view" : editRoute ? "add" :
-    { "/events/suggest": "suggest", "/events/login": "login", "/events/admin": "admin", "/events/admin/add": "add" }[path];
+    { "/events/suggest": "suggest", "/events/login": "login", "/events/admin": "admin", "/events/admin/add": "add", "/events/subscription": "subscription" }[path];
   if (mode) {
     const heading = {
-      suggest: "Suggest an event", login: "Admin login", admin: "Manage events",
+      suggest: "Suggest an event", login: "Admin login", admin: "Manage events", subscription: "School Events email updates",
       view: "Event details",
       add: editRoute ? "Edit event" : new URLSearchParams(location.search).has("suggestion") ? "Create event from suggestion" : "Add an event",
     }[mode];
@@ -1252,7 +1323,11 @@
     document.querySelector("#school-filters").hidden = true;
     document.querySelector("#calendar-page").hidden = true;
     document.querySelector("#" + mode + "-page").hidden = false;
-    if (detailRoute) {
+    if (mode === "subscription") {
+      document.querySelector(".brand").hidden = true;
+      document.querySelector("main > .hero").hidden = true;
+      setupSubscriptionLink();
+    } else if (detailRoute) {
       document.querySelector("#school-hero").hidden = true;
       void showEventDetails(detailRoute[1]);
     }
@@ -1975,8 +2050,90 @@
     return /^#(202[5-7])-(0[1-9]|1[0-2])(?:-(calendar|month)(?:-day-(\d{1,2}))?)?$/.exec(hash);
   }
 
+  function setupSubscriptionLink() {
+    const params = new URLSearchParams(location.hash.slice(1));
+    const confirm = params.has("confirm");
+    const token = params.get(confirm ? "confirm" : "unsubscribe");
+    const message = document.querySelector("#subscription-message");
+    const button = document.querySelector("#subscription-action");
+    if (!token) {
+      message.textContent = "This link is incomplete. Open the link from your email.";
+      return;
+    }
+    button.hidden = false;
+    button.textContent = confirm ? "Confirm subscription" : "Unsubscribe";
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      try {
+        const { success } = await eventsApi("subscriptions/" + (confirm ? "confirm" : "unsubscribe"), {
+          method: "POST", body: JSON.stringify({ token }),
+        });
+        message.textContent = !success ? "This link has expired or has already been used." :
+          confirm ? "You’re subscribed to Vineyard School Events." : "You’ve unsubscribed from Vineyard School Events.";
+        button.hidden = true;
+        history.replaceState(null, "", location.pathname);
+      } catch (error) {
+        message.textContent = error.message;
+        button.disabled = false;
+      }
+    });
+  }
+
+  function setupCalendarEmbedActions(updateFilter) {
+    const actions = document.querySelector("#calendar-embed-actions");
+    actions.hidden = false;
+    const filter = document.querySelector("#calendar-embed-filter");
+    const filterLabel = document.querySelector("#calendar-embed-filter-label");
+    const groups = [...filter.querySelectorAll("input")];
+    function update() {
+      const selected = groups.filter(input => input.checked).map(input => input.value);
+      filterLabel.textContent = selected.length ? "Year groups (" + selected.length + ")" : "All year groups";
+      updateFilter(selected);
+    }
+    filter.addEventListener("change", update);
+    document.querySelector("#calendar-embed-reset").addEventListener("click", () => {
+      groups.forEach(input => { input.checked = false; });
+      filter.open = false;
+      filterLabel.focus();
+      update();
+    });
+    document.addEventListener("click", event => {
+      if (!filter.contains(event.target)) filter.open = false;
+    });
+    filter.addEventListener("keydown", event => {
+      if (event.key === "Escape") {
+        filter.open = false;
+        filterLabel.focus();
+      }
+    });
+    document.querySelector("#calendar-embed-print").addEventListener("click", () => {
+      filter.open = false;
+      window.print();
+    });
+    const dialog = document.querySelector("#calendar-subscribe-dialog");
+    const form = document.querySelector("#calendar-subscribe-form");
+    const message = document.querySelector("#calendar-subscribe-feedback");
+    document.querySelector("#calendar-embed-subscribe").addEventListener("click", () => dialog.showModal());
+    document.querySelector("#calendar-subscribe-close").addEventListener("click", () => dialog.close());
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      const button = form.querySelector('[type="submit"]');
+      button.disabled = true;
+      try {
+        await eventsApi("subscriptions", { method: "POST", body: JSON.stringify({ email: form.elements.email.value }) });
+        form.reset();
+        feedback(message, "If confirmation is needed, you’ll receive an email shortly. Check your inbox or junk folder.");
+      } catch (error) {
+        feedback(message, error.message, true);
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+
   function setupCalendar() {
     const eventsByMonth = new Map();
+    let selectedGroups = [];
 
     const yearPicker = document.querySelector('#year');
     const previousTerm = document.querySelector('#previous-term');
@@ -1992,7 +2149,15 @@
     const termButtons = [...document.querySelectorAll('#school-filters [data-term]')];
     const monthNumber = (month) => String(month).padStart(2, '0');
     const monthKey = (year, month) => year + '-' + monthNumber(month);
-    const monthEvents = (year, month) => eventsByMonth.get(monthKey(year, month)) ?? [];
+    const monthEvents = (year, month) => {
+      const entries = eventsByMonth.get(monthKey(year, month)) ?? [];
+      if (!selectedGroups.length) return entries;
+      return entries.filter(event => {
+        const groups = event.groups ?? [];
+        const wholeSchool = groups.length === 7;
+        return wholeSchool || selectedGroups.some(group => groups.includes(group));
+      });
+    };
     const overview = document.querySelector('#school-calendar-overview');
     const monthView = document.querySelector('#school-calendar-month');
     const grid = document.querySelector('#school-calendar-days');
@@ -2270,6 +2435,12 @@
       }
       schoolLink.href = calendarDayHash(calendarHash(year, month, view), selectedDay);
       const isMonth = view === 'month';
+      if (calendarEmbed) {
+        const printHeading = document.querySelector("#calendar-print-heading");
+        printHeading.hidden = false;
+        const period = isMonth ? calendarMonthName.format(calendarDate(year, month, 1)) : "Term " + termViewOf(month);
+        printHeading.textContent = "Vineyard School Events – " + period + " " + year;
+      }
       overview.hidden = isMonth;
       monthView.hidden = !isMonth;
       heading.hidden = !isMonth;
@@ -2279,6 +2450,10 @@
       else renderSchoolMonth();
     }
 
+    if (calendarEmbed) setupCalendarEmbedActions(groups => {
+      selectedGroups = groups;
+      render();
+    });
     mobile.addEventListener('change', () => placeMonthControls(view === 'month'));
     previousTerm.addEventListener('click', () => stepTerm(-1));
     nextTerm.addEventListener('click', () => stepTerm(1));
