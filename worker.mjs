@@ -66,6 +66,9 @@ async function database(path, { token, headers, ...options } = {}) {
     },
   });
   if (!response.ok) {
+    if (path === "rpc/request_vineyard_subscription" && response.status === 429) {
+      throw new RequestError(429, "Too many subscription requests. Please try again later.");
+    }
     if (response.status === 401 || response.status === 403) throw new RequestError(403, "You do not have access to this action.");
     if (path === holidaysTable && response.status === 409) {
       throw new RequestError(409, "A holiday with that name already exists on that date.");
@@ -466,6 +469,23 @@ async function api(request, url, path) {
   if (path === "/api/session" && method === "GET") return json({ signedIn: Boolean(await adminToken(request)) });
   if (path === "/api/logout" && method === "POST") return logout(request, url);
   if (path === "/api/events" && method === "GET") return json(await allRows(eventQuery));
+  const subscription = /^\/api\/subscriptions(?:\/(confirm|unsubscribe))?$/.exec(path);
+  if (subscription && method === "POST") {
+    const body = await jsonBody(request, url, 2048);
+    if (!subscription[1]) {
+      const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+      if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        throw new RequestError(400, "Enter a valid email address.");
+      }
+      await database("rpc/request_vineyard_subscription", { method, body: JSON.stringify({ email_input: email }) });
+      return json({ success: true }, 202);
+    }
+    if (typeof body.token !== "string" || !uuidFormat.test(body.token)) throw new RequestError(400, "This email link is invalid.");
+    const success = await database("rpc/manage_vineyard_subscription", {
+      method, body: JSON.stringify({ token_input: body.token, action_input: subscription[1] }),
+    });
+    return json({ success });
+  }
   if (path === "/api/holidays" && method === "GET") {
     const token = await adminToken(request);
     if (!token) throw new RequestError(403, "Sign in with the authorised administrator account.");
@@ -571,7 +591,7 @@ export default {
       if (path.startsWith("/api/")) return await api(request, url, path);
       const photoRequest = photo && uuidFormat.test(photo[1]);
       if (!adminPage && !photoRequest && !(publicEvent && uuidFormat.test(publicEvent[1])) &&
-          !["", "/suggest", "/login", "/hero-background.jpg"].includes(path)) return new Response("Not found", { status: 404 });
+          !["", "/suggest", "/login", "/subscription", "/hero-background.jpg"].includes(path)) return new Response("Not found", { status: 404 });
       if (!["GET", "HEAD"].includes(request.method)) return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
       if (photoRequest) return await servePhoto(photo[1], request.method);
       if (adminPage && !await adminToken(request)) return redirect(url, "/events/login?access=denied");
