@@ -353,6 +353,8 @@
     #school-calendar-summary .calendar-month-summary { min-block-size: 24px; }
   }
   .calendar-period-summary.is-month .calendar-month-summary { display: flex; align-items: baseline; justify-content: flex-end; gap: 8px; }
+  #school-calendar-summary .calendar-month-summary { align-items: center; }
+  #school-calendar-status-key { display: flex; margin: 0 0 6px; }
   .calendar-month-title { margin: 0; color: #141414; font: 700 18px/1.2 "Open Sans", Arial, sans-serif; }
   .calendar-month-count { margin: 0; color: #526582; }
   .calendar-period-summary.is-month .calendar-month-count { padding-inline-start: 8px; border-inline-start: 1px solid var(--rule); color: #626c78; }
@@ -630,7 +632,24 @@
   }
   .calendar-month-tools { grid-area: controls; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; }
   .calendar-month-tools .school-status-key { display: flex; flex-wrap: wrap; margin: 0 0 0 auto; }
-  .calendar-month-layout > .holiday-grid { grid-area: days; }
+  .calendar-month-layout > .holiday-grid, #school-calendar-grid-block { grid-area: days; min-width: 0; }
+  .event-calendar-preview {
+    position: fixed; z-index: 10;
+    width: min(310px, calc(100vw - 20px)); padding: 10px 12px;
+    border: 1px solid #cdd9e8; border-radius: 8px;
+    background: #fff; color: var(--ink); box-shadow: 0 6px 18px #11205126;
+    font-size: 13px; line-height: 1.35;
+  }
+  .event-calendar-preview strong { display: block; margin-bottom: 6px; overflow-wrap: anywhere; }
+  .event-calendar-preview dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 10px; margin: 0; }
+  .event-calendar-preview dt { color: var(--muted); }
+  .event-calendar-preview dd { margin: 0; overflow-wrap: anywhere; }
+  .event-calendar-preview [data-answer="yes"] { color: #23734e; }
+  .event-calendar-preview [data-answer="no"] { color: #a1253c; }
+  #detail-title:focus { outline: none; }
+  .event-calendar-returns { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; }
+  .event-calendar-returns a { color: #344e8b; font-size: 14px; }
+  @media print { .event-calendar-preview { display: none !important; } }
   .calendar-month-side { grid-area: side; display: grid; min-width: 0; gap: 16px; }
   @media (max-width: 1060px) {
     .calendar-month-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "controls" "nav" "days" "side"; }
@@ -988,10 +1007,6 @@
         <h2 id="school-calendar-heading" class="calendar-month-title" hidden></h2>
         <p id="school-calendar-total" class="summary calendar-month-count" aria-live="polite"></p>
       </div>
-      <ul class="school-status-key" aria-label="Event status colour key">
-        <li><span class="school-status-dot" data-status="confirmed" aria-hidden="true"></span>Confirmed</li>
-        <li><span class="school-status-dot" data-status="planned" aria-hidden="true"></span>Planned</li>
-      </ul>
     </div>
     <div class="filters" id="holiday-filters" hidden>
           <button type="button" class="term-arrow" id="previous-holiday-term" aria-label="Previous term"></button>
@@ -1016,6 +1031,10 @@
   <div class="wrap layout" id="calendar-page" role="tabpanel" aria-labelledby="show-school-events">
     <noscript><p class="empty">Enable JavaScript to browse the event calendar.</p></noscript>
     <section id="school-calendar-overview" aria-label="School events calendar">
+      <ul id="school-calendar-status-key" class="school-status-key" aria-label="Event status colour key">
+        <li><span class="school-status-dot" data-status="confirmed" aria-hidden="true"></span>Confirmed</li>
+        <li><span class="school-status-dot" data-status="planned" aria-hidden="true"></span>Planned</li>
+      </ul>
       <div id="school-calendar-months" class="holiday-year-grid"></div>
     </section>
     <section id="school-calendar-month" aria-labelledby="school-calendar-heading" hidden>
@@ -1023,7 +1042,9 @@
         <div class="calendar-month-tools" id="school-month-tools">
           <a id="school-calendar-back" class="holiday-back" href="#2026-11-calendar">‹ Back to term view</a>
         </div>
-        <div id="school-calendar-days" class="holiday-grid" role="group" aria-labelledby="school-calendar-heading"></div>
+        <div id="school-calendar-grid-block">
+          <div id="school-calendar-days" class="holiday-grid" role="group" aria-labelledby="school-calendar-heading"></div>
+        </div>
         <div class="calendar-month-side">
           <nav id="school-calendar-month-nav" class="holiday-month-nav" aria-label="Previous and next months"></nav>
           <aside id="school-calendar-detail" class="holiday-panel school-calendar-details" aria-live="polite"></aside>
@@ -1078,7 +1099,11 @@
   </section>
   <section class="wrap workspace" id="view-page" aria-labelledby="detail-title" hidden>
     <div class="event-detail-toolbar">
-      <a href="/events" class="event-back" id="back-to-events"><span class="back-icon" aria-hidden="true"></span><span class="back-label">back to events</span></a>
+      <nav class="event-calendar-returns" aria-label="Return to calendar">
+        <a href="/events" class="event-back" id="back-to-events"><span class="back-icon" aria-hidden="true"></span><span class="back-label">back to events</span></a>
+        <a id="back-to-event-month" hidden></a>
+        <a id="back-to-event-term" hidden></a>
+      </nav>
       <div class="event-detail-actions">
         <a id="detail-edit" class="action action-secondary" hidden>Edit</a>
         <button id="detail-remove" class="action action-danger" type="button" hidden>Remove</button>
@@ -1096,6 +1121,8 @@
         <p id="detail-feedback" class="feedback" role="status"></p>
         <p id="detail-groups" hidden></p>
         <p class="detail-meta" id="detail-meta" hidden></p>
+        <p class="detail-meta" id="detail-location" hidden></p>
+        <p class="detail-meta" id="detail-parent-attendance" hidden></p>
         <section id="detail-activities" aria-labelledby="detail-activities-title" hidden>
           <h2 id="detail-activities-title">Event details</h2>
           <div id="detail-activity-text"></div>
@@ -1220,6 +1247,10 @@
             </div></fieldset>
             <label>Date <input type="date" name="event_date" required min="2025-01-01" max="2027-12-31"></label>
             <label>Time (optional) <input name="event_time" maxlength="80" placeholder="For example, 3:15–4:30pm"></label>
+            <label>Location (optional) <input name="location" maxlength="160"></label>
+            <label>Parents can attend <select name="parents_can_attend">
+              <option value="">To be confirmed</option><option value="yes">Yes</option><option value="no">No</option>
+            </select></label>
             <label>Status <select name="status"><option value="planned">Planned</option><option value="confirmed">Confirmed</option></select></label>
             <label id="volunteers-required-field">Number of volunteers required <input name="volunteers_required" type="number" min="0" max="1000" step="1" value="0"></label>
           </div>
@@ -2188,10 +2219,9 @@
       const brand = calendarElement("header", "calendar-print-brand");
       brand.append(document.querySelector(".brand .school-logo").cloneNode(true));
       const summary = calendarElement("div", "calendar-print-summary");
-      summary.append(
-        calendarElement("h1", null, document.querySelector("#calendar-print-heading").textContent),
-        document.querySelector("#school-calendar-summary .school-status-key").cloneNode(true),
-      );
+      const statusLegend = document.querySelector("#school-calendar-status-key").cloneNode(true);
+      statusLegend.removeAttribute("id");
+      summary.append(calendarElement("h1", null, document.querySelector("#calendar-print-heading").textContent), statusLegend);
       const source = document.querySelector(printMonth ? "#school-calendar-days" : "#school-calendar-months");
       const calendar = source.cloneNode(true);
       calendar.removeAttribute("id");
@@ -2288,6 +2318,15 @@
     const years = [2025, 2026, 2027];
     const schoolLink = document.querySelector('#show-school-events');
     const summary = document.querySelector('#school-calendar-summary');
+    const statusKey = document.querySelector('#school-calendar-status-key');
+    const monthGridBlock = document.querySelector('#school-calendar-grid-block');
+    const preview = calendarElement('div', 'event-calendar-preview');
+    preview.id = 'calendar-event-preview';
+    preview.setAttribute('role', 'tooltip');
+    preview.hidden = true;
+    document.body.append(preview);
+    let previewLink = null;
+    let previewCloseTimer;
     const total = document.querySelector('#school-calendar-total');
     const heading = document.querySelector('#school-calendar-heading');
     const monthTools = document.querySelector('#school-month-tools');
@@ -2448,10 +2487,71 @@
       schoolLink.href = hash;
     }
 
+    function hideEventPreview(link = previewLink) {
+      if (previewLink !== link || !link) return;
+      clearTimeout(previewCloseTimer);
+      link.removeAttribute('aria-describedby');
+      previewLink = null;
+      preview.hidden = true;
+    }
+
+    function showEventPreview(link, event) {
+      hideEventPreview();
+      const fields = calendarElement('dl');
+      function addField(label, value) {
+        const item = calendarElement('dd', null, value);
+        fields.append(calendarElement('dt', null, label), item);
+        return item;
+      }
+      function addAnswer(label, value) {
+        if (typeof value !== 'boolean') {
+          addField(label, 'To be confirmed');
+          return;
+        }
+        addField(label, value ? '✓ Yes' : '✕ No').dataset.answer = value ? 'yes' : 'no';
+      }
+      const date = eventDetailDate.format(new Date(event.date + 'T00:00:00Z'));
+      const groups = event.groups ?? [];
+      addField('Date / time', event.time ? date + ' · ' + event.time : date);
+      addField('Year groups', groups.length === 7 ? 'All classes' :
+        groups.map(group => group === 'YR' ? 'Reception' : 'Year ' + group.slice(1)).join(', ') || 'To be confirmed');
+      addField('Location', event.location || 'To be confirmed');
+      addAnswer('Parents can attend', event.parentsCanAttend);
+      addAnswer('Volunteers needed', event.event_type !== 'planning_session' && event.volunteersRequired > 0);
+      preview.replaceChildren(calendarElement('strong', null, event.name), fields);
+      preview.hidden = false;
+      const anchor = link.getBoundingClientRect();
+      const box = preview.getBoundingClientRect();
+      const left = Math.max(10, Math.min(anchor.left, document.documentElement.clientWidth - box.width - 10));
+      const top = anchor.bottom + box.height + 8 <= window.innerHeight - 10 ? anchor.bottom + 8 : anchor.top - box.height - 8;
+      preview.style.left = left + 'px';
+      preview.style.top = Math.max(10, top) + 'px';
+      previewLink = link;
+      link.setAttribute('aria-describedby', preview.id);
+    }
+
+    preview.addEventListener('pointerenter', () => clearTimeout(previewCloseTimer));
+    preview.addEventListener('pointerleave', () => hideEventPreview());
+    window.addEventListener('scroll', () => hideEventPreview(), { capture: true, passive: true });
+    window.addEventListener('resize', () => hideEventPreview());
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') hideEventPreview();
+    });
+
     function calendarEventLink(event, className, returnHash = location.hash) {
       const link = calendarElement('a', className, event.name);
       const returnPath = location.pathname + location.search + returnHash;
       link.href = withReturn('/events/view/' + encodeURIComponent(event.id), returnPath);
+      link.title = '';
+      link.addEventListener('pointerenter', pointer => {
+        if (pointer.pointerType !== 'touch') showEventPreview(link, event);
+      });
+      link.addEventListener('pointerleave', () => {
+        clearTimeout(previewCloseTimer);
+        previewCloseTimer = setTimeout(() => hideEventPreview(link), 180);
+      });
+      link.addEventListener('focus', () => showEventPreview(link, event));
+      link.addEventListener('blur', () => hideEventPreview(link));
       return link;
     }
 
@@ -2509,6 +2609,7 @@
         for (const event of entries) {
           const row = calendarElement('li');
           const label = markEventCategory(calendarEventLink(event, 'school-term-event-name'), event);
+          label.title = '';
           let marker;
           if (event.date === previousDate) {
             marker = calendarElement('span', 'school-status-date');
@@ -2567,6 +2668,7 @@
           const chip = calendarEventLink(event, 'holiday-chip school-calendar-chip', returnHash);
           chip.dataset.status = event.status;
           markEventCategory(chip, event);
+          chip.title = '';
           makeDraggable(chip, event);
           return chip;
         });
@@ -2582,6 +2684,7 @@
     }
 
     function render() {
+      hideEventPreview();
       yearLabel.textContent = year;
       updateTermArrows();
       for (const button of termButtons) {
@@ -2597,6 +2700,7 @@
       }
       overview.hidden = isMonth;
       monthView.hidden = !isMonth;
+      (isMonth ? monthGridBlock : overview).prepend(statusKey);
       heading.hidden = !isMonth;
       summary.classList.toggle('is-month', isMonth);
       placeMonthControls(isMonth);
@@ -2633,6 +2737,7 @@
         eventsByMonth.get(key).push({
           id: record.id, date: record.event_date, name: record.name, time: record.event_time,
           description: record.event_description, groups: record.year_groups, status: record.status,
+          location: record.location, parentsCanAttend: record.parents_can_attend, volunteersRequired: record.volunteers_required,
           event_type: record.event_type, event_category: record.event_category, linked_event_id: record.linked_event_id,
         });
       }
@@ -2709,7 +2814,26 @@
       const { event, photos, volunteers, linkedEvent } = await eventsApi("events/" + eventId);
       document.querySelector("#detail-title").textContent = event.name;
       document.title = event.name + " | Vineyard School Events";
-      if (!returnPath) back.href = calendarPath + "#" + event.event_date.slice(0, 7);
+      const dateKey = event.event_date.slice(0, 7);
+      const date = new Date(event.event_date + "T00:00:00Z");
+      const month = Number(dateKey.slice(5));
+      if (!returnPath) back.href = calendarPath + "#" + dateKey;
+      const monthLink = document.querySelector("#back-to-event-month");
+      monthLink.textContent = calendarMonthName.format(date);
+      monthLink.href = calendarPath + calendarDayHash("#" + dateKey + "-month", date.getUTCDate());
+      monthLink.hidden = false;
+      const termLink = document.querySelector("#back-to-event-term");
+      termLink.textContent = "Term " + termViewOf(month) + " " + date.getUTCFullYear();
+      termLink.href = calendarPath + "#" + dateKey + "-calendar";
+      termLink.hidden = false;
+      const detailLocation = document.querySelector("#detail-location");
+      detailLocation.textContent = event.location ? "Location: " + event.location : "";
+      detailLocation.hidden = !event.location;
+      const detailAttendance = document.querySelector("#detail-parent-attendance");
+      if (typeof event.parents_can_attend === "boolean") {
+        detailAttendance.textContent = event.parents_can_attend ? "Parents can attend" : "Parents cannot attend";
+        detailAttendance.hidden = false;
+      }
       const edit = document.querySelector("#detail-edit");
       edit.href = withReturn("/events/admin/edit/" + encodeURIComponent(eventId), location.pathname + location.search);
       const isAdmin = await adminSession;
@@ -3206,6 +3330,9 @@
         record = event;
         form.elements.event_date.value = event.event_date;
         form.elements.event_time.value = event.event_time;
+        form.elements.location.value = event.location ?? "";
+        form.elements.parents_can_attend.value = event.parents_can_attend === true ? "yes" :
+          event.parents_can_attend === false ? "no" : "";
         form.elements.status.value = event.status;
         type.value = event.event_type;
         category.value = event.event_category ?? "";
@@ -3256,6 +3383,7 @@
       if (submit.disabled) return;
       const details = formPayload(form);
       delete details.event_photos;
+      details.parents_can_attend = details.parents_can_attend === "" ? null : details.parents_can_attend === "yes";
       const { markup, length } = activity.read();
       if (!editId || hasLegacyContent || markup !== savedActivity) {
         if (length > activityCharacterLimit) {
