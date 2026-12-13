@@ -150,6 +150,7 @@
     .calendar-embed .calendar-print-sheet:has(.calendar-print-month-frame) {
       max-width: calc(100% - 4mm);
     }
+    .calendar-volunteer-indicator { display: none !important; }
     .calendar-embed .calendar-embed-actions, .calendar-embed .filters,
     .calendar-embed .holiday-back, .calendar-embed .holiday-month-nav,
     .calendar-embed .holiday-card-arrow, .calendar-embed .school-calendar-details,
@@ -678,7 +679,37 @@
   @media (max-width: 1060px) {
     #school-calendar-month .calendar-month-layout { grid-template-areas: "controls" "nav" "days" "side"; }
   }
-  .calendar-month-layout > .holiday-grid { grid-area: days; min-width: 0; }
+  .calendar-month-layout > .holiday-grid,
+  .school-calendar-grid-wrap { grid-area: days; min-width: 0; }
+  .calendar-volunteer-badge, .calendar-volunteer-icon {
+    align-items: center;
+    display: inline-flex;
+    background: #AD460D;
+    color: white;
+    vertical-align: middle;
+  }
+  .calendar-volunteer-badge {
+    border-radius: 4px;
+    margin-inline-start: 5px;
+    padding: 2px 4px;
+    font: 600 10px/1.2 "Open Sans", Arial, sans-serif;
+    white-space: nowrap;
+  }
+  .calendar-volunteer-badge svg { width: 11px; height: 11px; }
+  .calendar-volunteer-label { border-inline-start: 1px solid white; margin-inline-start: 4px; padding-inline-start: 4px; }
+  .calendar-volunteer-icon { justify-content: center; width: 15px; height: 15px; border-radius: 50%; }
+  .calendar-volunteer-icon svg { width: 11px; height: 11px; }
+  #school-calendar-days .school-calendar-chip:has(.calendar-volunteer-icon) { padding-block-end: 22px; }
+  #school-calendar-days .school-calendar-chip .calendar-volunteer-icon {
+    position: absolute;
+    inset-inline-end: 3px;
+    inset-block-end: 3px;
+  }
+  .calendar-volunteer-key:not([hidden]) { display: flex; align-items: center; gap: 6px; margin-block: 8px 0; color: #633E00; font-size: 12px; }
+  .calendar-volunteer-mobile { display: none; }
+  @media (max-width: 735px) {
+    .calendar-volunteer-mobile { display: inline-flex; }
+  }
   .event-calendar-preview {
     position: fixed; z-index: 10;
     width: min(310px, calc(100vw - 20px)); padding: 10px 12px;
@@ -1095,7 +1126,10 @@
           <a id="school-calendar-back" class="holiday-back" href="#2026-11-calendar">‹ Back to term view</a>
         </div>
         <nav id="school-calendar-month-nav" class="holiday-month-nav" aria-label="Previous and next months"></nav>
-        <div id="school-calendar-days" class="holiday-grid" role="group" aria-labelledby="school-calendar-heading"></div>
+        <div class="school-calendar-grid-wrap">
+          <div id="school-calendar-days" class="holiday-grid" role="group" aria-labelledby="school-calendar-heading"></div>
+          <p id="school-calendar-volunteer-key" class="calendar-volunteer-key calendar-volunteer-indicator" hidden></p>
+        </div>
         <div class="calendar-month-side">
           <aside id="school-calendar-detail" class="holiday-panel school-calendar-details" aria-live="polite"></aside>
         </div>
@@ -2275,6 +2309,7 @@
       const source = document.querySelector(printMonth ? "#school-calendar-days" : "#school-calendar-months");
       const calendar = source.cloneNode(true);
       calendar.removeAttribute("id");
+      calendar.querySelectorAll(".calendar-volunteer-indicator").forEach(indicator => indicator.remove());
       printSheet.append(brand, summary);
       if (printMonth) {
         calendar.classList.add("calendar-print-month-grid");
@@ -2542,6 +2577,35 @@
       preview.hidden = true;
     }
 
+    const volunteerLabel = 'Volunteers needed';
+    const volunteerKey = document.querySelector('#school-calendar-volunteer-key');
+
+    function needsVolunteers(event) {
+      return event.event_type !== 'planning_session' && event.volunteersRequired > 0;
+    }
+
+    function volunteerIndicator(showLabel = false) {
+      const style = showLabel ? 'calendar-volunteer-badge' : 'calendar-volunteer-icon';
+      const indicator = calendarElement('span', 'calendar-volunteer-indicator ' + style);
+      const ns = 'http://www.w3.org/2000/svg';
+      const icon = document.createElementNS(ns, 'svg');
+      icon.setAttribute('viewBox', '0 0 16 16');
+      icon.setAttribute('aria-hidden', 'true');
+      const outline = document.createElementNS(ns, 'path');
+      outline.setAttribute('d', 'M8 4.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM1 13v-1a4.5 4.5 0 0 1 9 0v1M13 6v6m-3-3h6');
+      outline.setAttribute('fill', 'none');
+      outline.setAttribute('stroke', 'currentColor');
+      outline.setAttribute('stroke-width', '1.4');
+      outline.setAttribute('stroke-linecap', 'round');
+      icon.append(outline);
+      indicator.append(icon);
+      if (showLabel) indicator.append(calendarElement('span', 'calendar-volunteer-label', volunteerLabel));
+      else indicator.setAttribute('aria-hidden', 'true');
+      return indicator;
+    }
+
+    volunteerKey.append(volunteerIndicator(), volunteerLabel);
+
     function showEventPreview(link, event) {
       hideEventPreview();
       const fields = calendarElement('dl');
@@ -2564,7 +2628,7 @@
         groups.map(group => group === 'YR' ? 'Reception' : 'Year ' + group.slice(1)).join(', ') || 'To be confirmed');
       addField('Location', event.location || 'To be confirmed');
       addAnswer('Parents can attend', event.parentsCanAttend);
-      addAnswer('Volunteers needed', event.event_type !== 'planning_session' && event.volunteersRequired > 0);
+      addAnswer(volunteerLabel, needsVolunteers(event));
       preview.replaceChildren(calendarElement('strong', null, event.name), fields);
       preview.hidden = false;
       const anchor = link.getBoundingClientRect();
@@ -2613,6 +2677,11 @@
       const link = calendarEventLink(event, 'event-link');
       makeDraggable(link, event);
       name.append(link);
+      if (needsVolunteers(event)) {
+        const badge = volunteerIndicator(true);
+        badge.classList.add('calendar-volunteer-mobile');
+        name.append(badge);
+      }
       details.append(name);
       if (event.description) details.append(calendarElement('div', 'event-description', event.description));
       if (event.time) details.append(calendarElement('div', 'event-time', event.time));
@@ -2660,6 +2729,7 @@
         for (const event of entries) {
           const row = calendarElement('li');
           const label = markEventCategory(calendarEventLink(event, 'school-term-event-name'), event);
+          if (needsVolunteers(event)) label.append(' ', volunteerIndicator(true));
           addCalendarEventPreview(label, event);
           let marker;
           if (event.date === previousDate) {
@@ -2712,13 +2782,21 @@
       total.textContent = loadMessage || countLabel(entries.length);
       back.href = calendarHash(year, month, 'calendar');
       renderMonthNavigation(document.querySelector('#school-calendar-month-nav'), years, calendarMonths, year, month, calendarHash);
-      renderMonthGrid(grid, year, month, entriesOn, event => [event.name, eventCategoryLabels[event.event_category], eventStatusLabel(event.status)].filter(Boolean).join(', '), dayEvents => {
+      volunteerKey.hidden = !entries.some(needsVolunteers);
+      renderMonthGrid(grid, year, month, entriesOn, event => [
+        event.name, eventCategoryLabels[event.event_category], eventStatusLabel(event.status),
+        needsVolunteers(event) ? volunteerLabel : '',
+      ].filter(Boolean).join(', '), dayEvents => {
         return dayEvents.map(event => {
           const day = Number(event.date.slice(8));
           const returnHash = calendarDayHash(calendarHash(year, month), day);
           const chip = calendarEventLink(event, 'holiday-chip school-calendar-chip', returnHash);
           chip.dataset.status = event.status;
           markEventCategory(chip, event);
+          if (needsVolunteers(event)) {
+            chip.append(volunteerIndicator());
+            chip.setAttribute('aria-label', event.name + ', ' + volunteerLabel);
+          }
           addCalendarEventPreview(chip, event);
           makeDraggable(chip, event);
           return chip;
@@ -2727,6 +2805,11 @@
         selectCalendarDay(day);
         renderDay(day);
       }, colourDayNumber, { showSchoolClosures: true, linkEvents: true });
+      for (const cell of grid.querySelectorAll('.holiday-day:has(.calendar-volunteer-icon)')) {
+        const indicator = volunteerIndicator();
+        indicator.classList.add('calendar-volunteer-mobile');
+        cell.append(indicator);
+      }
       renderDay(selectedDay ?? (entries.length ? Number(entries[0].date.slice(8)) : 1));
     }
 
