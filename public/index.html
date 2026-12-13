@@ -59,7 +59,7 @@
   body[data-events-workspace] #event-action,
   body[data-events-workspace] #login-link,
   body[data-events-workspace="login"] main > .hero { display: none; }
-  #logout-button { background: var(--control-blue); color: white; border-color: white; }
+  #logout-button { background: var(--control-blue); color: white; border-color: rgb(255 255 255 / 60%); }
   #login-page { text-align: center; padding-block: clamp(32px, 8vw, 76px); }
   #login-page .editor { max-width: 430px; margin-inline: auto; background: white; }
   #login-page .editor h1 { font-size: clamp(29px, 5vw, 39px); }
@@ -734,6 +734,9 @@
   .school-calendar-chip:has(> .calendar-volunteer-icon) { align-items: flex-start; }
   .school-status-key .calendar-volunteer-key[hidden] { display: none; }
   .school-status-key .calendar-volunteer-key { color: #633E00; white-space: nowrap; }
+  #school-calendar-status-key li + li { border-inline-start: 1px solid #dce1e9; padding-inline-start: 8px; }
+  .form-privacy-notice { margin: 0; color: var(--muted); font-size: 13px; }
+  #calendar-subscribe-form > label { display: grid; gap: 3px; margin-block-end: 12px; }
   .calendar-volunteer-mobile { display: none; }
   @media (max-width: 735px) {
     .calendar-volunteer-mobile { display: inline-flex; }
@@ -1088,6 +1091,17 @@
     <p>Get an email when a confirmed event is added and a reminder two days before it takes place. You can unsubscribe at any time.</p>
     <form id="calendar-subscribe-form">
       <label>Email address <input name="email" type="email" maxlength="254" autocomplete="email" required></label>
+      <label>Year group
+        <select name="year_group" aria-describedby="calendar-subscribe-group-note">
+          <option value="">All year groups</option>
+          <option value="YR">Reception</option>
+          <option value="Y1">Year 1</option><option value="Y2">Year 2</option>
+          <option value="Y3">Year 3</option><option value="Y4">Year 4</option>
+          <option value="Y5">Year 5</option><option value="Y6">Year 6</option>
+        </select>
+      </label>
+      <p id="calendar-subscribe-group-note">Selecting a year group also includes whole-school events.</p>
+      <p class="form-privacy-notice"><strong>Privacy notice.</strong> We use your email address and year-group choice to send school event updates. We keep these details until you unsubscribe using the link in any update. Unconfirmed subscriptions are removed after seven days. See <a href="https://www.vineyard.richmond.sch.uk/privacy-cookies/" target="_blank" rel="noopener noreferrer">The Vineyard School privacy information</a>.</p>
       <div class="calendar-subscribe-buttons">
         <button class="action" type="submit">Subscribe</button>
         <button class="action action-secondary" type="button" id="calendar-subscribe-close">Close</button>
@@ -1263,6 +1277,7 @@
         <label>Child’s class name <input name="class_name" required maxlength="80"></label>
         <label>Phone number (optional) <input name="phone" type="tel" maxlength="40" autocomplete="tel"></label>
         <label>Email address <input name="email" type="email" required maxlength="254" autocomplete="email"></label>
+        <p class="form-privacy-notice"><strong>Privacy notice.</strong> We use the details you provide to organise volunteering and contact you about this event. Your email address is removed from the volunteer record at 23:00 UK time on the event day. See <a href="https://www.vineyard.richmond.sch.uk/privacy-cookies/" target="_blank" rel="noopener noreferrer">The Vineyard School privacy information</a>.</p>
         <div class="form-actions">
           <button type="submit" class="action">Submit application</button>
           <button type="button" class="action action-secondary" id="volunteer-form-close">Cancel</button>
@@ -2450,7 +2465,10 @@
       const button = form.querySelector('[type="submit"]');
       button.disabled = true;
       try {
-        await eventsApi("subscriptions", { method: "POST", body: JSON.stringify({ email: form.elements.email.value }) });
+        await eventsApi("subscriptions", {
+          method: "POST",
+          body: JSON.stringify({ email: form.elements.email.value, year_group: form.elements.year_group.value }),
+        });
         form.reset();
         feedback(message, "If confirmation is needed, you’ll receive an email shortly. Check your inbox or junk folder.");
       } catch (error) {
@@ -2757,6 +2775,7 @@
 
     function renderCalendarOverview() {
       const shown = termMonths[termViewOf(month)];
+      volunteerKey.hidden = !shown.some(number => monthEvents(year, number).some(needsVolunteers));
       const eventCount = shown.reduce((count, number) => count + monthEvents(year, number).length, 0);
       total.textContent = loadMessage || countLabel(eventCount);
       document.querySelector('#school-calendar-months').replaceChildren(...shown.map(number => {
@@ -2876,10 +2895,7 @@
       overview.hidden = isMonth;
       monthView.hidden = !isMonth;
       if (isMonth) monthTools.append(statusKey);
-      else {
-        volunteerKey.hidden = true;
-        overview.prepend(statusKey);
-      }
+      else overview.prepend(statusKey);
       heading.hidden = !isMonth;
       summary.classList.toggle('is-month', isMonth);
       placeMonthControls(isMonth);
@@ -3189,7 +3205,7 @@
           const row = document.createElement("li");
           const name = calendarElement("strong", null, volunteer.name);
           const details = calendarElement("div", null, volunteer.year_group + " · " + volunteer.class_name);
-          row.append(name, details, volunteer.email);
+          row.append(name, details, volunteer.email ?? "Email removed");
           return row;
         }));
         feedback(status, volunteers.length ? "" : planningSession ? "Nobody has signed up yet." : "No volunteers have signed up yet.");
