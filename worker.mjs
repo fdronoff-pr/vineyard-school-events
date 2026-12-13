@@ -487,7 +487,11 @@ async function api(request, url, path) {
       if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         throw new RequestError(400, "Enter a valid email address.");
       }
-      await database("rpc/request_vineyard_subscription", { method, body: JSON.stringify({ email_input: email }) });
+      const yearGroup = body.year_group === undefined || body.year_group === "" ? null : body.year_group;
+      if (yearGroup !== null && !groupCodes.includes(yearGroup)) throw new RequestError(400, "Choose a valid year group.");
+      await database("rpc/request_vineyard_subscription", {
+        method, body: JSON.stringify({ email_input: email, year_group_input: yearGroup }),
+      });
       return json({ success: true }, 202);
     }
     if (typeof body.token !== "string" || !uuidFormat.test(body.token)) throw new RequestError(400, "This email link is invalid.");
