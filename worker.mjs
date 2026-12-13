@@ -312,7 +312,7 @@ async function volunteerApplication(request, url, id) {
     name_input: field("name"),
     year_input: field("year_group"),
     class_input: field("class_name"),
-    phone_input: field("phone"),
+    phone_input: null,
     email_input: field("email"),
   }));
 }
@@ -487,10 +487,13 @@ async function api(request, url, path) {
       if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         throw new RequestError(400, "Enter a valid email address.");
       }
-      const yearGroup = body.year_group === undefined || body.year_group === "" ? null : body.year_group;
-      if (yearGroup !== null && !groupCodes.includes(yearGroup)) throw new RequestError(400, "Choose a valid year group.");
+      const legacyGroup = body.year_group == null || body.year_group === "" ? [] : [body.year_group];
+      const yearGroups = body.year_groups === undefined ? legacyGroup : body.year_groups;
+      if (!Array.isArray(yearGroups) || yearGroups.length > groupCodes.length || !yearGroups.every(group => groupCodes.includes(group))) {
+        throw new RequestError(400, "Choose valid year groups.");
+      }
       await database("rpc/request_vineyard_subscription", {
-        method, body: JSON.stringify({ email_input: email, year_group_input: yearGroup }),
+        method, body: JSON.stringify({ email_input: email, year_groups_input: yearGroups }),
       });
       return json({ success: true }, 202);
     }
