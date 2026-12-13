@@ -383,18 +383,25 @@
     margin: 32px 0 0;
     margin-inline-start: calc(-1 * var(--previous-term-offset));
   }
-  .calendar-filters #school-filters {
+  .calendar-filters :is(#school-filters, #admin-period-filters) {
     --term-arrow-gap: 4px;
     width: fit-content;
     max-width: 100%;
     margin-inline-start: 0;
     column-gap: var(--term-arrow-gap);
   }
-  #school-filters .term-controls {
+  :is(#school-filters, #admin-period-filters) .term-controls {
     gap: calc(var(--term-arrow-width) / 2 + var(--term-arrow-gap));
   }
   #school-filters .school-calendar-year { flex: none; min-width: 0; }
-  #school-filters .term-controls .terms { flex: 0 1 auto; width: 210px; min-width: 0; }
+  #admin-year {
+    flex: none;
+    min-width: 0;
+    width: calc(4ch + 22px);
+    padding: 0 22px 0 0;
+    background-position: right center;
+  }
+  :is(#school-filters, #admin-period-filters) .term-controls .terms { flex: 0 1 auto; width: 210px; min-width: 0; }
   .calendar-period-summary { flex: 0 0 auto; margin-block-start: 32px; text-align: end; }
   .calendar-filters:has(.calendar-overview-summary:not([hidden], .is-month)) { align-items: flex-start; }
   @media (min-width: 736px) {
@@ -896,7 +903,7 @@
       margin-inline-start: 0;
       gap: 3px;
     }
-    .calendar-filters #school-filters {
+    .calendar-filters :is(#school-filters, #admin-period-filters) {
       --term-arrow-width: 22px;
       --term-arrow-gap: 3px;
       width: fit-content;
