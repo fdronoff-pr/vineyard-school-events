@@ -412,7 +412,13 @@
   }
   .calendar-period-summary.is-month .calendar-month-summary { display: flex; align-items: baseline; justify-content: flex-end; gap: 8px; }
   #school-calendar-summary .calendar-month-summary { align-items: center; }
-  #school-calendar-status-key { display: flex; margin: 0 0 6px; }
+  #school-calendar-status-key {
+    --status-divider-gap: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--status-divider-gap);
+    margin: 0 0 6px;
+  }
   .calendar-month-title { margin: 0; color: #141414; font: 700 18px/1.2 "Open Sans", Arial, sans-serif; }
   :is(#school-calendar-heading, #admin-month-heading) { color: var(--heading-navy); }
   .calendar-month-count { margin: 0; color: #526582; }
@@ -734,7 +740,7 @@
   .school-calendar-chip:has(> .calendar-volunteer-icon) { align-items: flex-start; }
   .school-status-key .calendar-volunteer-key[hidden] { display: none; }
   .school-status-key .calendar-volunteer-key { color: #633E00; white-space: nowrap; }
-  #school-calendar-status-key li + li { border-inline-start: 1px solid #dce1e9; padding-inline-start: 8px; }
+  #school-calendar-status-key li + li { border-inline-start: 1px solid #dce1e9; padding-inline-start: var(--status-divider-gap); }
   .form-privacy-notice { margin: 0; color: var(--muted); font-size: 13px; }
   #calendar-subscribe-form > label { display: grid; gap: 3px; margin-block-end: 12px; }
   .calendar-volunteer-mobile { display: none; }
@@ -953,7 +959,7 @@
       flex-wrap: wrap;
       min-height: 16px;
       align-items: center;
-      gap: 4px 3px;
+      gap: 4px var(--status-divider-gap, 3px);
       margin: 2px 0 0;
       font-size: clamp(11px, 3vw, 13px);
     }
