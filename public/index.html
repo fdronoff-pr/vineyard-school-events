@@ -743,6 +743,8 @@
   #school-calendar-status-key li + li { border-inline-start: 1px solid #dce1e9; padding-inline-start: var(--status-divider-gap); }
   .form-privacy-notice { margin: 0; color: var(--muted); font-size: 13px; }
   #calendar-subscribe-form > label { display: grid; gap: 3px; margin-block-end: 12px; }
+  #calendar-subscribe-form .group-options input { accent-color: var(--control-blue); }
+  #calendar-subscribe-group-note { margin: 8px 0 0; font-size: 13px; }
   .calendar-volunteer-mobile { display: none; }
   @media (max-width: 735px) {
     .calendar-volunteer-mobile { display: inline-flex; }
@@ -1097,17 +1099,20 @@
     <p>Get an email when a confirmed event is added and a reminder two days before it takes place. You can unsubscribe at any time.</p>
     <form id="calendar-subscribe-form">
       <label>Email address <input name="email" type="email" maxlength="254" autocomplete="email" required></label>
-      <label>Year group
-        <select name="year_group" aria-describedby="calendar-subscribe-group-note">
-          <option value="">All year groups</option>
-          <option value="YR">Reception</option>
-          <option value="Y1">Year 1</option><option value="Y2">Year 2</option>
-          <option value="Y3">Year 3</option><option value="Y4">Year 4</option>
-          <option value="Y5">Year 5</option><option value="Y6">Year 6</option>
-        </select>
-      </label>
-      <p id="calendar-subscribe-group-note">Selecting a year group also includes whole-school events.</p>
-      <p class="form-privacy-notice"><strong>Privacy notice.</strong> We use your email address and year-group choice to send school event updates. We keep these details until you unsubscribe using the link in any update. Unconfirmed subscriptions are removed after seven days. See <a href="https://www.vineyard.richmond.sch.uk/privacy-cookies/" target="_blank" rel="noopener noreferrer">The Vineyard School privacy information</a>.</p>
+      <fieldset class="groups" aria-describedby="calendar-subscribe-group-note">
+        <legend>Year groups</legend>
+        <div class="group-options">
+          <label><input type="checkbox" name="year_groups" value="YR"> Reception</label>
+          <label><input type="checkbox" name="year_groups" value="Y1"> Year 1</label>
+          <label><input type="checkbox" name="year_groups" value="Y2"> Year 2</label>
+          <label><input type="checkbox" name="year_groups" value="Y3"> Year 3</label>
+          <label><input type="checkbox" name="year_groups" value="Y4"> Year 4</label>
+          <label><input type="checkbox" name="year_groups" value="Y5"> Year 5</label>
+          <label><input type="checkbox" name="year_groups" value="Y6"> Year 6</label>
+        </div>
+        <p id="calendar-subscribe-group-note">Choose any number of groups, or leave them all unticked for every year group. Whole-school events are always included.</p>
+      </fieldset>
+      <p class="form-privacy-notice"><strong>Privacy notice.</strong> We use your email address and year-group choices to send school event updates. We keep these details until you unsubscribe using the link in any update. Unconfirmed subscriptions are removed after seven days. See <a href="https://www.vineyard.richmond.sch.uk/privacy-cookies/" target="_blank" rel="noopener noreferrer">The Vineyard School privacy information</a>.</p>
       <div class="calendar-subscribe-buttons">
         <button class="action" type="submit">Subscribe</button>
         <button class="action action-secondary" type="button" id="calendar-subscribe-close">Close</button>
@@ -1281,7 +1286,6 @@
           </select>
         </label>
         <label>Child’s class name <input name="class_name" required maxlength="80"></label>
-        <label>Phone number (optional) <input name="phone" type="tel" maxlength="40" autocomplete="tel"></label>
         <label>Email address <input name="email" type="email" required maxlength="254" autocomplete="email"></label>
         <p class="form-privacy-notice"><strong>Privacy notice.</strong> We use the details you provide to organise volunteering and contact you about this event. Your email address is removed from the volunteer record at 23:00 UK time on the event day. See <a href="https://www.vineyard.richmond.sch.uk/privacy-cookies/" target="_blank" rel="noopener noreferrer">The Vineyard School privacy information</a>.</p>
         <div class="form-actions">
@@ -2473,7 +2477,7 @@
       try {
         await eventsApi("subscriptions", {
           method: "POST",
-          body: JSON.stringify({ email: form.elements.email.value, year_group: form.elements.year_group.value }),
+          body: JSON.stringify({ email: form.elements.email.value, year_groups: new FormData(form).getAll("year_groups") }),
         });
         form.reset();
         feedback(message, "If confirmation is needed, you’ll receive an email shortly. Check your inbox or junk folder.");
