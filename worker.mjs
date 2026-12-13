@@ -605,6 +605,14 @@ export default {
           !["", "/suggest", "/login", "/subscription"].includes(path)) return new Response("Not found", { status: 404 });
       if (!["GET", "HEAD"].includes(request.method)) return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
       if (photoRequest) return await servePhoto(photo[1], request.method);
+      const calendarEmbed = url.searchParams.get("embed") === "calendar";
+      if (path === "" && !calendarEmbed) {
+        return redirect(url, await adminToken(request) ? "/events/admin" : "/events/login");
+      }
+      if (publicEvent && !calendarEmbed && !await adminToken(request)) {
+        url.searchParams.set("embed", "calendar");
+        return redirect(url, url.pathname + url.search);
+      }
       if (adminPage && !await adminToken(request)) return redirect(url, "/events/login?access=denied");
       if (editor?.[1] === "photos") return redirect(url, "/events/admin/edit/" + editor[2]);
       if (path === "/login" && await adminToken(request)) return redirect(url, "/events/admin");
