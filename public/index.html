@@ -46,6 +46,20 @@
   select.year-control[data-pointer-focus]:focus { outline: none; }
   .wrap { width: min(100%, 1430px); margin-inline: auto; padding-inline: var(--gutter); }
   .brand { background: #1B3270; color: white; }
+  body[data-events-workspace] .brand .lockup {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 8px;
+  }
+  body[data-events-workspace] .brand .school-logo { grid-column: 2; }
+  body[data-events-workspace] .brand-actions { grid-column: 3; }
+  body[data-events-workspace] #event-action,
+  body[data-events-workspace] #login-link,
+  body[data-events-workspace="login"] main > .hero { display: none; }
+  #login-page { text-align: center; padding-block: clamp(32px, 8vw, 76px); }
+  #login-page .editor { max-width: 430px; margin-inline: auto; background: white; }
+  #login-page .editor h1 { font-size: clamp(29px, 5vw, 39px); }
+  #login-page .editor > p { margin-block: 18px; }
   .calendar-embed body { background-color: #fff; }
   .calendar-embed-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding-block: 16px 0; }
   .calendar-embed-actions[hidden], .calendar-embed-print-heading[hidden] { display: none; }
@@ -421,6 +435,14 @@
   .admin-calendar-actions[hidden], .admin-calendar-actions [hidden] { display: none; }
   .calendar-month-tools .admin-calendar-actions { margin: 0 0 0 auto; }
   .admin-calendar-panel { margin-block-start: 32px; }
+  #admin-list-month-nav { margin-block-end: 14px; }
+  #admin-list-month-nav a { background: #3B5496; color: white; }
+  #admin-list-month-nav a:hover { background: #304780; }
+  #admin-list-panel table { width: 100%; border-collapse: collapse; text-align: start; overflow-wrap: anywhere; }
+  #admin-list-panel :is(th, td) { padding: 9px clamp(5px, 1.2vw, 14px); border-bottom: 1px solid #dce4f1; text-align: start; }
+  #admin-list-panel th { background: #E9EDF7; color: #1B3270; }
+  #admin-list-panel small { display: block; }
+  .admin-list-volunteers { color: #7b340b; font-weight: 700; }
   #admin-month-cards[hidden] { display: none; }
   #admin-month-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); overflow-wrap: anywhere; }
   #admin-calendar[data-type="events"] .holiday-card-list li { align-items: start; }
@@ -429,7 +451,7 @@
   #admin-calendar[data-type="events"] #admin-selected-day .form-actions { flex-wrap: nowrap; }
   #admin-selected-day .admin-event-title { color: var(--blue); }
   @media (max-width: 735px) {
-    .console-switch .wrap { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .console-switch .wrap { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .console-switch .admin-tab { flex-direction: column; align-items: center; justify-content: end; min-height: 68px; text-align: center; overflow-wrap: anywhere; }
     .console-switch .admin-tab[aria-selected="true"] { min-height: calc(68px + var(--active-tab-border)); font-size: clamp(14px, 3.8vw, 16px); }
     .console-switch .admin-tab[aria-selected="false"] { font-size: clamp(12px, 3.4vw, 14px); }
@@ -1023,8 +1045,9 @@
   </div>
 </div>
     <div id="admin-calendar-switch" class="calendar-switch console-switch" hidden>
-      <div class="wrap admin-tabs" role="tablist" aria-label="Event types">
-        <button type="button" class="action admin-tab" id="admin-calendar-tab" role="tab" data-type="events" aria-controls="admin-calendar-panel" aria-selected="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path fill="#f3b84e" d="M4 9h12v9H4z"/><path fill="#cc654e" d="m2 10 8-7 8 7z"/><path fill="#306eb0" d="M8 18v-5h4v5ZM10 3V0h5v2h-4v1z"/><path fill="#fffdf8" d="M5.5 11h2v2h-2zm7 0h2v2h-2z"/><path stroke="#38649c" stroke-linecap="round" d="M2 18.5h16"/></svg><span>Calendar events</span></button>
+      <div class="wrap admin-tabs" role="tablist" aria-label="Event views">
+        <button type="button" class="action admin-tab" id="admin-calendar-tab" role="tab" data-type="events" aria-controls="admin-calendar-panel" aria-selected="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path fill="#f3b84e" d="M4 9h12v9H4z"/><path fill="#cc654e" d="m2 10 8-7 8 7z"/><path fill="#306eb0" d="M8 18v-5h4v5ZM10 3V0h5v2h-4v1z"/><path fill="#fffdf8" d="M5.5 11h2v2h-2zm7 0h2v2h-2z"/><path stroke="#38649c" stroke-linecap="round" d="M2 18.5h16"/></svg><span>Calendar view</span></button>
+        <button type="button" class="action admin-tab" id="admin-list-tab" role="tab" data-type="list" aria-controls="admin-list-panel" aria-selected="false" tabindex="-1">List view</button>
         <button type="button" class="action admin-tab" id="admin-suggestions-tab" role="tab" data-type="suggestions" aria-controls="admin-suggestions-panel" aria-selected="false" tabindex="-1"><svg viewBox="0 0 20 20" aria-hidden="true"><path fill="#f3b84e" d="M10 1a6 6 0 0 0-3.6 10.8c.7.5 1 1.4 1 2.2h5.2c0-.8.3-1.7 1-2.2A6 6 0 0 0 10 1Z"/><path fill="#306eb0" d="M7.4 15h5.2v1.5H7.4zm1 2.5h3.2L10 19z"/><path d="M8 7l2 2 2-2" fill="none" stroke="#fffdf8" stroke-width="1.2" stroke-linecap="round"/></svg><span>Suggested events<span id="admin-suggestions-count"></span></span></button>
         <button type="button" class="action admin-tab" id="admin-holidays-tab" role="tab" data-type="holidays" aria-controls="admin-holidays-panel" aria-selected="false" tabindex="-1"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#287cbe"/><path fill="#8ad4a0" d="M8.2 1.4 6 4.5l.8 1.9-2.2 2.4L2 8.3a8 8 0 0 1 6.2-6.9ZM16 3.3l-2 2-.4 2.5 3 2.4 2.2-.3A9 9 0 0 0 16 3.3ZM7.6 9.3l3.1 1.4.4 2 2 1.1-.6 2.6-2.2 2.3-1.6-4.1-2.2-1.3z"/><circle cx="10" cy="10" r="8.5" fill="none" stroke="#28629a"/></svg><span>International celebrations</span></button>
       </div>
@@ -1301,7 +1324,8 @@
   </section>
   <section class="wrap workspace" id="login-page" hidden>
     <div class="section-card editor">
-      <h2>Sign in to manage school events</h2>
+      <h1>School <span class="underlined">events</span></h1>
+      <p>Sign in to manage school events.</p>
       <p id="login-feedback" class="feedback" role="status" hidden></p>
       <a class="action" href="/?view=auth&amp;events=admin">Continue with Google</a>
     </div>
@@ -1404,6 +1428,14 @@
             </div>
           </section>
         </div>
+      </section>
+      <section class="admin-calendar-panel" id="admin-list-panel" role="tabpanel" aria-labelledby="admin-list-tab" hidden>
+        <nav id="admin-list-month-nav" class="holiday-month-nav" aria-label="Previous and next months"></nav>
+        <table aria-label="Events for the selected month" hidden>
+          <thead><tr><th scope="col">Date</th><th scope="col">Event</th><th scope="col">Volunteers<br><small>Applied / needed</small></th></tr></thead>
+          <tbody id="admin-list-rows"></tbody>
+        </table>
+        <p id="admin-list-empty" hidden>No events listed for this month.</p>
       </section>
       <section class="admin-calendar-panel" id="admin-suggestions-panel" role="tabpanel" aria-labelledby="admin-suggestions-tab" hidden>
         <div id="admin-suggestion-list" class="suggestion-list" hidden>
@@ -1517,6 +1549,7 @@
   const mode = detailRoute ? "view" : editRoute ? "add" :
     { "/events/suggest": "suggest", "/events/login": "login", "/events/admin": "admin", "/events/admin/add": "add", "/events/subscription": "subscription" }[path];
   if (mode) {
+    if (["login", "admin", "add"].includes(mode)) document.body.dataset.eventsWorkspace = mode;
     const heading = {
       suggest: "Suggest an event", login: "Admin login", admin: "Manage events", subscription: "School Events email updates",
       view: "Event details",
@@ -1570,6 +1603,7 @@
     const session = eventsApi("session").then(({ signedIn }) => {
       login.hidden = signedIn;
       logout.hidden = !signedIn;
+      if (signedIn && mode === "view") document.body.dataset.eventsWorkspace = mode;
       document.body.toggleAttribute("data-events-admin", signedIn);
       if (signedIn) {
         eventAction.textContent = "Event console";
@@ -2934,7 +2968,7 @@
   async function showEventDetails(eventId) {
     const back = document.querySelector("#back-to-events");
     const returnPath = calendarEmbed ? readReturnPath("/events") : readReturnPath("/events/admin", "/events");
-    const calendarPath = calendarEmbed ? "/events/?embed=calendar" : "/events";
+    const calendarPath = calendarEmbed ? "/events/?embed=calendar" : "/events/admin";
     back.href = returnPath ?? calendarPath;
     if (returnPath) {
       if (returnPath.startsWith("/events/admin")) back.querySelector(".back-label").textContent = "back to event console";
@@ -2961,14 +2995,15 @@
       const dateKey = event.event_date.slice(0, 7);
       const date = new Date(event.event_date + "T00:00:00Z");
       const month = Number(dateKey.slice(5));
-      if (!returnPath) back.href = calendarPath + "#" + dateKey;
+      const adminPeriod = calendarPath + "?tab=events&period=" + dateKey;
+      if (!returnPath) back.href = calendarEmbed ? calendarPath + "#" + dateKey : adminPeriod + "&month=all";
       const monthLink = document.querySelector("#back-to-event-month");
       monthLink.textContent = calendarMonthName.format(date);
-      monthLink.href = calendarPath + calendarDayHash("#" + dateKey + "-month", date.getUTCDate());
+      monthLink.href = calendarEmbed ? calendarPath + calendarDayHash("#" + dateKey + "-month", date.getUTCDate()) : adminPeriod + "&day=" + date.getUTCDate();
       monthLink.hidden = false;
       const termLink = document.querySelector("#back-to-event-term");
       termLink.textContent = "Term " + termViewOf(month) + " " + date.getUTCFullYear();
-      termLink.href = calendarPath + "#" + dateKey + "-calendar";
+      termLink.href = calendarEmbed ? calendarPath + "#" + dateKey + "-calendar" : adminPeriod + "&month=all";
       termLink.hidden = false;
       const detailLocation = document.querySelector("#detail-location");
       detailLocation.textContent = event.location ? "Location: " + event.location : "";
@@ -3700,7 +3735,12 @@
     const submissionIso = new Intl.DateTimeFormat("sv-SE", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: "Europe/London" });
     const tabs = [...get("admin-calendar-switch").querySelectorAll('[role="tab"]')];
     const yearFilter = get("admin-year");
+    const currentYear = Number(submissionIso.format(new Date()).slice(0, 4));
     const years = [...yearFilter.options].map(option => Number(option.value));
+    for (let extraYear = years.at(-1) + 1; extraYear <= currentYear; extraYear++) {
+      years.push(extraYear);
+      yearFilter.add(new Option(String(extraYear)));
+    }
     const termButtons = [...get("admin-period-filters").querySelectorAll("[data-term]")];
     const previousTerm = get("admin-previous-term");
     const nextTerm = get("admin-next-term");
@@ -3716,6 +3756,11 @@
     const monthView = get("admin-month");
     const monthGrid = get("admin-month-days");
     const dayPanel = get("admin-selected-day");
+    const listNav = get("admin-list-month-nav");
+    const eventRows = get("admin-list-rows");
+    const eventTable = eventRows.closest("table");
+    const emptyEventList = get("admin-list-empty");
+    const volunteerCounts = new Map();
     const suggestionCount = get("admin-suggestions-count");
     const suggestionPanel = get("admin-suggestions-panel");
     const suggestionList = get("admin-suggestion-list");
@@ -3737,7 +3782,7 @@
     const lastMonth = { 1: 1, 2: 11 };
 
     function monthsForTerm(type = selectedType, termNumber = term) {
-      return (type === "holidays" ? celebrationMonths : termMonths)[termNumber];
+      return (type === "holidays" || type === "list" ? celebrationMonths : termMonths)[termNumber];
     }
 
     function adminPath(targetYear, targetTerm, targetMonth, targetDay, type = selectedType, suggestionId = null) {
@@ -3780,7 +3825,10 @@
     function selectTab(tab) {
       const type = tab.dataset.type;
       if (type !== selectedType) {
-        const targetMonth = type !== "suggestions" && monthsForTerm(type).includes(month) ? month : null;
+        const available = monthsForTerm(type);
+        const currentMonth = Number(ukDate.slice(5, 7));
+        const targetMonth = type !== "suggestions" && available.includes(month) ? month :
+          type === "list" ? (available.includes(currentMonth) ? currentMonth : available[0]) : null;
         navigate(adminPath(year, term, targetMonth, targetMonth ? day : null, type));
       }
       tab.focus();
@@ -4028,6 +4076,48 @@
       renderDay(day ?? (records.length ? Number(records[0].date.slice(8)) : 1));
     }
 
+    function renderEventList(records) {
+      renderMonthNavigation(listNav, years, [...celebrationMonths[1], ...celebrationMonths[2]], year, month,
+        (targetYear, targetMonth) => adminPath(targetYear, termViewOf(targetMonth), targetMonth, null, "list"));
+      eventTable.hidden = !records.length;
+      emptyEventList.hidden = !calendarEvents || records.length > 0;
+      const countTargets = [];
+      eventRows.replaceChildren(...records.map(({ record, date }) => {
+        const row = calendarElement("tr");
+        const dateCell = calendarElement("td", null, dateFormat.format(new Date(date + "T00:00:00Z")));
+        if (record.event_time) dateCell.append(calendarElement("small", null, record.event_time));
+        const eventCell = calendarElement("td");
+        const link = calendarElement("a", "admin-event-title", record.name);
+        link.href = withReturn("/events/view/" + encodeURIComponent(record.id), adminReturnPath());
+        eventCell.append(link, calendarElement("small", null, [eventStatusLabel(record.status), groupLabel(record.year_groups)].filter(Boolean).join(" · ")));
+        const required = record.event_type === "planning_session" ? 0 : Number(record.volunteers_required) || 0;
+        const count = calendarElement("td", required > 0 ? "admin-list-volunteers" : null, required > 0 ? "… / " + required : "—");
+        if (required > 0) countTargets.push({ record, count, required });
+        row.append(dateCell, eventCell, count);
+        return row;
+      }));
+      void loadVolunteerCounts(countTargets);
+    }
+
+    async function loadVolunteerCounts(targets) {
+      for (let offset = 0; offset < targets.length; offset += 4) {
+        if (!targets[offset].count.isConnected) return;
+        await Promise.all(targets.slice(offset, offset + 4).map(async ({ record, count, required }) => {
+          if (!volunteerCounts.has(record.id)) {
+            volunteerCounts.set(record.id, eventsApi("admin/events/" + encodeURIComponent(record.id) + "/volunteers?count=1"));
+          }
+          const pending = volunteerCounts.get(record.id);
+          try {
+            const result = await pending;
+            count.textContent = result.count + " / " + required;
+          } catch {
+            if (volunteerCounts.get(record.id) === pending) volunteerCounts.delete(record.id);
+            count.textContent = "Unavailable / " + required;
+          }
+        }));
+      }
+    }
+
     function renderCalendar() {
       const matchingSuggestions = suggestions?.filter(record => {
         const date = submissionIso.format(new Date(record.created_at));
@@ -4047,14 +4137,19 @@
       monthCards.hidden = Boolean(month);
       monthView.hidden = !month;
       monthSummary.hidden = !month;
-      const actionsParent = month ? monthTools : filterRow;
+      const actionsParent = month && selectedType !== "list" ? monthTools : filterRow;
       if (actions.parentElement !== actionsParent) actionsParent.append(actions);
       if (month) {
         const monthly = records.filter(({date}) => Number(date.slice(5, 7)) === month);
         const unit = selectedType === "holidays" ? "celebration" : "event";
         monthCount.hidden = !list;
         monthCount.textContent = monthly.length + "\u00a0" + unit + (monthly.length === 1 ? "" : "s");
-        renderMonth(monthly);
+        if (selectedType === "list") {
+          get("admin-month-heading").textContent = calendarFormatter({ month: "long", year: "numeric" }).format(calendarDate(year, month, 1));
+          renderEventList(monthly);
+        } else {
+          renderMonth(monthly);
+        }
       } else {
         renderTerm(months, records);
       }
@@ -4072,10 +4167,10 @@
       const requestedMonth = Number(period.slice(5, 7));
       term = termViewOf(requestedMonth);
       const months = monthsForTerm();
-      month = selectedType !== "suggestions" && validPeriod && params.get("month") !== "all"
-        ? (months.includes(requestedMonth) ? requestedMonth : months.at(-1)) : null;
+      const showMonth = selectedType === "list" || (selectedType !== "suggestions" && validPeriod && params.get("month") !== "all");
+      month = showMonth ? (months.includes(requestedMonth) ? requestedMonth : months.at(-1)) : null;
       selectedSuggestion = selectedType === "suggestions" ? params.get("suggestion") : null;
-      day = month ? validCalendarDay(params.get("day"), year, month) : null;
+      day = month && selectedType !== "list" ? validCalendarDay(params.get("day"), year, month) : null;
       if (month) lastMonth[term] = month;
 
       for (const tab of tabs) {
@@ -4084,7 +4179,7 @@
         tab.tabIndex = selected ? 0 : -1;
         get(tab.getAttribute("aria-controls")).hidden = !selected;
       }
-      if (selectedType !== "suggestions") {
+      if (selectedType !== "suggestions" && selectedType !== "list") {
         calendar.dataset.type = selectedType;
         get(selectedTab.getAttribute("aria-controls")).append(calendar);
       }
@@ -4092,11 +4187,11 @@
       termButtons.forEach(button => {
         const first = button.dataset.term === "1";
         button.setAttribute("aria-pressed", String(Number(button.dataset.term) === term));
-        button.setAttribute("aria-label", first ? (selectedType === "holidays" ? "Term 1, January to August" : "Term 1, January to June") : "Term 2, September to December");
+        button.setAttribute("aria-label", first ? (selectedType === "holidays" || selectedType === "list" ? "Term 1, January to August" : "Term 1, January to June") : "Term 2, September to December");
       });
       previousTerm.disabled = year === years[0] && term === 1;
       nextTerm.disabled = year === years.at(-1) && term === 2;
-      addEvent.hidden = selectedType !== "events";
+      addEvent.hidden = selectedType !== "events" && selectedType !== "list";
       addEvent.href = withReturn("/events/admin/add", adminReturnPath());
       addCelebration.hidden = selectedType !== "holidays";
       actions.hidden = selectedType === "suggestions";
@@ -4109,7 +4204,7 @@
     nextTerm.addEventListener("click", () => stepTerm(1));
     yearFilter.addEventListener("change", () => selectPeriod(Number(yearFilter.value), term));
     termButtons.forEach(button => button.addEventListener("click", () => selectPeriod(year, Number(button.dataset.term))));
-    calendar.addEventListener("click", event => {
+    function navigateCalendarMonth(event) {
       const link = event.target.closest(".holiday-month-card, .holiday-month-nav a, #admin-back-to-term");
       if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -4119,7 +4214,9 @@
         if (month) target.tabIndex = -1;
         target.focus({preventScroll:true});
       }
-    });
+    }
+    calendar.addEventListener("click", navigateCalendarMonth);
+    listNav.addEventListener("click", navigateCalendarMonth);
     suggestionPanel.addEventListener("click", event => {
       const link = event.target.closest(".admin-suggestion-link, #admin-back-to-suggestions");
       if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -4135,6 +4232,7 @@
     async function loadLists(message = "") {
       try {
         const data = await eventsApi("admin");
+        volunteerCounts.clear();
         calendarEvents = data.events;
         suggestions = [...data.suggestions].sort((a, b) =>
           (a.preferred_month ?? 13) - (b.preferred_month ?? 13) || Date.parse(a.created_at) - Date.parse(b.created_at));
