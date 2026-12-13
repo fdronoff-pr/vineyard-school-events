@@ -17,6 +17,8 @@
   :root {
     color-scheme: light;
     --blue: #0848ac;
+    --control-navy: #1B3270;
+    --calendar-heading-fill: #E9EDF7;
     --calendar-border: #7590BF;
     --ink: #112051;
     --muted: #485778;
@@ -45,17 +47,18 @@
   :focus-visible { outline: 3px solid #a16b00; outline-offset: 3px; }
   select.year-control[data-pointer-focus]:focus { outline: none; }
   .wrap { width: min(100%, 1430px); margin-inline: auto; padding-inline: var(--gutter); }
-  .brand { background: #1B3270; color: white; }
-  body[data-events-workspace] .brand .lockup {
+  .brand { background: var(--control-navy); color: white; }
+  body[data-events-workspace="login"] .brand .lockup {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     gap: 8px;
   }
-  body[data-events-workspace] .brand .school-logo { grid-column: 2; }
-  body[data-events-workspace] .brand-actions { grid-column: 3; }
+  body[data-events-workspace="login"] .brand .school-logo { grid-column: 2; }
+  body[data-events-workspace="login"] .brand-actions { grid-column: 3; }
   body[data-events-workspace] #event-action,
   body[data-events-workspace] #login-link,
   body[data-events-workspace="login"] main > .hero { display: none; }
+  #logout-button { background: var(--control-navy); color: white; border-color: white; }
   #login-page { text-align: center; padding-block: clamp(32px, 8vw, 76px); }
   #login-page .editor { max-width: 430px; margin-inline: auto; background: white; }
   #login-page .editor h1 { font-size: clamp(29px, 5vw, 39px); }
@@ -64,8 +67,8 @@
   .calendar-embed-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding-block: 16px 0; }
   .calendar-embed-actions[hidden], .calendar-embed-print-heading[hidden] { display: none; }
   .calendar-embed-actions .action { padding: 6px 12px; font-size: 14px; }
-  .calendar-embed-actions > button { display: inline-flex; align-items: center; gap: 6px; background: #f1f5f8; }
-  .calendar-embed-actions > button:hover { background: #e6eef5; }
+  .calendar-embed-actions > button { display: inline-flex; align-items: center; gap: 6px; }
+  .calendar-embed-actions > button:hover { background: #304780; }
   .calendar-embed-actions > button svg { width: 16px; height: 16px; flex: none; }
   .calendar-embed-filter { position: relative; }
   .calendar-embed-filter summary { cursor: pointer; display: list-item; }
@@ -213,7 +216,7 @@
   .intro { margin: 11.5px 0 0; color: var(--muted); font-size: 14px; }
   .filters { display: grid; grid-template-columns: 32px minmax(0, 1fr) 32px; gap: 4px; align-items: center; width: max(200px, calc((100cqw - var(--calendar-gap)) * .29)); margin-top: 46px; }
   .term-controls { display: flex; gap: 8px; }
-  .term-arrow { display: grid; place-items: center; height: 45px; padding: 0; border: 0; background: transparent; color: var(--blue); cursor: pointer; }
+  .term-arrow { display: grid; place-items: center; height: 45px; padding: 0; border: 0; background: transparent; color: var(--control-navy); cursor: pointer; }
   .term-arrow::before { content: ""; width: 12px; height: 12px; border-block-start: 3px solid currentColor; border-inline-end: 3px solid currentColor; border-radius: 1px; transform: rotate(45deg); }
   #previous-term::before, #admin-previous-term::before { transform: rotate(-135deg); }
   .term-arrow:hover:enabled { color: var(--ink); }
@@ -229,7 +232,7 @@
   }
   .term-controls .terms { flex: 2 1 146px; }
   .term-controls .terms button { flex: 1; min-width: 0; padding-inline: 7px; font-size: 14px; white-space: nowrap; }
-  .terms { display: inline-flex; min-height: 45px; border: 1px solid var(--blue); border-radius: 11px; background: var(--term-idle); font-weight: bold; }
+  .terms { display: inline-flex; min-height: 45px; border: 1px solid var(--control-navy); border-radius: 11px; background: var(--term-idle); font-weight: bold; }
   select.year-control {
     --year-inset: 35px;
     background-color: transparent;
@@ -248,14 +251,11 @@
       background-position: left calc(var(--year-inset) + 4ch + 9px) center;
     }
   }
-  .terms button { background: transparent; border: 0; min-width: 92px; min-height: 43px; padding: 7px 13px; color: var(--blue); font-weight: bold; }
+  .terms button { background: transparent; border: 0; min-width: 92px; min-height: 43px; padding: 7px 13px; color: var(--control-navy); font-weight: bold; }
   .terms button:first-child { border-radius: 9px 0 0 9px; }
   .terms button:last-child { border-radius: 0 9px 9px 0; }
-  .terms button + button { border-left: 1px solid var(--blue); }
-  .terms button[aria-pressed="true"] { background: var(--blue); color: white; border-color: var(--blue); }
-  #school-filters .terms { border-color: #3B5496; }
-  #school-filters .terms button { color: #fff; }
-  #school-filters .terms button[aria-pressed="true"] { background: #3B5496; }
+  .terms button + button { border-left: 1px solid var(--control-navy); }
+  .terms button[aria-pressed="true"] { background: var(--control-navy); color: white; border-color: var(--control-navy); }
   #school-filters .terms button[aria-pressed="false"] { background: #F4F6FB; color: rgb(27 50 112 / 80%); }
   #school-filters .terms button[aria-pressed="false"]:hover { text-decoration: underline; }
   .terms button:hover:not([aria-pressed="true"]) { background: #dbeaf6; }
@@ -325,10 +325,10 @@
   .school-logo { display: inline-flex; align-items: center; gap: inherit; color: inherit; text-decoration: none; }
   .brand-actions [hidden] { display: none; }
   .brand-actions { display: flex; gap: 8px; margin-inline-start: auto; }
-  .action { display: inline-block; border: 1px solid var(--blue); border-radius: 9px; padding: 9px 14px; background: var(--blue); color: white; font: inherit; font-weight: bold; text-decoration: none; text-align: center; }
-  .action-secondary { background: white; color: var(--blue); }
+  .action { display: inline-block; border: 1px solid var(--control-navy); border-radius: 9px; padding: 9px 14px; background: var(--control-navy); color: white; font: inherit; font-weight: bold; text-decoration: none; text-align: center; }
+  .action-secondary { background: white; color: var(--control-navy); }
   .action-outline { background: transparent; color: inherit; border-color: currentColor; }
-  .action-danger { color: #8b2535; border-color: #8b2535; background: transparent; }
+  .action-danger { color: var(--control-navy); border-color: var(--control-navy); background: transparent; }
   .action:disabled { opacity: .65; }
   .action:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #b36b05; outline-offset: 3px; }
   .workspace { padding-block: 32px 56px; }
@@ -412,7 +412,7 @@
   #school-calendar-summary .calendar-month-summary { align-items: center; }
   #school-calendar-status-key { display: flex; margin: 0 0 6px; }
   .calendar-month-title { margin: 0; color: #141414; font: 700 18px/1.2 "Open Sans", Arial, sans-serif; }
-  #school-calendar-heading { color: #1B3270; }
+  :is(#school-calendar-heading, #admin-month-heading) { color: var(--control-navy); }
   .calendar-month-count { margin: 0; color: #526582; }
   .calendar-period-summary.is-month .calendar-month-count { padding-inline-start: 8px; border-inline-start: 1px solid var(--rule); color: #626c78; }
   @media (max-width: 620px) {
@@ -443,11 +443,12 @@
   .calendar-month-tools .admin-calendar-actions { margin: 0 0 0 auto; }
   .admin-calendar-panel { margin-block-start: 32px; }
   #admin-list-month-nav { margin-block-end: 14px; }
-  #admin-list-month-nav a { background: #3B5496; color: white; }
-  #admin-list-month-nav a:hover { background: #304780; }
   #admin-list-panel table { width: 100%; border-collapse: collapse; text-align: start; overflow-wrap: anywhere; }
   #admin-list-panel :is(th, td) { padding: 9px clamp(5px, 1.2vw, 14px); border-bottom: 1px solid #dce4f1; text-align: start; }
-  #admin-list-panel th { background: #E9EDF7; color: #1B3270; }
+  #admin-list-panel th { background: var(--calendar-heading-fill); color: var(--control-navy); }
+  #admin-list-panel :is(th, td):first-child { width: 1%; white-space: nowrap; padding-inline-end: 4px; }
+  #admin-list-panel :is(th, td):nth-child(2) { padding-inline-start: 7px; }
+  #admin-list-panel :is(th, td):last-child { width: 26%; }
   #admin-list-panel small { display: block; }
   .admin-list-volunteers { color: #7b340b; font-weight: 700; }
   #admin-month-cards[hidden] { display: none; }
@@ -458,7 +459,7 @@
   #admin-calendar[data-type="events"] #admin-selected-day .form-actions { flex-wrap: nowrap; }
   #admin-selected-day .admin-event-title { color: var(--blue); }
   @media (max-width: 735px) {
-    .console-switch .wrap { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .console-switch .wrap { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .console-switch .admin-tab { flex-direction: column; align-items: center; justify-content: end; min-height: 68px; text-align: center; overflow-wrap: anywhere; }
     .console-switch .admin-tab[aria-selected="true"] { min-height: calc(68px + var(--active-tab-border)); font-size: clamp(14px, 3.8vw, 16px); }
     .console-switch .admin-tab[aria-selected="false"] { font-size: clamp(12px, 3.4vw, 14px); }
@@ -573,7 +574,7 @@
   .calendar-switch {
     --active-tab-border: 2px;
     --tab-height: 43px;
-    --tab-text: #000;
+    --tab-text: var(--control-navy);
     position: relative;
     padding-block-end: var(--active-tab-border);
   }
@@ -585,6 +586,7 @@
     pointer-events: none;
   }
   .calendar-switch[hidden], [hidden].holidays-page, .holiday-year-view[hidden], .holiday-month-view[hidden] { display: none; }
+  .calendar-switch .admin-tab[hidden] { display: none; }
   .calendar-switch .wrap { display: flex; align-items: stretch; gap: 6px; padding-block-start: 11px; }
   .calendar-switch .admin-tab { display: flex; align-items: end; border: var(--active-tab-border) solid var(--calendar-border); border-bottom: 0; gap: 6px; min-height: var(--tab-height); padding: 10px 12px; color: var(--tab-text); font-size: 18px; line-height: 1.15; white-space: nowrap; }
   .calendar-switch .admin-tab[aria-selected="false"] {
@@ -652,7 +654,8 @@
   #school-calendar-months .holiday-card-list li { align-items: start; }
   .school-term-event-name { padding-top: 3px; }
   #school-calendar-months .holiday-month-card { position: relative; }
-  #school-calendar-months .holiday-card-heading { background: #E9EDF7; color: #1B3270; text-decoration: none; }
+  #school-calendar-months .holiday-card-heading { background: var(--calendar-heading-fill); color: var(--control-navy); text-decoration: none; }
+  #admin-month-cards .holiday-card-heading { color: var(--control-navy); }
   #school-calendar-months .holiday-card-heading:is(:hover, :focus-visible) { background: #DCE4F3; }
   #school-calendar-months .holiday-card-arrow { border-color: #B7C4DF; background: transparent; color: inherit; }
   #school-calendar-months .holiday-card-heading::after { content: ""; position: absolute; inset: 0; }
@@ -687,8 +690,8 @@
     }
   }
   .holiday-month-nav { display: flex; gap: 8px; }
-  #school-calendar-month-nav a { background: #3B5496; color: #fff; }
-  #school-calendar-month-nav a:hover { background: #304780; }
+  :is(#school-calendar-month-nav, #admin-month-nav, #admin-list-month-nav) a { background: var(--control-navy); color: white; }
+  :is(#school-calendar-month-nav, #admin-month-nav, #admin-list-month-nav) a:hover { background: #304780; }
   .holiday-month-nav a { flex: 1 1 0; min-width: 0; padding: 6px; text-align: center; border: 1px solid #dce4f1; border-radius: 7px; background: var(--term-idle); color: #344e8b; text-decoration: none; font-size: 14px; font-weight: bold; }
   .calendar-month-layout {
     display: grid;
@@ -760,7 +763,7 @@
   }
   .holiday-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); overflow: hidden; border: 1px solid #dce4f1; border-radius: 12px; background: white; }
   .holiday-weekday { padding: 9px 0; text-align: center; background: white; color: #526582; font-size: 13px; font-weight: bold; }
-  #school-calendar-days .holiday-weekday { background: #E9EDF7; }
+  :is(#school-calendar-days, #admin-month-days) .holiday-weekday { background: var(--calendar-heading-fill); }
   .calendar-print-month-grid .holiday-weekday { background: #f5f6f8; }
   .celebration-add { display: none; }
   body[data-events-admin] .celebration-add { display: block; margin-top: 8px; }
@@ -1048,7 +1051,7 @@
       <div class="wrap admin-tabs" role="tablist" aria-label="Event views">
         <button type="button" class="action admin-tab" id="admin-calendar-tab" role="tab" data-type="events" aria-controls="admin-calendar-panel" aria-selected="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path fill="#f3b84e" d="M4 9h12v9H4z"/><path fill="#cc654e" d="m2 10 8-7 8 7z"/><path fill="#306eb0" d="M8 18v-5h4v5ZM10 3V0h5v2h-4v1z"/><path fill="#fffdf8" d="M5.5 11h2v2h-2zm7 0h2v2h-2z"/><path stroke="#38649c" stroke-linecap="round" d="M2 18.5h16"/></svg><span>Calendar view</span></button>
         <button type="button" class="action admin-tab" id="admin-list-tab" role="tab" data-type="list" aria-controls="admin-list-panel" aria-selected="false" tabindex="-1">List view</button>
-        <button type="button" class="action admin-tab" id="admin-suggestions-tab" role="tab" data-type="suggestions" aria-controls="admin-suggestions-panel" aria-selected="false" tabindex="-1"><svg viewBox="0 0 20 20" aria-hidden="true"><path fill="#f3b84e" d="M10 1a6 6 0 0 0-3.6 10.8c.7.5 1 1.4 1 2.2h5.2c0-.8.3-1.7 1-2.2A6 6 0 0 0 10 1Z"/><path fill="#306eb0" d="M7.4 15h5.2v1.5H7.4zm1 2.5h3.2L10 19z"/><path d="M8 7l2 2 2-2" fill="none" stroke="#fffdf8" stroke-width="1.2" stroke-linecap="round"/></svg><span>Suggested events<span id="admin-suggestions-count"></span></span></button>
+        <button type="button" class="action admin-tab" id="admin-suggestions-tab" hidden role="tab" data-type="suggestions" aria-controls="admin-suggestions-panel" aria-selected="false" tabindex="-1"><svg viewBox="0 0 20 20" aria-hidden="true"><path fill="#f3b84e" d="M10 1a6 6 0 0 0-3.6 10.8c.7.5 1 1.4 1 2.2h5.2c0-.8.3-1.7 1-2.2A6 6 0 0 0 10 1Z"/><path fill="#306eb0" d="M7.4 15h5.2v1.5H7.4zm1 2.5h3.2L10 19z"/><path d="M8 7l2 2 2-2" fill="none" stroke="#fffdf8" stroke-width="1.2" stroke-linecap="round"/></svg><span>Suggested events<span id="admin-suggestions-count"></span></span></button>
         <button type="button" class="action admin-tab" id="admin-holidays-tab" role="tab" data-type="holidays" aria-controls="admin-holidays-panel" aria-selected="false" tabindex="-1"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#287cbe"/><path fill="#8ad4a0" d="M8.2 1.4 6 4.5l.8 1.9-2.2 2.4L2 8.3a8 8 0 0 1 6.2-6.9ZM16 3.3l-2 2-.4 2.5 3 2.4 2.2-.3A9 9 0 0 0 16 3.3ZM7.6 9.3l3.1 1.4.4 2 2 1.1-.6 2.6-2.2 2.3-1.6-4.1-2.2-1.3z"/><circle cx="10" cy="10" r="8.5" fill="none" stroke="#28629a"/></svg><span>International celebrations</span></button>
       </div>
     </div>
@@ -1583,10 +1586,12 @@
       add: editRoute ? "Edit event" : new URLSearchParams(location.search).has("suggestion") ? "Create event from suggestion" : "Add an event",
     }[mode];
     document.title = heading + " | Vineyard School Events";
-    document.querySelector("#title").textContent = heading;
+    if (mode !== "admin") {
+      document.querySelector("#title").textContent = heading;
+      document.querySelector(".intro").hidden = true;
+    }
     document.querySelector("#calendar-switch").hidden = true;
     document.querySelector("#admin-calendar-switch").hidden = mode !== "admin";
-    document.querySelector(".intro").hidden = true;
     document.querySelector("#school-filters").hidden = true;
     document.querySelector("#calendar-page").hidden = true;
     document.querySelector("#" + mode + "-page").hidden = false;
@@ -3836,10 +3841,11 @@
       tab.focus();
     }
 
-    for (const [index, tab] of tabs.entries()) {
+    const visibleTabs = tabs.filter(tab => !tab.hidden);
+    for (const [index, tab] of visibleTabs.entries()) {
       tab.addEventListener("click", () => selectTab(tab));
       tab.addEventListener("keydown", event => {
-        const target = { ArrowLeft: tabs.at(index - 1), ArrowRight: tabs[(index + 1) % tabs.length], Home: tabs[0], End: tabs.at(-1) }[event.key];
+        const target = { ArrowLeft: visibleTabs.at(index - 1), ArrowRight: visibleTabs[(index + 1) % visibleTabs.length], Home: visibleTabs[0], End: visibleTabs.at(-1) }[event.key];
         if (!target) return;
         event.preventDefault();
         selectTab(target);
