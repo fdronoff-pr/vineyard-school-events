@@ -238,7 +238,11 @@
   .terms button:last-child { border-radius: 0 9px 9px 0; }
   .terms button + button { border-left: 1px solid var(--blue); }
   .terms button[aria-pressed="true"] { background: var(--blue); color: white; border-color: var(--blue); }
-  #school-filters .terms button[aria-pressed="true"] { background: #527FC5; }
+  #school-filters .terms { border-color: #3B5496; }
+  #school-filters .terms button { color: #fff; }
+  #school-filters .terms button[aria-pressed="true"] { background: #3B5496; }
+  #school-filters .terms button[aria-pressed="false"] { background: #6276AB; }
+  #school-filters .terms button[aria-pressed="false"]:hover { text-decoration: underline; }
   .terms button:hover:not([aria-pressed="true"]) { background: #dbeaf6; }
   .hero-art { width: 100%; align-self: end; margin-bottom: -3px; }
   :root { --calendar-gap: 40px; }
@@ -605,9 +609,9 @@
   #school-calendar-months .holiday-card-list li { align-items: start; }
   .school-term-event-name { padding-top: 3px; }
   #school-calendar-months .holiday-month-card { position: relative; }
-  #school-calendar-months .holiday-card-heading { background: #527FC5; color: #fff; text-decoration: none; }
-  #school-calendar-months .holiday-card-heading:is(:hover, :focus-visible) { background: #5178B4; }
-  #school-calendar-months .holiday-card-arrow { border-color: rgb(255 255 255 / 55%); background: transparent; color: inherit; }
+  #school-calendar-months .holiday-card-heading { background: #E9EDF7; color: #1B3270; text-decoration: none; }
+  #school-calendar-months .holiday-card-heading:is(:hover, :focus-visible) { background: #DCE4F3; }
+  #school-calendar-months .holiday-card-arrow { border-color: #B7C4DF; background: transparent; color: inherit; }
   #school-calendar-months .holiday-card-heading::after { content: ""; position: absolute; inset: 0; }
   #school-calendar-months .school-term-event-name[href] { position: relative; color: inherit; text-decoration: none; }
   #school-calendar-months .school-term-event-name[href]:hover,
@@ -640,8 +644,8 @@
     }
   }
   .holiday-month-nav { display: flex; gap: 8px; }
-  #school-calendar-month-nav a { background: #527FC5; color: #fff; }
-  #school-calendar-month-nav a:hover { background: #5178B4; }
+  #school-calendar-month-nav a { background: #3B5496; color: #fff; }
+  #school-calendar-month-nav a:hover { background: #304780; }
   .holiday-month-nav a { flex: 1 1 0; min-width: 0; padding: 6px; text-align: center; border: 1px solid #dce4f1; border-radius: 7px; background: var(--term-idle); color: #344e8b; text-decoration: none; font-size: 14px; font-weight: bold; }
   .calendar-month-layout {
     display: grid;
