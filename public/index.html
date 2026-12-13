@@ -17,7 +17,8 @@
   :root {
     color-scheme: light;
     --blue: #0848ac;
-    --control-navy: #1B3270;
+    --heading-navy: #1B3270;
+    --control-blue: #3B5496;
     --calendar-heading-fill: #E9EDF7;
     --calendar-border: #7590BF;
     --ink: #112051;
@@ -47,7 +48,7 @@
   :focus-visible { outline: 3px solid #a16b00; outline-offset: 3px; }
   select.year-control[data-pointer-focus]:focus { outline: none; }
   .wrap { width: min(100%, 1430px); margin-inline: auto; padding-inline: var(--gutter); }
-  .brand { background: var(--control-navy); color: white; }
+  .brand { background: var(--heading-navy); color: white; }
   body[data-events-workspace="login"] .brand .lockup {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -58,7 +59,7 @@
   body[data-events-workspace] #event-action,
   body[data-events-workspace] #login-link,
   body[data-events-workspace="login"] main > .hero { display: none; }
-  #logout-button { background: var(--control-navy); color: white; border-color: white; }
+  #logout-button { background: var(--control-blue); color: white; border-color: white; }
   #login-page { text-align: center; padding-block: clamp(32px, 8vw, 76px); }
   #login-page .editor { max-width: 430px; margin-inline: auto; background: white; }
   #login-page .editor h1 { font-size: clamp(29px, 5vw, 39px); }
@@ -72,6 +73,7 @@
   .calendar-embed-actions > button svg { width: 16px; height: 16px; flex: none; }
   .calendar-embed-filter { position: relative; }
   .calendar-embed-filter summary { cursor: pointer; display: list-item; }
+  .calendar-embed-filter input { accent-color: var(--control-blue); }
   .calendar-embed-filter ul { position: absolute; inset: 100% 0 auto auto; z-index: 3;
     min-width: 175px; margin: 4px 0 0; padding: 8px 12px; list-style: none; background: white;
     border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 4px 14px #1120511a; }
@@ -216,7 +218,7 @@
   .intro { margin: 11.5px 0 0; color: var(--muted); font-size: 14px; }
   .filters { display: grid; grid-template-columns: 32px minmax(0, 1fr) 32px; gap: 4px; align-items: center; width: max(200px, calc((100cqw - var(--calendar-gap)) * .29)); margin-top: 46px; }
   .term-controls { display: flex; gap: 8px; }
-  .term-arrow { display: grid; place-items: center; height: 45px; padding: 0; border: 0; background: transparent; color: var(--control-navy); cursor: pointer; }
+  .term-arrow { display: grid; place-items: center; height: 45px; padding: 0; border: 0; background: transparent; color: var(--control-blue); cursor: pointer; }
   .term-arrow::before { content: ""; width: 12px; height: 12px; border-block-start: 3px solid currentColor; border-inline-end: 3px solid currentColor; border-radius: 1px; transform: rotate(45deg); }
   #previous-term::before, #admin-previous-term::before { transform: rotate(-135deg); }
   .term-arrow:hover:enabled { color: var(--ink); }
@@ -232,7 +234,7 @@
   }
   .term-controls .terms { flex: 2 1 146px; }
   .term-controls .terms button { flex: 1; min-width: 0; padding-inline: 7px; font-size: 14px; white-space: nowrap; }
-  .terms { display: inline-flex; min-height: 45px; border: 1px solid var(--control-navy); border-radius: 11px; background: var(--term-idle); font-weight: bold; }
+  .terms { display: inline-flex; min-height: 45px; border: 1px solid var(--control-blue); border-radius: 11px; background: var(--term-idle); font-weight: bold; }
   select.year-control {
     --year-inset: 35px;
     background-color: transparent;
@@ -240,23 +242,23 @@
     border-radius: 9px;
     min-height: 45px;
     padding: 0 0 0 var(--year-inset);
-    color: #1B3270;
+    color: var(--control-blue);
     font-size: 22px;
     font-weight: 650;
   }
   @media (forced-colors: none) {
     select.year-control {
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 10'%3E%3Cpath d='M1.5 2 8 8l6.5-6' fill='none' stroke='%230c46a5' stroke-width='2.6'/%3E%3C/svg%3E");
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 10'%3E%3Cpath d='M1.5 2 8 8l6.5-6' fill='none' stroke='%233B5496' stroke-width='2.6'/%3E%3C/svg%3E");
       background-size: 16px 10px;
       background-position: left calc(var(--year-inset) + 4ch + 9px) center;
     }
   }
-  .terms button { background: transparent; border: 0; min-width: 92px; min-height: 43px; padding: 7px 13px; color: var(--control-navy); font-weight: bold; }
+  .terms button { background: transparent; border: 0; min-width: 92px; min-height: 43px; padding: 7px 13px; color: var(--control-blue); font-weight: bold; }
   .terms button:first-child { border-radius: 9px 0 0 9px; }
   .terms button:last-child { border-radius: 0 9px 9px 0; }
-  .terms button + button { border-left: 1px solid var(--control-navy); }
-  .terms button[aria-pressed="true"] { background: var(--control-navy); color: white; border-color: var(--control-navy); }
-  #school-filters .terms button[aria-pressed="false"] { background: #F4F6FB; color: rgb(27 50 112 / 80%); }
+  .terms button + button { border-left: 1px solid var(--control-blue); }
+  .terms button[aria-pressed="true"] { background: var(--control-blue); color: white; border-color: var(--control-blue); }
+  #school-filters .terms button[aria-pressed="false"] { background: #F4F6FB; color: color-mix(in srgb, var(--control-blue) 80%, transparent); }
   #school-filters .terms button[aria-pressed="false"]:hover { text-decoration: underline; }
   .terms button:hover:not([aria-pressed="true"]) { background: #dbeaf6; }
   .hero-art { width: 100%; align-self: end; margin-bottom: -3px; }
@@ -325,10 +327,10 @@
   .school-logo { display: inline-flex; align-items: center; gap: inherit; color: inherit; text-decoration: none; }
   .brand-actions [hidden] { display: none; }
   .brand-actions { display: flex; gap: 8px; margin-inline-start: auto; }
-  .action { display: inline-block; border: 1px solid var(--control-navy); border-radius: 9px; padding: 9px 14px; background: var(--control-navy); color: white; font: inherit; font-weight: bold; text-decoration: none; text-align: center; }
-  .action-secondary { background: white; color: var(--control-navy); }
+  .action { display: inline-block; border: 1px solid var(--control-blue); border-radius: 9px; padding: 9px 14px; background: var(--control-blue); color: white; font: inherit; font-weight: bold; text-decoration: none; text-align: center; }
+  .action-secondary { background: white; color: var(--control-blue); }
   .action-outline { background: transparent; color: inherit; border-color: currentColor; }
-  .action-danger { color: var(--control-navy); border-color: var(--control-navy); background: transparent; }
+  .action-danger { color: var(--control-blue); border-color: var(--control-blue); background: transparent; }
   .action:disabled { opacity: .65; }
   .action:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #b36b05; outline-offset: 3px; }
   .workspace { padding-block: 32px 56px; }
@@ -412,7 +414,7 @@
   #school-calendar-summary .calendar-month-summary { align-items: center; }
   #school-calendar-status-key { display: flex; margin: 0 0 6px; }
   .calendar-month-title { margin: 0; color: #141414; font: 700 18px/1.2 "Open Sans", Arial, sans-serif; }
-  :is(#school-calendar-heading, #admin-month-heading) { color: var(--control-navy); }
+  :is(#school-calendar-heading, #admin-month-heading) { color: var(--heading-navy); }
   .calendar-month-count { margin: 0; color: #526582; }
   .calendar-period-summary.is-month .calendar-month-count { padding-inline-start: 8px; border-inline-start: 1px solid var(--rule); color: #626c78; }
   @media (max-width: 620px) {
@@ -445,11 +447,12 @@
   #admin-list-month-nav { margin-block-end: 14px; }
   #admin-list-panel table { width: 100%; border-collapse: collapse; text-align: start; overflow-wrap: anywhere; }
   #admin-list-panel :is(th, td) { padding: 9px clamp(5px, 1.2vw, 14px); border-bottom: 1px solid #dce4f1; text-align: start; }
-  #admin-list-panel th { background: var(--calendar-heading-fill); color: var(--control-navy); }
+  #admin-list-panel th { background: var(--calendar-heading-fill); color: var(--heading-navy); }
   #admin-list-panel :is(th, td):first-child { width: 1%; white-space: nowrap; padding-inline-end: 4px; }
   #admin-list-panel :is(th, td):nth-child(2) { padding-inline-start: 7px; }
   #admin-list-panel :is(th, td):last-child { width: 26%; }
   #admin-list-panel small { display: block; }
+  #admin-list-panel th small { font-weight: 400; opacity: .7; }
   .admin-list-volunteers { color: #7b340b; font-weight: 700; }
   #admin-month-cards[hidden] { display: none; }
   #admin-month-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); overflow-wrap: anywhere; }
@@ -574,7 +577,7 @@
   .calendar-switch {
     --active-tab-border: 2px;
     --tab-height: 43px;
-    --tab-text: var(--control-navy);
+    --tab-text: var(--control-blue);
     position: relative;
     padding-block-end: var(--active-tab-border);
   }
@@ -611,7 +614,7 @@
   .holidays-page { padding-block: 13px 50px; color: #20304d; }
   .holiday-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; }
   .holiday-footer p { margin: 0; }
-  .holiday-back { color: #344e8b; font-weight: bold; text-decoration: none; }
+  .holiday-back { color: var(--control-blue); font-weight: bold; text-decoration: none; }
   #school-calendar-back { font-size: 14px; font-weight: 400; }
   .holiday-year-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
   .holiday-month-card { display: block; min-width: 0; padding-bottom: 10px; overflow: hidden; border: 1px solid #dce4f1; border-radius: 13px; background: white; text-decoration: none; color: inherit; }
@@ -654,8 +657,8 @@
   #school-calendar-months .holiday-card-list li { align-items: start; }
   .school-term-event-name { padding-top: 3px; }
   #school-calendar-months .holiday-month-card { position: relative; }
-  #school-calendar-months .holiday-card-heading { background: var(--calendar-heading-fill); color: var(--control-navy); text-decoration: none; }
-  #admin-month-cards .holiday-card-heading { color: var(--control-navy); }
+  #school-calendar-months .holiday-card-heading { background: var(--calendar-heading-fill); color: var(--heading-navy); text-decoration: none; }
+  #admin-month-cards .holiday-card-heading { color: var(--heading-navy); }
   #school-calendar-months .holiday-card-heading:is(:hover, :focus-visible) { background: #DCE4F3; }
   #school-calendar-months .holiday-card-arrow { border-color: #B7C4DF; background: transparent; color: inherit; }
   #school-calendar-months .holiday-card-heading::after { content: ""; position: absolute; inset: 0; }
@@ -690,8 +693,8 @@
     }
   }
   .holiday-month-nav { display: flex; gap: 8px; }
-  :is(#school-calendar-month-nav, #admin-month-nav, #admin-list-month-nav) a { background: var(--control-navy); color: white; }
-  :is(#school-calendar-month-nav, #admin-month-nav, #admin-list-month-nav) a:hover { background: #304780; }
+  :is(#school-calendar-month-nav, #admin-month-nav, #admin-list-month-nav, #holiday-month-nav) a { background: var(--control-blue); color: white; }
+  :is(#school-calendar-month-nav, #admin-month-nav, #admin-list-month-nav, #holiday-month-nav) a:hover { background: #304780; }
   .holiday-month-nav a { flex: 1 1 0; min-width: 0; padding: 6px; text-align: center; border: 1px solid #dce4f1; border-radius: 7px; background: var(--term-idle); color: #344e8b; text-decoration: none; font-size: 14px; font-weight: bold; }
   .calendar-month-layout {
     display: grid;
@@ -1433,7 +1436,7 @@
       <section class="admin-calendar-panel" id="admin-list-panel" role="tabpanel" aria-labelledby="admin-list-tab" hidden>
         <nav id="admin-list-month-nav" class="holiday-month-nav" aria-label="Previous and next months"></nav>
         <table aria-label="Events for the selected month" hidden>
-          <thead><tr><th scope="col">Date</th><th scope="col">Event</th><th scope="col">Volunteers<br><small>Applied / needed</small></th></tr></thead>
+          <thead><tr><th scope="col">Date</th><th scope="col">Event</th><th scope="col">Volunteers<small>(applied / needed)</small></th></tr></thead>
           <tbody id="admin-list-rows"></tbody>
         </table>
         <p id="admin-list-empty" hidden>No events listed for this month.</p>
