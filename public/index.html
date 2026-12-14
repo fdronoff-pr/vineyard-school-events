@@ -22,7 +22,8 @@
     --calendar-heading-fill: #E9EDF7;
     --calendar-border: #7590BF;
     --calendar-accent: #768FCF;
-    --calendar-hover: color-mix(in srgb, var(--calendar-accent) 50%, white);
+    --calendar-title-tint: color-mix(in srgb, var(--calendar-accent) 50%, white);
+    --calendar-hover: color-mix(in srgb, var(--calendar-title-tint) 80%, black);
     --ink: #112051;
     --muted: #485778;
     --paper: #fbf7f0;
@@ -661,7 +662,7 @@
   .holiday-card-heading { display: flex; align-items: center; justify-content: space-between; padding: 9px 13px; border-bottom: 1px solid #dce4f1; background: var(--calendar-hover); }
   .holiday-card-heading h3 { margin: 0; font: normal 22px var(--heading-font); }
   @media screen { .holiday-card-heading h3 { color: white; } }
-  .holiday-card-arrow { display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid var(--calendar-accent); border-radius: 6px; background: var(--calendar-accent); color: white; font-size: 20px; line-height: 1; }
+  .holiday-card-arrow { --arrow-fill: color-mix(in srgb, var(--calendar-accent) 80%, white); display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid var(--arrow-fill); border-radius: 6px; background: var(--arrow-fill); color: white; font-size: 20px; line-height: 1; }
   .holiday-card-list { margin: 0; padding: 3px 12px 0; list-style: none; font-size: 14px; }
   .holiday-card-list li { display: flex; align-items: baseline; gap: 7px; padding-block: 3px; }
   .holiday-card-list li + li { border-top: 1px solid #edf1f7; }
