@@ -21,6 +21,7 @@
     --control-blue: #3B5496;
     --calendar-heading-fill: #E9EDF7;
     --calendar-border: #7590BF;
+    --calendar-hover: #768FCF;
     --ink: #112051;
     --muted: #485778;
     --paper: #fbf7f0;
@@ -251,6 +252,22 @@
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 10'%3E%3Cpath d='M1.5 2 8 8l6.5-6' fill='none' stroke='%233B5496' stroke-width='2.6'/%3E%3C/svg%3E");
       background-size: 16px 10px;
       background-position: left calc(var(--year-inset) + 4ch + 9px) center;
+    }
+  }
+  select.year-control:hover { background-color: var(--calendar-hover); color: var(--ink); }
+  @media (forced-colors: none) {
+    @supports (appearance: base-select) and selector(::picker(select)) {
+      select.year-control, select.year-control::picker(select) { appearance: base-select; }
+      select.year-control::picker-icon { display: none; }
+      select.year-control::picker(select) {
+        min-inline-size: 6rem;
+        border: 1px solid var(--calendar-border);
+        border-radius: 8px;
+        background: white;
+        color: var(--ink);
+      }
+      select.year-control option { padding: 6px 8px; font: 600 1rem/1.4 "Open Sans", Arial, sans-serif; }
+      select.year-control option:is(:hover, :focus-visible) { background-color: var(--calendar-hover); }
     }
   }
   .terms button { background: transparent; border: 0; min-width: 92px; min-height: 43px; padding: 7px 13px; color: var(--control-blue); font-weight: bold; }
@@ -647,6 +664,17 @@
   .holiday-card-list { margin: 0; padding: 3px 12px 0; list-style: none; font-size: 14px; }
   .holiday-card-list li { display: flex; align-items: baseline; gap: 7px; padding-block: 3px; }
   .holiday-card-list li + li { border-top: 1px solid #edf1f7; }
+  @media screen {
+    :is(#school-calendar-months, #admin-month-cards, #holiday-year-grid) .holiday-card-list { padding-inline: 0; }
+    :is(#school-calendar-months, #admin-month-cards, #holiday-year-grid) .holiday-card-list > li { padding-inline: 12px; }
+    #school-calendar-months .holiday-card-list > li { position: relative; cursor: pointer; }
+    :is(#school-calendar-months, #admin-month-cards, #holiday-year-grid) .holiday-card-list > li:is(:hover, :has(:focus-visible)) {
+      background-color: var(--calendar-hover);
+    }
+    :is(#admin-month-cards, #holiday-year-grid) .holiday-card-list > li:hover :is(.holiday-card-date, .holiday-card-association) {
+      color: var(--ink);
+    }
+  }
   .holiday-card-date { min-width: 2ch; color: #526582; text-align: end; font-size: 13px; font-weight: bold; }
   .holiday-card-copy { min-width: 0; overflow-wrap: anywhere; }
   .holiday-card-association { display: block; color: var(--muted); font-size: 11px; }
@@ -2812,6 +2840,9 @@
         arrow.setAttribute('aria-hidden', 'true');
         heading.append(calendarElement('h3', null, name), arrow);
         const rows = calendarElement('ul', 'holiday-card-list');
+        rows.addEventListener('click', click => {
+          if (click.target.closest('li') && !click.target.closest('a')) heading.click();
+        });
         let previousDate;
         const entries = [...monthEvents(year, number)].sort((a, b) => a.date.localeCompare(b.date));
         for (const event of entries) {
