@@ -450,6 +450,18 @@
   .admin-calendar-actions[hidden], .admin-calendar-actions [hidden] { display: none; }
   .calendar-month-tools .admin-calendar-actions { margin: 0 0 0 auto; }
   .admin-calendar-panel { margin-block-start: 32px; }
+  #admin-filter-row.is-list-view {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "period actions" "summary .";
+  }
+  .is-list-view #admin-period-filters { grid-area: period; }
+  .is-list-view #admin-month-summary { grid-area: summary; margin: 0; text-align: start; }
+  .is-list-view #admin-month-summary .calendar-month-summary { flex-wrap: wrap; justify-content: flex-start; }
+  .is-list-view #admin-calendar-actions { grid-area: actions; }
+  @media (max-width: 530px) {
+    #admin-filter-row.is-list-view { grid-template-areas: "period period" "summary actions"; }
+  }
   #admin-list-month-nav { margin-block-end: 14px; }
   #admin-list-panel table { width: 100%; border-collapse: collapse; text-align: start; overflow-wrap: anywhere; }
   #admin-list-panel :is(th, td) { padding: 9px clamp(5px, 1.2vw, 14px); border-bottom: 1px solid #dce4f1; text-align: start; }
@@ -1067,7 +1079,7 @@
     <div id="admin-calendar-switch" class="calendar-switch console-switch" hidden>
       <div class="wrap admin-tabs" role="tablist" aria-label="Event views">
         <button type="button" class="action admin-tab" id="admin-calendar-tab" role="tab" data-type="events" aria-controls="admin-calendar-panel" aria-selected="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path fill="#f3b84e" d="M4 9h12v9H4z"/><path fill="#cc654e" d="m2 10 8-7 8 7z"/><path fill="#306eb0" d="M8 18v-5h4v5ZM10 3V0h5v2h-4v1z"/><path fill="#fffdf8" d="M5.5 11h2v2h-2zm7 0h2v2h-2z"/><path stroke="#38649c" stroke-linecap="round" d="M2 18.5h16"/></svg><span>Calendar view</span></button>
-        <button type="button" class="action admin-tab" id="admin-list-tab" role="tab" data-type="list" aria-controls="admin-list-panel" aria-selected="false" tabindex="-1">List view</button>
+        <button type="button" class="action admin-tab" id="admin-list-tab" role="tab" data-type="list" aria-controls="admin-list-panel" aria-selected="false" tabindex="-1"><svg viewBox="0 0 20 20" aria-hidden="true"><path fill="#f3b84e" d="M2 4h3v3H2zm0 5h3v3H2zm0 5h3v3H2z"/><path d="M8 5.5h10m-10 5h10m-10 5h10" fill="none" stroke="#306eb0" stroke-width="2" stroke-linecap="round"/></svg><span>List view</span></button>
         <button type="button" class="action admin-tab" id="admin-suggestions-tab" hidden role="tab" data-type="suggestions" aria-controls="admin-suggestions-panel" aria-selected="false" tabindex="-1"><svg viewBox="0 0 20 20" aria-hidden="true"><path fill="#f3b84e" d="M10 1a6 6 0 0 0-3.6 10.8c.7.5 1 1.4 1 2.2h5.2c0-.8.3-1.7 1-2.2A6 6 0 0 0 10 1Z"/><path fill="#306eb0" d="M7.4 15h5.2v1.5H7.4zm1 2.5h3.2L10 19z"/><path d="M8 7l2 2 2-2" fill="none" stroke="#fffdf8" stroke-width="1.2" stroke-linecap="round"/></svg><span>Suggested events<span id="admin-suggestions-count"></span></span></button>
         <button type="button" class="action admin-tab" id="admin-holidays-tab" role="tab" data-type="holidays" aria-controls="admin-holidays-panel" aria-selected="false" tabindex="-1"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#287cbe"/><path fill="#8ad4a0" d="M8.2 1.4 6 4.5l.8 1.9-2.2 2.4L2 8.3a8 8 0 0 1 6.2-6.9ZM16 3.3l-2 2-.4 2.5 3 2.4 2.2-.3A9 9 0 0 0 16 3.3ZM7.6 9.3l3.1 1.4.4 2 2 1.1-.6 2.6-2.2 2.3-1.6-4.1-2.2-1.3z"/><circle cx="10" cy="10" r="8.5" fill="none" stroke="#28629a"/></svg><span>International celebrations</span></button>
       </div>
@@ -4204,6 +4216,7 @@
       const type = params.get("tab");
       const selectedTab = tabs.find(tab => tab.dataset.type === type) ?? tabs[0];
       selectedType = selectedTab.dataset.type;
+      filterRow.classList.toggle("is-list-view", selectedType === "list");
       const requested = params.get("period");
       const validPeriod = /^\d{4}-(0[1-9]|1[0-2])$/.test(requested ?? "");
       const period = validPeriod ? requested : ukDate.slice(0, 7);
