@@ -660,7 +660,7 @@
   .holiday-card-heading { display: flex; align-items: center; justify-content: space-between; padding: 9px 13px; border-bottom: 1px solid #dce4f1; background: #f9fbff; }
   .holiday-month-card:hover .holiday-card-heading, .holiday-month-card:focus-visible .holiday-card-heading { background: #edf3ff; }
   .holiday-card-heading h3 { margin: 0; font: normal 22px var(--heading-font); }
-  .holiday-card-arrow { display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid #dce4f1; border-radius: 6px; background: #eff4fc; color: #344e8b; font-size: 20px; line-height: 1; }
+  .holiday-card-arrow { display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid var(--calendar-hover); border-radius: 6px; background: var(--calendar-hover); color: white; font-size: 20px; line-height: 1; }
   .holiday-card-list { margin: 0; padding: 3px 12px 0; list-style: none; font-size: 14px; }
   .holiday-card-list li { display: flex; align-items: baseline; gap: 7px; padding-block: 3px; }
   .holiday-card-list li + li { border-top: 1px solid #edf1f7; }
@@ -709,7 +709,6 @@
   #school-calendar-months .holiday-card-heading { background: var(--calendar-heading-fill); color: var(--heading-navy); text-decoration: none; }
   #admin-month-cards .holiday-card-heading { color: var(--heading-navy); }
   #school-calendar-months .holiday-card-heading:is(:hover, :focus-visible) { background: #DCE4F3; }
-  #school-calendar-months .holiday-card-arrow { border-color: #B7C4DF; background: transparent; color: inherit; }
   #school-calendar-months .holiday-card-heading::after { content: ""; position: absolute; inset: 0; }
   #school-calendar-months .school-term-event-name[href] { position: relative; color: inherit; text-decoration: none; }
   #school-calendar-months .school-term-event-name[href]:hover,
