@@ -79,7 +79,7 @@
     min-width: 175px; margin: 4px 0 0; padding: 8px 12px; list-style: none; background: white;
     border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 4px 14px #1120511a; }
   .calendar-embed-filter label { display: flex; gap: 8px; padding: 4px 0; white-space: nowrap; }
-  .calendar-embed-filter li:last-child { border-top: 1px solid var(--rule); margin-top: 4px; padding-top: 4px; }
+  #calendar-embed-filter li:last-child { border-top: 1px solid var(--rule); margin-top: 4px; padding-top: 4px; }
   .calendar-subscribe-dialog { width: min(420px, calc(100% - 32px)); max-height: calc(100% - 32px);
     padding: 22px; border: 1px solid var(--rule); border-radius: 12px; color: var(--ink); }
   .calendar-subscribe-dialog::backdrop { background: #11205166; }
@@ -429,6 +429,18 @@
   }
   .calendar-period-summary.is-month .calendar-month-summary { display: flex; align-items: baseline; justify-content: flex-end; gap: 8px; }
   #school-calendar-summary .calendar-month-summary { align-items: center; }
+  .school-calendar-metrics { display: flex; align-items: center; gap: 8px; }
+  #school-status-filter { border-inline-start: 1px solid var(--rule); padding-inline-start: 8px; color: var(--muted); }
+  #school-status-filter summary { white-space: nowrap; }
+  #school-status-filter label { align-items: center; }
+  #school-status-filter input { margin: 0; }
+  #school-status-filter ul { z-index: 10; text-align: start; font-size: 14px; }
+  #school-status-filter .school-status-dot { vertical-align: 1px; }
+  #school-status-selected-dot[hidden], #school-calendar-status-key > li[hidden],
+  #school-calendar-status-key:not(:has(li:not([hidden]))) { display: none; }
+  #school-status-reset { display: block; width: 100%; padding: 4px 0; border: 0; background: none; text-align: start; }
+  #school-status-reset[aria-pressed="true"] { font-weight: 700; }
+  #school-status-reset:hover { background: var(--calendar-hover); }
   #school-calendar-status-key {
     --status-divider-gap: 8px;
     display: flex;
@@ -473,11 +485,13 @@
     grid-template-areas: "period actions" "summary .";
   }
   .is-list-view #admin-period-filters { grid-area: period; }
-  .is-list-view #admin-month-summary { grid-area: summary; margin: 0; text-align: start; }
+  .is-list-view #admin-month-summary { grid-area: summary; margin: 38px 0 0; text-align: start; }
+  #admin-list-panel { margin-block-start: 0; }
   .is-list-view #admin-month-summary .calendar-month-summary { flex-wrap: wrap; justify-content: flex-start; }
   .is-list-view #admin-calendar-actions { grid-area: actions; }
   @media (max-width: 530px) {
     #admin-filter-row.is-list-view { grid-template-areas: "period period" "summary actions"; }
+    .is-list-view #admin-calendar-actions { align-self: end; }
   }
   #admin-list-month-nav { margin-block-end: 14px; }
   #admin-list-panel table { width: 100%; border-collapse: collapse; text-align: start; overflow-wrap: anywhere; }
@@ -997,6 +1011,14 @@
       font-size: clamp(11px, 3.2vw, 13px);
     }
     #public-calendar-filters .calendar-period-summary.is-month .calendar-month-count { padding-inline-start: 6px; }
+    .school-calendar-metrics {
+      grid-column: 3;
+      grid-row: 1;
+      justify-self: end;
+      gap: 6px;
+      font-size: clamp(11px, 3.2vw, 13px);
+    }
+    #school-status-filter { padding-inline-start: 6px; }
     #public-calendar-filters .school-status-key {
       display: flex;
       flex-wrap: wrap;
@@ -1015,6 +1037,12 @@
     .holiday-mobile:not([hidden]) { display: block; }
     .holiday-mobile .event-name { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 7px; }
     .holiday-mobile .event-time { font-size: 15px; }
+  }
+  @media (max-width: 420px) {
+    #school-calendar-summary.is-month .calendar-month-summary { row-gap: 4px; }
+    #school-calendar-summary.is-month .calendar-month-title { grid-column: 2 / -1; }
+    #school-calendar-summary.is-month .school-calendar-metrics { grid-column: 1 / -1; grid-row: 2; }
+    #school-calendar-summary.is-month .calendar-month-count { border-inline-start: 0; padding-inline-start: 0; }
   }
   @media (min-width: 320px) and (max-width: 480px) {
     #calendar-switch .wrap { padding-inline: clamp(3px, calc(20vw - 61px), var(--gutter)); }
@@ -1183,7 +1211,20 @@
     <div id="school-calendar-summary" class="school-calendar-summary calendar-period-summary calendar-overview-summary">
       <div class="calendar-month-summary">
         <h2 id="school-calendar-heading" class="calendar-month-title" hidden></h2>
-        <p id="school-calendar-total" class="summary calendar-month-count" aria-live="polite"></p>
+        <div class="school-calendar-metrics">
+          <p id="school-calendar-total" class="summary calendar-month-count" aria-live="polite"></p>
+          <details class="calendar-embed-filter" id="school-status-filter">
+            <summary aria-label="Filter by event status: All events">
+              <span class="school-status-dot" id="school-status-selected-dot" aria-hidden="true" hidden></span>
+              <span id="school-status-label">All events</span>
+            </summary>
+            <ul aria-label="Event statuses">
+              <li><button id="school-status-reset" type="button" aria-pressed="true">All events</button></li>
+              <li><label><input type="checkbox" value="confirmed" checked><span class="school-status-dot" data-status="confirmed" aria-hidden="true"></span>Confirmed</label></li>
+              <li><label><input type="checkbox" value="planned" checked><span class="school-status-dot" data-status="planned" aria-hidden="true"></span>Planned</label></li>
+            </ul>
+          </details>
+        </div>
       </div>
     </div>
     <div class="filters" id="holiday-filters" hidden>
@@ -1209,9 +1250,9 @@
   <div class="wrap layout" id="calendar-page" role="tabpanel" aria-labelledby="show-school-events">
     <noscript><p class="empty">Enable JavaScript to browse the event calendar.</p></noscript>
     <section id="school-calendar-overview" aria-label="School events calendar">
-      <ul id="school-calendar-status-key" class="school-status-key" aria-label="Event status colour key">
-        <li><span class="school-status-dot" data-status="confirmed" aria-hidden="true"></span>Confirmed</li>
-        <li><span class="school-status-dot" data-status="planned" aria-hidden="true"></span>Planned</li>
+      <ul id="school-calendar-status-key" class="school-status-key" aria-label="Calendar key">
+        <li hidden><span class="school-status-dot" data-status="confirmed" aria-hidden="true"></span>Confirmed</li>
+        <li hidden><span class="school-status-dot" data-status="planned" aria-hidden="true"></span>Planned</li>
         <li id="school-calendar-volunteer-key" class="calendar-volunteer-key calendar-volunteer-indicator" hidden></li>
       </ul>
       <div id="school-calendar-months" class="holiday-year-grid"></div>
@@ -2441,6 +2482,7 @@
       const statusLegend = document.querySelector("#school-calendar-status-key").cloneNode(true);
       statusLegend.removeAttribute("id");
       statusLegend.querySelectorAll(".calendar-volunteer-indicator").forEach(indicator => indicator.remove());
+      statusLegend.querySelectorAll("li").forEach(item => { item.hidden = false; });
       summary.append(calendarElement("h1", null, document.querySelector("#calendar-print-heading").textContent), statusLegend);
       const source = document.querySelector(printMonth ? "#school-calendar-days" : "#school-calendar-months");
       const calendar = source.cloneNode(true);
@@ -2533,6 +2575,13 @@
   function setupCalendar() {
     const eventsByMonth = new Map();
     let selectedGroups = [];
+    const statusFilter = document.querySelector('#school-status-filter');
+    const statusTrigger = statusFilter.querySelector('summary');
+    const statusLabel = document.querySelector('#school-status-label');
+    const statusDotLabel = document.querySelector('#school-status-selected-dot');
+    const resetStatuses = document.querySelector('#school-status-reset');
+    const statusOptions = [...statusFilter.querySelectorAll('input')];
+    let selectedStatuses = statusOptions.map(option => option.value);
 
     const yearLabel = document.querySelector('#year');
     const previousTerm = document.querySelector('#previous-term');
@@ -2558,8 +2607,9 @@
     const monthKey = (year, month) => year + '-' + monthNumber(month);
     const monthEvents = (year, month) => {
       const entries = eventsByMonth.get(monthKey(year, month)) ?? [];
-      if (!selectedGroups.length) return entries;
       return entries.filter(event => {
+        if (selectedStatuses.length !== statusOptions.length && !selectedStatuses.includes(event.status)) return false;
+        if (!selectedGroups.length) return true;
         const groups = event.groups ?? [];
         const wholeSchool = groups.length === 7;
         return wholeSchool || selectedGroups.some(group => groups.includes(group));
@@ -2956,6 +3006,34 @@
       if (view === 'calendar') renderCalendarOverview();
       else renderSchoolMonth();
     }
+
+    function updateStatuses() {
+      selectedStatuses = statusOptions.filter(option => option.checked).map(option => option.value);
+      const all = selectedStatuses.length === statusOptions.length;
+      const status = selectedStatuses[0];
+      statusLabel.textContent = all ? 'All events' : status ? eventStatusLabel(status) : 'No statuses';
+      statusTrigger.setAttribute('aria-label', 'Filter by event status: ' + statusLabel.textContent);
+      statusDotLabel.hidden = selectedStatuses.length !== 1;
+      statusDotLabel.dataset.status = status ?? '';
+      resetStatuses.setAttribute('aria-pressed', String(all));
+      render();
+    }
+
+    statusFilter.addEventListener('change', updateStatuses);
+    resetStatuses.addEventListener('click', () => {
+      statusOptions.forEach(option => { option.checked = true; });
+      updateStatuses();
+      statusFilter.open = false;
+      statusTrigger.focus();
+    });
+    document.addEventListener('click', event => {
+      if (!statusFilter.contains(event.target)) statusFilter.open = false;
+    });
+    statusFilter.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
+      statusFilter.open = false;
+      statusTrigger.focus();
+    });
 
     if (calendarEmbed) setupCalendarEmbedActions(groups => {
       selectedGroups = groups;
