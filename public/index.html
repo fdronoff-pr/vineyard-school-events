@@ -561,6 +561,8 @@
   .admin-row { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(55%); align-items: center; gap: 12px; border-top: 1px solid var(--rule); padding: 12px 0; overflow-wrap: anywhere; }
   .admin-row > .form-actions { min-width: 0; justify-content: flex-end; }
   .admin-row > .form-actions input { max-width: 100%; }
+  .admin-row[data-event-category="external"] > .form-actions .action-danger { color: #fff; border-color: #fff; }
+  .admin-row[data-event-category="external"] > .form-actions .action-secondary { color: #fff; background: var(--control-blue); }
   .admin-row[data-linked-event] { background: #f0f6fc; }
   .admin-row p { margin: 4px 0; white-space: pre-wrap; }
   .feedback { margin: 8px 0; color: var(--muted); }
