@@ -184,7 +184,13 @@ function formDetails(body, isEvent) {
   if (category != null && !["internal", "internal_showcase", "external"].includes(category)) {
     throw new RequestError(400, "Choose a valid event category.");
   }
-  const linkedEventId = body.linked_event_id || null;
+  const links = body.linked_event_ids;
+  if (links !== undefined && (!Array.isArray(links) || (eventType !== "planning_session" && links.length) ||
+      links.some(id => typeof id !== "string" || !uuidFormat.test(id)))) {
+    throw new RequestError(400, "Select valid events for this planning session.");
+  }
+  const linkedIds = links === undefined ? undefined : [...new Set(links.map(id => id.toLowerCase()))];
+  const linkedEventId = linkedIds ? linkedIds[0] ?? null : body.linked_event_id || null;
   if (linkedEventId !== null && (eventType !== "planning_session" || typeof linkedEventId !== "string" || !uuidFormat.test(linkedEventId))) {
     throw new RequestError(400, "Choose a linked event from the calendar.");
   }
@@ -209,6 +215,7 @@ function formDetails(body, isEvent) {
   }
   return { ...details, event_date: date, event_time: eventTime, status: body.status,
     event_type: eventType, linked_event_id: linkedEventId,
+    ...(linkedIds ? { linked_event_ids: linkedIds } : {}),
     ...(category === undefined ? {} : { event_category: category }),
     ...(location === undefined ? {} : { location: location?.trim() || null }),
     ...(parentsCanAttend === undefined ? {} : { parents_can_attend: parentsCanAttend }),
@@ -289,15 +296,42 @@ async function logout(request, url) {
 const photosTable = "vineyard_event_photos";
 const photoLimit = 1572864;
 
+async function calendarLinks(events, sessionId) {
+  const sessions = new Map();
+  for (const event of events) {
+    event.linked_event_ids = event.linked_event_id ? [event.linked_event_id] : [];
+    if (event.event_type === "planning_session") sessions.set(event.id, event);
+  }
+  if (sessions.size) {
+    const rows = await allRows("vineyard_extra_event_links?select=session_id,event_id&order=session_id,event_id" +
+      (sessionId ? "&session_id=eq." + sessionId : ""));
+    for (const row of rows) {
+      const session = sessions.get(row.session_id);
+      if (session && session.linked_event_id !== row.event_id) session.linked_event_ids.push(row.event_id);
+    }
+  }
+  return events;
+}
+
+async function linkedDetails(event) {
+  await calendarLinks([event], event.id);
+  const result = [];
+  for (let start = 0; start < event.linked_event_ids.length; start += 80) {
+    const ids = event.linked_event_ids.slice(start, start + 80);
+    result.push(...await database(eventsTable + "?select=id,name,event_date&id=in.(" + ids.join(",") + ")"));
+  }
+  return result.sort((a,b) => a.event_date.localeCompare(b.event_date));
+}
+
 async function eventDetails(id) {
   const [event] = await database(eventQuery.replace("&order=", ",activity_ideas&order=") + "&id=eq." + id);
   if (!event) throw new RequestError(404, "This event is no longer on the calendar.");
   const [photos, volunteers, linkedEvents] = await Promise.all([
     allRows(photosTable + "?select=id&event_id=eq." + id + "&order=created_at,id"),
     volunteerRpc("vineyard_volunteer_availability", { target_event: id }),
-    event.linked_event_id ? database(eventsTable + "?select=id,name,event_date&id=eq." + event.linked_event_id) : [],
+    linkedDetails(event),
   ]);
-  return json({ event, photos, volunteers, linkedEvent: linkedEvents[0] ?? null });
+  return json({ event, photos, volunteers, linkedEvents, linkedEvent: linkedEvents.find(row => row.id === event.linked_event_id) ?? linkedEvents[0] ?? null });
 }
 
 async function volunteerRpc(name, params, token) {
@@ -478,7 +512,7 @@ async function api(request, url, path) {
   }
   if (path === "/api/session" && method === "GET") return json({ signedIn: Boolean(await adminToken(request)) });
   if (path === "/api/logout" && method === "POST") return logout(request, url);
-  if (path === "/api/events" && method === "GET") return json(await allRows(eventQuery));
+  if (path === "/api/events" && method === "GET") return json(await calendarLinks(await allRows(eventQuery)));
   const subscription = /^\/api\/subscriptions(?:\/(confirm|unsubscribe))?$/.exec(path);
   if (subscription && method === "POST") {
     const body = await jsonBody(request, url, 2048);
@@ -560,7 +594,7 @@ async function api(request, url, path) {
   if (!token) throw new RequestError(403, "Sign in with the authorised administrator account.");
   if (isReschedule) return rescheduleEvent(request, url, reschedule[1], token);
   if (path === "/api/admin" && method === "GET") {
-    const [events, suggestions] = await Promise.all([allRows(eventQuery, token), allRows(suggestionQuery, token)]);
+    const [events, suggestions] = await Promise.all([allRows(eventQuery, token).then(events => calendarLinks(events)), allRows(suggestionQuery, token)]);
     return json({ events, suggestions });
   }
   const isCreate = path === "/api/admin/events" && method === "POST";
@@ -568,7 +602,7 @@ async function api(request, url, path) {
   if (isCreate || isEdit) {
     const body = await jsonBody(request, url, 12 * 1024 * 1024);
     const details = formDetails(body, true);
-    if (isEdit && details.linked_event_id?.toLowerCase() === resource[2].toLowerCase()) {
+    if (isEdit && (details.linked_event_ids ?? [details.linked_event_id]).some(id => id?.toLowerCase() === resource[2].toLowerCase())) {
       throw new RequestError(400, "Choose a different event to link to this planning session.");
     }
     const suggestionId = isCreate ? body.suggestion_id ?? null : null;
