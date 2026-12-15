@@ -443,9 +443,16 @@
   }
   .calendar-period-summary.is-month .calendar-month-summary { display: flex; align-items: baseline; justify-content: flex-end; gap: 8px; }
   #school-calendar-summary .calendar-month-summary { align-items: center; }
-  .school-calendar-metrics { display: flex; align-items: center; gap: 8px; }
-  #school-status-filter { border-inline-start: 1px solid var(--rule); padding-inline-start: 8px; color: var(--muted); }
-  #school-status-filter summary { white-space: nowrap; }
+  .school-calendar-metrics { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+  #school-status-filter { flex: none; border-inline-start: 1px solid var(--rule); padding-inline-start: 8px; color: var(--muted); }
+  #school-status-filter summary { white-space: nowrap; text-align: start; }
+  .status-trigger-size { display: inline-grid; vertical-align: top; }
+  .status-trigger-size > span { grid-area: 1 / 1; }
+  .status-trigger-size > [aria-hidden] { visibility: hidden; pointer-events: none; }
+  .term-break { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; width: 100%; padding: 3px 6px; border-radius: 5px; background: #eef1f5; color: #42516a; }
+  .term-break time { white-space: nowrap; }
+  .term-break strong { font-size: .93em; }
+  @media print { .term-break { padding: 0 .6mm; print-color-adjust: exact; } }
   #school-status-filter label { align-items: center; }
   #school-status-filter input { margin: 0; }
   #school-status-filter ul { z-index: 10; text-align: start; font-size: 14px; }
@@ -1270,8 +1277,8 @@
           <p id="school-calendar-total" class="summary calendar-month-count" aria-live="polite"></p>
           <details class="calendar-embed-filter" id="school-status-filter">
             <summary aria-label="Filter by event status: All events">
-              <span class="school-status-dot" id="school-status-selected-dot" aria-hidden="true" hidden></span>
-              <span id="school-status-label">All events</span>
+              <span class="status-trigger-size"><span><span class="school-status-dot" id="school-status-selected-dot" aria-hidden="true" hidden></span>
+              <span id="school-status-label">All events</span></span></span>
             </summary>
             <ul aria-label="Event statuses">
               <li><label><input type="radio" name="event-status" value="all" checked>All events</label></li>
@@ -2117,6 +2124,28 @@
     }
   }
 
+  function termBreaks(year, months) {
+    return schoolHolidayPeriods
+      .filter(([start]) => Number(start.slice(0, 4)) === year && months.includes(Number(start.slice(5, 7))))
+      .map(([date, breakEnd]) => ({ date, breakEnd }));
+  }
+
+  function termBreakRow(start, end) {
+    const row = calendarElement('li');
+    const label = calendarElement('span', 'term-break');
+    const range = calendarElement('span');
+    const format = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+    const boundary = iso => {
+      const time = calendarElement('time', null, format.format(new Date(iso + 'T00:00:00Z')));
+      time.dateTime = iso;
+      return time;
+    };
+    range.append(boundary(start), ' – ', boundary(end));
+    label.append(range, calendarElement('strong', null, 'School holiday'));
+    row.append(label);
+    return row;
+  }
+
   function schoolClosure(date) {
     const iso = date.toISOString().slice(0, 10);
     const bankHoliday = bankHolidays.get(iso);
@@ -2739,6 +2768,14 @@
     const statusFilter = document.querySelector('#school-status-filter');
     const statusTrigger = statusFilter.querySelector('summary');
     const statusLabel = document.querySelector('#school-status-label');
+    // Size the trigger using the actual option text at the current font and zoom.
+    const triggerSize = statusTrigger.querySelector('.status-trigger-size');
+    for (const option of statusFilter.querySelectorAll('label')) {
+      const sample = calendarElement('span', null, option.textContent.trim());
+      sample.setAttribute('aria-hidden', 'true');
+      if (option.querySelector('.school-status-dot')) sample.prepend(calendarElement('span', 'school-status-dot'), ' ');
+      triggerSize.append(sample);
+    }
     const statusDotLabel = document.querySelector('#school-status-selected-dot');
     document.querySelector('#school-status-volunteer-icon').append(calendarBadge('volunteer'));
     document.querySelector('#school-status-planning-icon').append(calendarBadge('planning'));
@@ -2973,7 +3010,8 @@
 
     function renderCalendarOverview() {
       const shown = termMonths[termViewOf(month)];
-      const eventCount = shown.reduce((count, number) => count + monthEvents(year, number).length, 0);
+      const breaks = selectedStatus === 'all' ? termBreaks(year, shown) : [];
+      const eventCount = shown.reduce((count, number) => count + monthEvents(year, number).length, breaks.length);
       total.textContent = loadMessage || countLabel(eventCount);
       document.querySelector('#school-calendar-months').replaceChildren(...shown.map(number => {
         const name = calendarMonthName.format(calendarDate(year, number, 1));
@@ -2988,8 +3026,13 @@
           if (click.target.closest('li') && !click.target.closest('a')) heading.click();
         });
         let previousDate;
-        const entries = [...monthEvents(year, number)].sort((a, b) => a.date.localeCompare(b.date));
+        const entries = monthEvents(year, number).concat(breaks.filter(item => item.date.startsWith(monthKey(year, number))))
+          .sort((a, b) => a.date.localeCompare(b.date));
         for (const event of entries) {
+          if (event.breakEnd) {
+            rows.append(termBreakRow(event.date, event.breakEnd));
+            continue;
+          }
           const row = calendarElement('li');
           const label = markEventCategory(calendarEventLink(event, 'school-term-event-name'), event);
           addCalendarEventBadge(label, event);
@@ -4336,7 +4379,11 @@
         const prefix = year + "-" + String(number).padStart(2, "0");
         let previousDate;
         const monthRecords = records.filter(({ date }) => date.startsWith(prefix));
-        for (const { record, date } of monthRecords) {
+        for (const { record, date, breakEnd } of monthRecords) {
+          if (breakEnd) {
+            rows.append(termBreakRow(date, breakEnd));
+            continue;
+          }
           const row = calendarElement("li");
           const dateLabel = termCardDate(date, previousDate);
           row.append(dateLabel);
@@ -4488,6 +4535,10 @@
       const records = (list ?? []).map(record => ({record, date: recordDate(record)}))
         .filter(({date}) => Number(date.slice(0, 4)) === year && months.includes(Number(date.slice(5, 7))))
         .sort((a, b) => a.date.localeCompare(b.date));
+      if (selectedType === "events" && !month) {
+        records.push(...termBreaks(year, months));
+        records.sort((a, b) => a.date.localeCompare(b.date));
+      }
       monthCards.hidden = Boolean(month);
       monthView.hidden = !month;
       const showTermCount = selectedType === "events" && !month;
