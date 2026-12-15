@@ -527,7 +527,7 @@
   #admin-selected-day .admin-row { grid-template-columns: minmax(0, 1fr); }
   #admin-selected-day .action { font-size: 13px; padding: 5px 8px; }
   #admin-calendar[data-type="events"] #admin-selected-day .form-actions { flex-wrap: nowrap; }
-  #admin-selected-day .admin-event-title { color: var(--blue); }
+  #admin-selected-day .admin-event-title { color: var(--category-text, var(--blue)); }
   @media (max-width: 735px) {
     .console-switch .wrap { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .console-switch .admin-tab { flex-direction: column; align-items: center; justify-content: end; min-height: 68px; text-align: center; overflow-wrap: anywhere; }
@@ -739,7 +739,7 @@
   #school-calendar-months .holiday-card-heading { color: var(--heading-navy); text-decoration: none; }
   #admin-month-cards .holiday-card-heading { color: var(--heading-navy); }
   #school-calendar-months .holiday-card-heading::after { content: ""; position: absolute; inset: 0; }
-  #school-calendar-months .school-term-event-name[href] { position: relative; color: inherit; text-decoration: none; }
+  #school-calendar-months .school-term-event-name[href] { position: relative; color: var(--category-text, inherit); text-decoration: none; }
   #school-calendar-months .school-term-event-name[href]:hover,
   #school-calendar-days .school-calendar-chip[href]:hover { text-decoration: underline; }
   #school-calendar-days .school-calendar-linked-day { position: relative; isolation: isolate; }
@@ -794,6 +794,7 @@
   }
   .calendar-month-layout > .holiday-grid { grid-area: days; min-width: 0; }
   .calendar-event-badge {
+    border: 1px solid #fff;
     display: inline-flex;
     flex: none;
     align-items: center;
@@ -895,7 +896,7 @@
     --category-text: #49266d;
   }
   [data-event-category="external"] {
-    --category-fill: #882c50;
+    --category-fill: #b13968; /* 30% increase in HSL lightness from #882c50 */
     --category-text: #fff;
   }
   :is(#school-calendar-days, #admin-month-days, .calendar-print-month-grid) .school-calendar-chip[data-status][data-event-category],
