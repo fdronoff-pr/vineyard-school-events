@@ -818,15 +818,26 @@
     height: 15px;
     border-radius: 50%;
     color: white;
-    vertical-align: -2px;
+    vertical-align: middle;
   }
   .calendar-event-badge[data-badge="volunteer"] { background: #AD460D; }
   .calendar-event-badge[data-badge="planning"] { background: #23734e; }
   .calendar-event-badge svg { width: 11px; height: 11px; }
-  .school-term-event-name > .calendar-event-badge,
-  .admin-event-title > .calendar-event-badge,
-  .event-name > .event-link > .calendar-event-badge { margin-inline-end: 4px; }
-  .school-calendar-chip:has(> .calendar-event-badge) { align-items: flex-start; }
+  @media screen {
+    :is(.school-term-event-name, .admin-event-title, .event-name > .event-link):has(> .calendar-event-badge) {
+      display: inline-flex;
+      max-width: 100%;
+      min-width: 0;
+      align-items: flex-start;
+      gap: 4px;
+      vertical-align: top;
+    }
+    .school-calendar-chip:has(> .calendar-event-badge) { align-items: flex-start; }
+    :is(.school-term-event-name, .admin-event-title, .event-link, .school-calendar-chip) > .calendar-event-badge {
+      /* Centre the 15px badge on the first line even when the title wraps. */
+      margin-block-start: calc(0.5lh - 7.5px);
+    }
+  }
   .form-privacy-notice { margin: 0; color: var(--muted); font-size: 13px; }
   #calendar-subscribe-form > label { display: grid; gap: 3px; margin-block-end: 12px; }
   #calendar-subscribe-form .group-options input { accent-color: var(--control-blue); }
