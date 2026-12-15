@@ -3649,6 +3649,7 @@
 
   async function setupEventEditor(editId) {
     const form = document.querySelector("#event-form");
+    if (editId) form.elements.parents_can_attend.closest("label").remove();
     const output = document.querySelector("#editor-feedback");
     const submit = form.querySelector('[type="submit"]');
     const params = new URLSearchParams(location.search);
@@ -3705,8 +3706,6 @@
         form.elements.event_date.value = event.event_date;
         form.elements.event_time.value = event.event_time;
         form.elements.location.value = event.location ?? "";
-        form.elements.parents_can_attend.value = event.parents_can_attend === true ? "yes" :
-          event.parents_can_attend === false ? "no" : "";
         form.elements.status.value = event.status;
         type.value = event.event_type;
         category.value = event.event_category ?? "";
@@ -3757,7 +3756,7 @@
       if (submit.disabled) return;
       const details = formPayload(form);
       delete details.event_photos;
-      details.parents_can_attend = details.parents_can_attend === "" ? null : details.parents_can_attend === "yes";
+      if (!editId) details.parents_can_attend = details.parents_can_attend === "" ? null : details.parents_can_attend === "yes";
       const { markup, length } = activity.read();
       if (!editId || hasLegacyContent || markup !== savedActivity) {
         if (length > activityCharacterLimit) {
