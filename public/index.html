@@ -574,7 +574,7 @@
   .admin-row { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(55%); align-items: center; gap: 12px; border-top: 1px solid var(--rule); padding: 12px 0; overflow-wrap: anywhere; }
   .admin-row > .form-actions { min-width: 0; justify-content: flex-end; }
   .admin-row > .form-actions input { max-width: 100%; }
-  .admin-row[data-event-category="external"] > .form-actions .action-danger { color: #fff; border-color: #fff; }
+  .admin-row[data-event-category="external"] > .form-actions .action-danger { color: var(--category-text); border-color: currentColor; }
   .admin-row[data-event-category="external"] > .form-actions .action-secondary { color: #fff; background: var(--control-blue); }
   .admin-row[data-linked-event] { background: #f0f6fc; }
   .admin-row p { margin: 4px 0; white-space: pre-wrap; }
@@ -821,7 +821,7 @@
     vertical-align: -2px;
   }
   .calendar-event-badge[data-badge="volunteer"] { background: #AD460D; }
-  .calendar-event-badge[data-badge="planning"] { background: #7C3A87; }
+  .calendar-event-badge[data-badge="planning"] { background: #23734e; }
   .calendar-event-badge svg { width: 11px; height: 11px; }
   .school-term-event-name > .calendar-event-badge,
   .admin-event-title > .calendar-event-badge,
@@ -916,8 +916,8 @@
   }
   #admin-list-rows tr[data-event-category="planning_session"] > td { background: var(--category-fill); }
   [data-event-category="external"] {
-    --category-fill: #b13968; /* 30% increase in HSL lightness from #882c50 */
-    --category-text: #fff;
+    --category-fill: #e8c4d2; /* #b13968 mixed with 70% white */
+    --category-text: #762343;
   }
   :is(#school-calendar-days, #admin-month-days, .calendar-print-month-grid) .school-calendar-chip[data-status][data-event-category],
   :is(#calendar-page, #admin-page, .calendar-print-sheet) :is(.school-term-event-name, .event, .admin-row)[data-event-category] {
