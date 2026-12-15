@@ -1216,6 +1216,7 @@
               <li><label><input type="radio" name="event-status" value="confirmed"><span class="school-status-dot" data-status="confirmed" aria-hidden="true"></span>Confirmed</label></li>
               <li><label><input type="radio" name="event-status" value="planned"><span class="school-status-dot" data-status="planned" aria-hidden="true"></span>Planned</label></li>
               <li><label><input type="radio" name="event-status" value="volunteers"><span id="school-status-volunteer-icon"></span>Volunteers needed</label></li>
+              <li><label><input type="radio" name="event-status" value="planning_session">Planning sessions</label></li>
             </ul>
           </details>
         </div>
@@ -2600,7 +2601,9 @@
       const entries = eventsByMonth.get(monthKey(year, month)) ?? [];
       return entries.filter(event => {
         const matchesStatus = selectedStatus === 'all' ||
-          (selectedStatus === 'volunteers' ? needsVolunteers(event) : event.status === selectedStatus);
+          (selectedStatus === 'volunteers' && needsVolunteers(event)) ||
+          (selectedStatus === 'planning_session' && event.event_type === 'planning_session') ||
+          event.status === selectedStatus;
         if (!matchesStatus) return false;
         if (!selectedGroups.length) return true;
         const groups = event.groups ?? [];
