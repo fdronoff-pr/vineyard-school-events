@@ -369,6 +369,19 @@
   .section-card { padding: clamp(16px, 3vw, 26px); border: 1px solid var(--rule); border-radius: 14px; background: #fffdf8; }
   .section-card + .section-card { margin-top: 20px; }
   .section-card h2 { margin: 0 0 14px; font: bold 24px var(--heading-font); }
+  #linked-event-field { min-width: 0; }
+  #link-picker { position: relative; margin-top: 5px; }
+  #link-picker summary { cursor: pointer; background: white; padding: 9px 10px; border: 1px solid #7387a4; border-radius: 7px; }
+  .link-menu { position: absolute; inset: calc(100% + 4px) 0 auto; z-index: 12; background: white; border: 1px solid #a7b6d0; border-radius: 9px; box-shadow: 0 6px 20px #1b327026; padding: 10px; }
+  #link-options { margin-block: 6px; max-height: min(32vh, 245px); overflow-y: auto; overscroll-behavior: contain; }
+  #link-options label { display: flex; align-items: flex-start; gap: 7px; padding: 8px 5px; cursor: pointer; border-radius: 5px; overflow-wrap: anywhere; }
+  #link-options label:hover, #link-options label:has(:checked) { background: #e9edf7; }
+  #link-options input { accent-color: #3b5496; flex: none; }
+  #link-options small { display: block; color: #455979; margin-top: 2px; }
+  .link-footer { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 13px; }
+  #link-done { padding: 6px 12px; }
+  #link-selected { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+  #link-selected button { border: 0; border-radius: 6px; background: #e9edf7; color: #1b3270; font: inherit; font-size: 13px; padding: 5px 8px; cursor: pointer; overflow-wrap: anywhere; text-align: left; }
   .fields { display: grid; gap: 15px; }
   .fields > label { display: grid; gap: 5px; font-weight: bold; }
   .fields input:not([type=checkbox]), .fields textarea, .fields select { min-width: 0; width: 100%; padding: 9px 10px; border: 1px solid #7387a4; border-radius: 7px; background-color: white; color: var(--ink); font: inherit; }
@@ -1477,7 +1490,18 @@
               <option value="internal_showcase">Internal + showcase</option>
               <option value="external">External</option>
             </select></label>
-            <label id="linked-event-field" hidden>Linked event <select name="linked_event_id" disabled><option value="">Select an event (optional)</option></select></label>
+            <div id="linked-event-field" hidden>
+              <strong id="linked-events-title">Linked events</strong>
+              <details id="link-picker">
+                <summary aria-labelledby="linked-events-title link-summary"><span id="link-summary">Select events (optional)</span></summary>
+                <div class="link-menu">
+                  <input type="search" id="link-search" aria-label="Search events" placeholder="Search by name, date or status" autocomplete="off">
+                  <div id="link-options" role="group" aria-labelledby="linked-events-title"></div>
+                  <div class="link-footer"><span id="link-results" role="status"></span><button type="button" class="action" id="link-done">Done</button></div>
+                </div>
+              </details>
+              <div id="link-selected"></div>
+            </div>
             <fieldset class="groups"><legend>Year groups</legend><div class="group-options">
               <label><input type="checkbox" data-all-groups> All classes</label>
               <label><input type="checkbox" name="year_groups" value="YR"> YR</label>
@@ -2898,8 +2922,10 @@
       if (event.groups?.length) details.append(calendarElement('div', 'event-time', groupLabel(event.groups)));
       if (event.event_type === "planning_session") {
         details.append(calendarElement("div", "event-time", "Planning session"));
-        const linked = calendarEventsById.get(event.linked_event_id);
-        if (linked) details.append(linkedEventNote(linked, location.pathname + location.search + location.hash));
+        for (const id of linkedIdsOf(event)) {
+          const linked = calendarEventsById.get(id);
+          if (linked) details.append(linkedEventNote(linked, location.pathname + location.search + location.hash));
+        }
       }
       row.append(statusDot(event.status), details);
       return row;
@@ -3103,7 +3129,7 @@
           id: record.id, date: record.event_date, name: record.name, time: record.event_time,
           description: record.event_description, groups: record.year_groups, status: record.status,
           location: record.location, parentsCanAttend: record.parents_can_attend, volunteersRequired: record.volunteers_required,
-          event_type: record.event_type, event_category: record.event_category, linked_event_id: record.linked_event_id,
+          event_type: record.event_type, event_category: record.event_category, linked_event_ids: linkedIdsOf(record),
         });
       }
       loadMessage = "";
@@ -3185,7 +3211,7 @@
     const status = document.querySelector("#detail-feedback");
     feedback(status, "Loading event…");
     try {
-      const { event, photos, volunteers, linkedEvent } = await eventsApi("events/" + eventId);
+      const { event, photos, volunteers, linkedEvent: firstLink, linkedEvents = firstLink ? [firstLink] : [] } = await eventsApi("events/" + eventId);
       document.querySelector("#detail-title").textContent = event.name;
       document.title = event.name + " | Vineyard School Events";
       const dateKey = event.event_date.slice(0, 7);
@@ -3245,12 +3271,14 @@
       if (event.event_type === "planning_session") {
         document.querySelector("#detail-linked-event").hidden = false;
         const linkedContent = document.querySelector("#detail-linked-content");
-        if (linkedEvent) {
+        document.querySelector("#detail-linked-heading").textContent = linkedEvents.length > 1 ? "Linked events" : "Linked event";
+        for (const linkedEvent of linkedEvents) {
           const link = calendarElement("a", null, linkedEvent.name);
           link.href = withReturn("/events/view/" + encodeURIComponent(linkedEvent.id), back.href);
           linkedContent.append(link, calendarElement("p", "detail-meta",
             eventDetailDate.format(new Date(linkedEvent.event_date + "T00:00:00Z"))));
-        } else {
+        }
+        if (!linkedEvents.length) {
           linkedContent.textContent = "No event linked.";
         }
       }
@@ -3649,6 +3677,88 @@
     return { editor, read };
   }
 
+  function linkedIdsOf(event) {
+    return event.linked_event_ids ?? (event.linked_event_id ? [event.linked_event_id] : []);
+  }
+
+  function setupLinkPicker(calendar, editId, initial) {
+    const picker = document.getElementById("link-picker");
+    const search = document.getElementById("link-search");
+    const options = document.getElementById("link-options");
+    const selected = document.getElementById("link-selected");
+    const summary = document.getElementById("link-summary");
+    const matches = document.getElementById("link-results");
+    const ids = new Set(initial);
+    const choices = [];
+    function filter() {
+      const words = search.value.toLowerCase().trim().split(/\s+/);
+      let count = 0;
+      for (const item of choices) {
+        const visible = words.every(word => item.text.includes(word));
+        item.row.style.display = visible ? "" : "none";
+        if (visible) count++;
+      }
+      matches.textContent = count ? count + (count === 1 ? " event" : " events") : "No matching events";
+      options.scrollTop = 0;
+    }
+    function update() {
+      summary.textContent = ids.size ? ids.size + (ids.size === 1 ? " event selected" : " events selected") : "Select events (optional)";
+      selected.replaceChildren();
+      for (const { event, date, check } of choices) {
+        check.checked = ids.has(event.id);
+        if (!check.checked) continue;
+        const remove = calendarElement("button", null, event.name + " · " + date + " ×");
+        remove.type = "button";
+        remove.setAttribute("aria-label", "Unlink " + event.name + " on " + date);
+        remove.addEventListener("click", () => {
+          ids.delete(event.id);
+          update();
+          picker.querySelector("summary").focus();
+        });
+        selected.append(remove);
+      }
+    }
+    for (const event of calendar) {
+      if (event.id === editId || event.event_type !== "event" || !eventStatusLabel(event.status)) continue;
+      const date = eventDetailDate.format(new Date(event.event_date + "T00:00:00Z"));
+      const status = eventStatusLabel(event.status);
+      const row = document.createElement("label");
+      const check = document.createElement("input");
+      check.type = "checkbox";
+      const label = calendarElement("span", null, event.name);
+      label.append(calendarElement("small", null, date + " · " + status));
+      check.addEventListener("change", () => {
+        if (check.checked) ids.add(event.id);
+        else ids.delete(event.id);
+        update();
+      });
+      row.append(check, label);
+      options.append(row);
+      choices.push({ event, date, check, row, text: [event.name, date, event.event_date, status].join(" ").toLowerCase() });
+    }
+    const close = () => {
+      picker.open = false;
+      picker.querySelector("summary").focus();
+    };
+    picker.addEventListener("toggle", () => {
+      if (!picker.open) return;
+      search.value = "";
+      filter();
+      search.focus({ preventScroll: true });
+    });
+    search.addEventListener("input", filter);
+    picker.addEventListener("keydown", e => {
+      if (e.key === "Enter" && e.target === search) e.preventDefault();
+      if (e.key === "Escape") { e.preventDefault(); close(); }
+    });
+    document.getElementById("link-done").addEventListener("click", close);
+    document.addEventListener("pointerdown", e => {
+      if (picker.open && !picker.contains(e.target)) picker.open = false;
+    });
+    update();
+    return ids;
+  }
+
   async function setupEventEditor(editId) {
     const form = document.querySelector("#event-form");
     if (editId) form.elements.parents_can_attend.closest("label").remove();
@@ -3666,7 +3776,7 @@
     const type = form.elements.event_type;
     const category = form.elements.event_category;
     const categoryField = document.querySelector("#event-category-field");
-    const linkedEvent = form.elements.linked_event_id;
+    let selectedLinks;
     const linkField = document.querySelector("#linked-event-field");
     const volunteerField = document.querySelector("#volunteers-required-field");
     let savedActivity = "";
@@ -3677,7 +3787,7 @@
       categoryField.hidden = planning;
       category.disabled = planning;
       linkField.hidden = !planning;
-      linkedEvent.disabled = !planning;
+      if (!planning) linkField.querySelector("details").open = false;
       volunteerField.hidden = planning;
       form.elements.volunteers_required.disabled = planning;
     }
@@ -3696,11 +3806,7 @@
         eventsApi("events"),
         editId ? eventsApi("events/" + editId) : suggestionId ? eventsApi("admin") : null,
       ]);
-      for (const event of calendar) {
-        if (event.id === editId || event.event_type !== "event" || !eventStatusLabel(event.status)) continue;
-        const date = eventDetailDate.format(new Date(event.event_date + "T00:00:00Z"));
-        linkedEvent.add(new Option(event.name + " · " + date + " · " + eventStatusLabel(event.status), event.id));
-      }
+      selectedLinks = setupLinkPicker(calendar, editId, editId ? linkedIdsOf(editorData.event) : []);
       if (editId) {
         const { event, photos, volunteers } = editorData;
         form.elements.volunteers_required.value = volunteers?.required ?? 0;
@@ -3711,8 +3817,7 @@
         form.elements.status.value = event.status;
         type.value = event.event_type;
         category.value = event.event_category ?? "";
-        linkedEvent.value = event.linked_event_id ?? "";
-        if (linkedEvent.selectedIndex === -1) linkedEvent.selectedIndex = 0;
+
         hasLegacyContent = Boolean(event.description || event.event_description);
         const gallery = document.querySelector("#existing-event-photos");
         gallery.hidden = photos.length === 0;
@@ -3758,6 +3863,8 @@
       if (submit.disabled) return;
       const details = formPayload(form);
       delete details.event_photos;
+      details.linked_event_ids = type.value === "planning_session" ? [...selectedLinks] : [];
+      details.linked_event_id = details.linked_event_ids[0] ?? null;
       if (!editId) details.parents_can_attend = details.parents_can_attend === "" ? null : details.parents_can_attend === "yes";
       const { markup, length } = activity.read();
       if (!editId || hasLegacyContent || markup !== savedActivity) {
@@ -4085,8 +4192,8 @@
       const meta = document.createElement("p");
       meta.textContent = parts.join(" · ");
       details.append(meta);
-      if (record.linked_event_id) {
-        const linked = calendarEvents.find(event => event.id === record.linked_event_id);
+      for (const id of linkedIdsOf(record)) {
+        const linked = calendarEvents.find(event => event.id === id);
         if (linked) details.append(linkedEventNote(linked, adminReturnPath()));
       }
       if (type === "suggestions") {
