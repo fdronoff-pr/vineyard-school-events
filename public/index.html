@@ -1377,7 +1377,6 @@
         <p id="detail-groups" hidden></p>
         <p class="detail-meta" id="detail-meta" hidden></p>
         <p class="detail-meta" id="detail-location" hidden></p>
-        <p class="detail-meta" id="detail-parent-attendance" hidden></p>
         <section id="detail-activities" aria-labelledby="detail-activities-title" hidden>
           <h2 id="detail-activities-title">Event details</h2>
           <div id="detail-activity-text"></div>
@@ -3230,11 +3229,6 @@
       const detailLocation = document.querySelector("#detail-location");
       detailLocation.textContent = event.location ? "Location: " + event.location : "";
       detailLocation.hidden = !event.location;
-      const detailAttendance = document.querySelector("#detail-parent-attendance");
-      if (typeof event.parents_can_attend === "boolean") {
-        detailAttendance.textContent = event.parents_can_attend ? "Parents can attend" : "Parents cannot attend";
-        detailAttendance.hidden = false;
-      }
       const edit = document.querySelector("#detail-edit");
       edit.href = withReturn("/events/admin/edit/" + encodeURIComponent(eventId), location.pathname + location.search);
       const isAdmin = await adminSession;
