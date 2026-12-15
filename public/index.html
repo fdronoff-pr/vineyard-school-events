@@ -3962,7 +3962,6 @@
         if (selectedType === "events" && monthGrid.contains(cell)) {
           day = Number(cell.dataset.day);
           history.replaceState(null, "", adminReturnPath());
-          addEvent.href = withReturn("/events/admin/add", adminReturnPath());
         }
         renderCalendar();
       });
@@ -4252,6 +4251,11 @@
         return records.filter(entry => entry.date <= date && date <= (entry.record.end_date || entry.date)).map(entry => entry.record);
       };
       function renderDay(number) {
+        if (selectedType === "events") {
+          addEvent.href = "/events/admin/add?" + new URLSearchParams({
+            date: iso(number), returnTo: adminPath(year, term, month, number)
+          });
+        }
         for (const button of monthGrid.querySelectorAll("button[data-day]")) {
           button.setAttribute("aria-pressed", String(Number(button.dataset.day) === number));
         }
@@ -4291,7 +4295,6 @@
       }, number => {
         day = number;
         history.replaceState(null, "", adminReturnPath());
-        addEvent.href = withReturn("/events/admin/add", adminReturnPath());
         renderDay(number);
       }, selectedType === "events" ? colourDayNumber : undefined, { showSchoolClosures: selectedType === "events" });
       renderDay(day ?? (records.length ? Number(records[0].date.slice(8)) : 1));
