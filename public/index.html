@@ -412,7 +412,8 @@
   :is(#school-filters, #admin-period-filters) .term-controls {
     gap: calc(var(--term-arrow-width) / 2 + var(--term-arrow-gap));
   }
-  #school-filters .school-calendar-year { flex: none; min-width: 0; }
+  :is(#school-filters, #admin-period-filters) .school-calendar-year { flex: none; min-width: 0; }
+  #admin-period-filters .year-control[hidden] { display: none; }
   #admin-year {
     flex: none;
     min-width: 0;
@@ -436,18 +437,11 @@
   #school-status-filter input { margin: 0; }
   #school-status-filter ul { z-index: 10; text-align: start; font-size: 14px; }
   #school-status-filter .school-status-dot { vertical-align: 1px; }
-  #school-status-selected-dot[hidden], #school-calendar-status-key > li[hidden],
-  #school-calendar-status-key:not(:has(li:not([hidden]))) { display: none; }
+  #school-status-selected-dot[hidden] { display: none; }
+  #school-status-volunteer-icon { display: contents; }
   #school-status-reset { display: block; width: 100%; padding: 4px 0; border: 0; background: none; text-align: start; }
   #school-status-reset[aria-pressed="true"] { font-weight: 700; }
   #school-status-reset:hover { background: var(--calendar-hover); }
-  #school-calendar-status-key {
-    --status-divider-gap: 8px;
-    display: flex;
-    flex-wrap: wrap;
-    column-gap: var(--status-divider-gap);
-    margin: 0 0 6px;
-  }
   .calendar-month-title { margin: 0; color: #141414; font: 700 18px/1.2 "Open Sans", Arial, sans-serif; }
   :is(#school-calendar-heading, #admin-month-heading) { color: var(--heading-navy); }
   .calendar-month-count { margin: 0; color: #526582; }
@@ -470,7 +464,7 @@
   }
   #previous-holiday-term::before { transform: rotate(-135deg); }
   @media (max-width: 360px) {
-    #school-filters .school-calendar-year { font-size: 22px; }
+    :is(#school-filters, #admin-period-filters) .school-calendar-year { font-size: 22px; }
     #school-filters .terms button { padding-inline: 3px; }
   }
   .calendar-filters:not(:has(.filters:not([hidden]))) { display: none; }
@@ -482,12 +476,15 @@
   #admin-filter-row.is-list-view {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "period actions" "summary .";
+    grid-template-areas: "period actions" "summary summary";
   }
   .is-list-view #admin-period-filters { grid-area: period; }
-  .is-list-view #admin-month-summary { grid-area: summary; margin: 38px 0 0; text-align: start; }
+  .is-list-view #admin-month-summary { grid-area: summary; margin: 38px 0 0; text-align: end; }
   #admin-list-panel { margin-block-start: 0; }
-  .is-list-view #admin-month-summary .calendar-month-summary { flex-wrap: wrap; justify-content: flex-start; }
+  .is-list-view #admin-month-summary .calendar-month-summary { flex-wrap: wrap; align-items: center; }
+  @media (max-width: 735px) {
+    .is-list-view #admin-month-heading .calendar-heading-year { display: none; }
+  }
   .is-list-view #admin-calendar-actions { grid-area: actions; }
   @media (max-width: 530px) {
     #admin-filter-row.is-list-view { grid-template-areas: "period period" "summary actions"; }
@@ -771,7 +768,6 @@
     row-gap: 10px;
   }
   #school-calendar-month-nav { grid-area: nav; }
-  #school-month-tools #school-calendar-status-key { margin: 0 0 0 auto; }
   @media (max-width: 1060px) {
     #school-calendar-month .calendar-month-layout { grid-template-areas: "controls" "nav" "days" "side"; }
   }
@@ -793,9 +789,6 @@
   .admin-event-title > .calendar-volunteer-icon,
   .event-name > .event-link > .calendar-volunteer-icon { margin-inline-end: 4px; }
   .school-calendar-chip:has(> .calendar-volunteer-icon) { align-items: flex-start; }
-  .school-status-key .calendar-volunteer-key[hidden] { display: none; }
-  .school-status-key .calendar-volunteer-key { color: #633E00; white-space: nowrap; }
-  #school-calendar-status-key li + li { border-inline-start: 1px solid #dce1e9; padding-inline-start: var(--status-divider-gap); }
   .form-privacy-notice { margin: 0; color: var(--muted); font-size: 13px; }
   #calendar-subscribe-form > label { display: grid; gap: 3px; margin-block-end: 12px; }
   #calendar-subscribe-form .group-options input { accent-color: var(--control-blue); }
@@ -1222,6 +1215,7 @@
               <li><button id="school-status-reset" type="button" aria-pressed="true">All events</button></li>
               <li><label><input type="checkbox" value="confirmed" checked><span class="school-status-dot" data-status="confirmed" aria-hidden="true"></span>Confirmed</label></li>
               <li><label><input type="checkbox" value="planned" checked><span class="school-status-dot" data-status="planned" aria-hidden="true"></span>Planned</label></li>
+              <li><label><input type="checkbox" id="school-status-volunteers"><span id="school-status-volunteer-icon"></span>Volunteers needed</label></li>
             </ul>
           </details>
         </div>
@@ -1250,11 +1244,12 @@
   <div class="wrap layout" id="calendar-page" role="tabpanel" aria-labelledby="show-school-events">
     <noscript><p class="empty">Enable JavaScript to browse the event calendar.</p></noscript>
     <section id="school-calendar-overview" aria-label="School events calendar">
-      <ul id="school-calendar-status-key" class="school-status-key" aria-label="Calendar key">
-        <li hidden><span class="school-status-dot" data-status="confirmed" aria-hidden="true"></span>Confirmed</li>
-        <li hidden><span class="school-status-dot" data-status="planned" aria-hidden="true"></span>Planned</li>
-        <li id="school-calendar-volunteer-key" class="calendar-volunteer-key calendar-volunteer-indicator" hidden></li>
-      </ul>
+      <template id="school-calendar-print-status-key">
+        <ul class="school-status-key" aria-label="Event status colour key">
+          <li><span class="school-status-dot" data-status="confirmed" aria-hidden="true"></span>Confirmed</li>
+          <li><span class="school-status-dot" data-status="planned" aria-hidden="true"></span>Planned</li>
+        </ul>
+      </template>
       <div id="school-calendar-months" class="holiday-year-grid"></div>
     </section>
     <section id="school-calendar-month" aria-labelledby="school-calendar-heading" hidden>
@@ -1503,6 +1498,7 @@
         <button type="button" class="term-arrow" id="admin-previous-term" aria-label="Previous term"></button>
         <div class="term-controls">
           <select class="year-control" id="admin-year" aria-label="Year"><option>2025</option><option>2026</option><option>2027</option></select>
+          <span class="year-control school-calendar-year" id="admin-list-year" hidden></span>
           <div class="terms" role="group" aria-label="Term">
             <button type="button" data-term="1" aria-pressed="false">Term 1</button>
             <button type="button" data-term="2" aria-pressed="false">Term 2</button>
@@ -2479,10 +2475,7 @@
       const brand = calendarElement("header", "calendar-print-brand");
       brand.append(document.querySelector(".brand .school-logo").cloneNode(true));
       const summary = calendarElement("div", "calendar-print-summary");
-      const statusLegend = document.querySelector("#school-calendar-status-key").cloneNode(true);
-      statusLegend.removeAttribute("id");
-      statusLegend.querySelectorAll(".calendar-volunteer-indicator").forEach(indicator => indicator.remove());
-      statusLegend.querySelectorAll("li").forEach(item => { item.hidden = false; });
+      const statusLegend = document.querySelector("#school-calendar-print-status-key").content.cloneNode(true);
       summary.append(calendarElement("h1", null, document.querySelector("#calendar-print-heading").textContent), statusLegend);
       const source = document.querySelector(printMonth ? "#school-calendar-days" : "#school-calendar-months");
       const calendar = source.cloneNode(true);
@@ -2580,7 +2573,9 @@
     const statusLabel = document.querySelector('#school-status-label');
     const statusDotLabel = document.querySelector('#school-status-selected-dot');
     const resetStatuses = document.querySelector('#school-status-reset');
-    const statusOptions = [...statusFilter.querySelectorAll('input')];
+    const volunteersOnly = document.querySelector('#school-status-volunteers');
+    document.querySelector('#school-status-volunteer-icon').append(volunteerIndicator());
+    const statusOptions = [...statusFilter.querySelectorAll('input[value]')];
     let selectedStatuses = statusOptions.map(option => option.value);
 
     const yearLabel = document.querySelector('#year');
@@ -2589,7 +2584,6 @@
     const years = [2025, 2026, 2027];
     const schoolLink = document.querySelector('#show-school-events');
     const summary = document.querySelector('#school-calendar-summary');
-    const statusKey = document.querySelector('#school-calendar-status-key');
     const preview = calendarElement('div', 'event-calendar-preview');
     preview.id = 'calendar-event-preview';
     preview.setAttribute('role', 'tooltip');
@@ -2609,6 +2603,7 @@
       const entries = eventsByMonth.get(monthKey(year, month)) ?? [];
       return entries.filter(event => {
         if (selectedStatuses.length !== statusOptions.length && !selectedStatuses.includes(event.status)) return false;
+        if (volunteersOnly.checked && !needsVolunteers(event)) return false;
         if (!selectedGroups.length) return true;
         const groups = event.groups ?? [];
         const wholeSchool = groups.length === 7;
@@ -2766,9 +2761,6 @@
       preview.hidden = true;
     }
 
-    const volunteerKey = document.querySelector('#school-calendar-volunteer-key');
-    volunteerKey.append(volunteerIndicator(), volunteerLabel);
-
     function showEventPreview(link, event) {
       hideEventPreview();
       const fields = calendarElement('dl');
@@ -2876,7 +2868,6 @@
 
     function renderCalendarOverview() {
       const shown = termMonths[termViewOf(month)];
-      volunteerKey.hidden = !shown.some(number => monthEvents(year, number).some(needsVolunteers));
       const eventCount = shown.reduce((count, number) => count + monthEvents(year, number).length, 0);
       total.textContent = loadMessage || countLabel(eventCount);
       document.querySelector('#school-calendar-months').replaceChildren(...shown.map(number => {
@@ -2949,7 +2940,6 @@
       total.textContent = loadMessage || countLabel(entries.length);
       back.href = calendarHash(year, month, 'calendar');
       renderMonthNavigation(document.querySelector('#school-calendar-month-nav'), years, calendarMonths, year, month, calendarHash);
-      volunteerKey.hidden = !entries.some(needsVolunteers);
       renderMonthGrid(grid, year, month, entriesOn, event => [
         event.name, eventCategoryLabels[event.event_category], eventStatusLabel(event.status),
         needsVolunteers(event) ? volunteerLabel : '',
@@ -2998,8 +2988,6 @@
       }
       overview.hidden = isMonth;
       monthView.hidden = !isMonth;
-      if (isMonth) monthTools.append(statusKey);
-      else overview.prepend(statusKey);
       heading.hidden = !isMonth;
       summary.classList.toggle('is-month', isMonth);
       placeMonthControls(isMonth);
@@ -3009,19 +2997,23 @@
 
     function updateStatuses() {
       selectedStatuses = statusOptions.filter(option => option.checked).map(option => option.value);
-      const all = selectedStatuses.length === statusOptions.length;
+      const allStatuses = selectedStatuses.length === statusOptions.length;
       const status = selectedStatuses[0];
-      statusLabel.textContent = all ? 'All events' : status ? eventStatusLabel(status) : 'No statuses';
-      statusTrigger.setAttribute('aria-label', 'Filter by event status: ' + statusLabel.textContent);
+      const statusText = allStatuses ? 'All events' : status ? eventStatusLabel(status) : 'No statuses';
+      const volunteerFilterActive = volunteersOnly.checked && Boolean(status);
+      statusLabel.textContent = volunteerFilterActive ? (allStatuses ? volunteerLabel : '2 filters') : statusText;
+      const selection = volunteerFilterActive && !allStatuses ? statusText + ', ' + volunteerLabel : statusLabel.textContent;
+      statusTrigger.setAttribute('aria-label', 'Filter by event status: ' + selection);
       statusDotLabel.hidden = selectedStatuses.length !== 1;
       statusDotLabel.dataset.status = status ?? '';
-      resetStatuses.setAttribute('aria-pressed', String(all));
+      resetStatuses.setAttribute('aria-pressed', String(allStatuses && !volunteersOnly.checked));
       render();
     }
 
     statusFilter.addEventListener('change', updateStatuses);
     resetStatuses.addEventListener('click', () => {
       statusOptions.forEach(option => { option.checked = true; });
+      volunteersOnly.checked = false;
       updateStatuses();
       statusFilter.open = false;
       statusTrigger.focus();
@@ -3893,6 +3885,7 @@
     const submissionIso = new Intl.DateTimeFormat("sv-SE", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: "Europe/London" });
     const tabs = [...get("admin-calendar-switch").querySelectorAll('[role="tab"]')];
     const yearFilter = get("admin-year");
+    const listYear = get("admin-list-year");
     const currentYear = Number(submissionIso.format(new Date()).slice(0, 4));
     const years = [...yearFilter.options].map(option => Number(option.value));
     for (let extraYear = years.at(-1) + 1; extraYear <= currentYear; extraYear++) {
@@ -4308,7 +4301,7 @@
         monthCount.hidden = !list;
         monthCount.textContent = monthly.length + "\u00a0" + unit + (monthly.length === 1 ? "" : "s");
         if (selectedType === "list") {
-          get("admin-month-heading").textContent = calendarFormatter({ month: "long", year: "numeric" }).format(calendarDate(year, month, 1));
+          setPublicMonthHeading(get("admin-month-heading"), calendarDate(year, month, 1));
           renderEventList(monthly);
         } else {
           renderMonth(monthly);
@@ -4348,6 +4341,9 @@
         get(selectedTab.getAttribute("aria-controls")).append(calendar);
       }
       yearFilter.value = String(year);
+      yearFilter.hidden = selectedType === "list";
+      listYear.hidden = selectedType !== "list";
+      listYear.textContent = String(year);
       termButtons.forEach(button => {
         const first = button.dataset.term === "1";
         button.setAttribute("aria-pressed", String(Number(button.dataset.term) === term));
