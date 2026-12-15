@@ -275,8 +275,8 @@
   .terms button:last-child { border-radius: 0 9px 9px 0; }
   .terms button + button { border-left: 1px solid var(--control-blue); }
   .terms button[aria-pressed="true"] { background: var(--control-blue); color: white; border-color: var(--control-blue); }
-  #school-filters .terms button[aria-pressed="false"] { background: #F4F6FB; color: color-mix(in srgb, var(--control-blue) 80%, transparent); }
-  #school-filters .terms button[aria-pressed="false"]:hover { text-decoration: underline; }
+  :is(#school-filters, .is-calendar-view #admin-period-filters) .terms button[aria-pressed="false"] { background: #F4F6FB; color: color-mix(in srgb, var(--control-blue) 80%, transparent); }
+  :is(#school-filters, .is-calendar-view #admin-period-filters) .terms button[aria-pressed="false"]:hover { text-decoration: underline; }
   .terms button:hover:not([aria-pressed="true"]) { background: #dbeaf6; }
   .hero-art { width: 100%; align-self: end; margin-bottom: -3px; }
   :root { --calendar-gap: 40px; }
@@ -444,7 +444,7 @@
   .calendar-month-title { margin: 0; color: #141414; font: 700 18px/1.2 "Open Sans", Arial, sans-serif; }
   :is(#school-calendar-heading, #admin-month-heading) { color: var(--heading-navy); }
   .calendar-month-count { margin: 0; color: #526582; }
-  #school-calendar-total, .is-list-view #admin-month-count { font-weight: 700; }
+  #school-calendar-total, :is(.is-list-view, .is-calendar-view) #admin-month-count { font-weight: 700; }
   .calendar-period-summary.is-month .calendar-month-count { padding-inline-start: 8px; border-inline-start: 1px solid var(--rule); color: #626c78; }
   @media (max-width: 620px) {
     .calendar-filters:has(.calendar-period-summary.is-month:not([hidden])) { flex-wrap: wrap; }
@@ -479,11 +479,29 @@
     grid-template-areas: "period actions" "summary summary";
   }
   .is-list-view #admin-period-filters { grid-area: period; }
-  .is-list-view #admin-month-summary { grid-area: summary; margin: 38px 0 0; text-align: end; }
+  .is-list-view #admin-month-summary { grid-area: summary; margin: 18px 0 0; text-align: start; }
   #admin-list-panel { margin-block-start: 0; }
-  .is-list-view #admin-month-summary .calendar-month-summary { flex-wrap: wrap; align-items: center; }
+  .is-list-view #admin-month-summary .calendar-month-summary { flex-wrap: wrap; align-items: center; justify-content: flex-start; }
+  .is-calendar-view #admin-month-summary { margin-inline-start: auto; }
+  .is-calendar-view #admin-month-summary .calendar-month-summary { min-block-size: 24px; align-items: center; }
   @media (max-width: 735px) {
-    .is-list-view #admin-month-heading .calendar-heading-year { display: none; }
+    :is(.is-list-view, .is-calendar-view) #admin-month-heading .calendar-heading-year { display: none; }
+    #admin-filter-row.is-calendar-view { flex-wrap: wrap; }
+    .is-calendar-view #admin-month-summary { order: 1; flex-basis: 100%; margin: 0; }
+    .is-calendar-view #admin-month-summary .calendar-month-summary {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      min-height: 28px;
+      column-gap: 6px;
+    }
+    .is-calendar-view #admin-back-to-term {
+      grid-column: 1;
+      font-size: calc(clamp(11px, 3.5vw, 15px) - 2px);
+      white-space: nowrap;
+    }
+    .is-calendar-view #admin-month-heading { grid-column: 2; justify-self: end; font-size: clamp(13px, 3.8vw, 16px); }
+    .is-calendar-view #admin-month-count { grid-column: 3; font-size: clamp(11px, 3.2vw, 13px); }
+    .is-calendar-view #admin-month-summary.is-month #admin-month-count { padding-inline-start: 6px; }
   }
   .is-list-view #admin-calendar-actions { grid-area: actions; }
   @media (max-width: 530px) {
@@ -665,7 +683,7 @@
   .holiday-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; }
   .holiday-footer p { margin: 0; }
   .holiday-back { color: var(--control-blue); font-weight: bold; text-decoration: none; }
-  #school-calendar-back { font-size: 14px; font-weight: 400; }
+  :is(#school-calendar-back, :where(#admin-calendar[data-type="events"]) #admin-back-to-term) { font-size: 14px; font-weight: 400; }
   .holiday-year-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
   .holiday-month-card { display: block; min-width: 0; padding-bottom: 10px; overflow: hidden; border: 1px solid #dce4f1; border-radius: 13px; background: white; text-decoration: none; color: inherit; }
   .holiday-month-card:hover { border-color: #8ba6d7; }
@@ -764,13 +782,15 @@
   }
   .calendar-month-tools { grid-area: controls; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; }
   .calendar-month-tools .school-status-key { display: flex; flex-wrap: wrap; margin: 0 0 0 auto; }
-  #school-calendar-month .calendar-month-layout {
+  :is(#school-calendar-month, #admin-calendar[data-type="events"] #admin-month) .calendar-month-layout {
     grid-template-areas: "controls controls" "nav nav" "days side";
     row-gap: 10px;
   }
-  #school-calendar-month-nav { grid-area: nav; }
+  :is(#school-calendar-month-nav, #admin-calendar[data-type="events"] #admin-month-nav) { grid-area: nav; }
+  #admin-calendar[data-type="events"] .calendar-month-side { display: contents; }
+  #admin-calendar[data-type="events"] #admin-selected-day { grid-area: side; }
   @media (max-width: 1060px) {
-    #school-calendar-month .calendar-month-layout { grid-template-areas: "controls" "nav" "days" "side"; }
+    :is(#school-calendar-month, #admin-calendar[data-type="events"] #admin-month) .calendar-month-layout { grid-template-areas: "controls" "nav" "days" "side"; }
   }
   .calendar-month-layout > .holiday-grid { grid-area: days; min-width: 0; }
   .calendar-event-badge {
@@ -1504,7 +1524,7 @@
         <button type="button" class="term-arrow" id="admin-previous-term" aria-label="Previous term"></button>
         <div class="term-controls">
           <select class="year-control" id="admin-year" aria-label="Year"><option>2025</option><option>2026</option><option>2027</option></select>
-          <span class="year-control school-calendar-year" id="admin-list-year" hidden></span>
+          <span class="year-control school-calendar-year" id="admin-year-label" hidden></span>
           <div class="terms" role="group" aria-label="Term">
             <button type="button" data-term="1" aria-pressed="false">Term 1</button>
             <button type="button" data-term="2" aria-pressed="false">Term 2</button>
@@ -3900,7 +3920,7 @@
     const submissionIso = new Intl.DateTimeFormat("sv-SE", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: "Europe/London" });
     const tabs = [...get("admin-calendar-switch").querySelectorAll('[role="tab"]')];
     const yearFilter = get("admin-year");
-    const listYear = get("admin-list-year");
+    const yearLabel = get("admin-year-label");
     const currentYear = Number(submissionIso.format(new Date()).slice(0, 4));
     const years = [...yearFilter.options].map(option => Number(option.value));
     for (let extraYear = years.at(-1) + 1; extraYear <= currentYear; extraYear++) {
@@ -3916,7 +3936,10 @@
     const filterRow = get("admin-filter-row");
     const monthTools = get("admin-month-tools");
     const monthSummary = get("admin-month-summary");
+    const monthHeading = get("admin-month-heading");
     const monthCount = get("admin-month-count");
+    const backToTerm = get("admin-back-to-term");
+    const mobile = matchMedia("(max-width: 735px)");
     const calendar = get("admin-calendar");
     const monthCards = get("admin-month-cards");
     const monthView = get("admin-month");
@@ -4220,8 +4243,8 @@
         dayPanel.append(rows);
       }
 
-      get("admin-month-heading").textContent = calendarFormatter({ month: "long", year: "numeric" }).format(dateOf(1));
-      get("admin-back-to-term").href = adminPath(year, term, null, null);
+      setPublicMonthHeading(monthHeading, dateOf(1));
+      backToTerm.href = adminPath(year, term, null, null);
       const months = [...monthsForTerm(selectedType, 1), ...monthsForTerm(selectedType, 2)];
       renderMonthNavigation(get("admin-month-nav"), years, months, year, month,
         (targetYear, targetMonth) => adminPath(targetYear, termViewOf(targetMonth), targetMonth, null));
@@ -4308,7 +4331,11 @@
         .sort((a, b) => a.date.localeCompare(b.date));
       monthCards.hidden = Boolean(month);
       monthView.hidden = !month;
-      monthSummary.hidden = !month;
+      const showTermCount = selectedType === "events" && !month;
+      monthSummary.hidden = !month && !showTermCount;
+      monthSummary.classList.toggle("is-month", Boolean(month));
+      monthHeading.hidden = !month;
+      placeMonthControls();
       const actionsParent = month && selectedType !== "list" ? monthTools : filterRow;
       if (actions.parentElement !== actionsParent) actionsParent.append(actions);
       if (month) {
@@ -4317,14 +4344,22 @@
         monthCount.hidden = !list;
         monthCount.textContent = monthly.length + "\u00a0" + unit + (monthly.length === 1 ? "" : "s");
         if (selectedType === "list") {
-          setPublicMonthHeading(get("admin-month-heading"), calendarDate(year, month, 1));
+          setPublicMonthHeading(monthHeading, calendarDate(year, month, 1));
           renderEventList(monthly);
         } else {
           renderMonth(monthly);
         }
       } else {
+        if (showTermCount) {
+          monthCount.hidden = !list;
+          monthCount.textContent = records.length + "\u00a0" + (records.length === 1 ? "event" : "events");
+        }
         renderTerm(months, records);
       }
+    }
+
+    function placeMonthControls() {
+      placePublicMonthBack(monthSummary, monthTools, backToTerm, selectedType === "events" && Boolean(month), mobile.matches);
     }
 
     function readLocation() {
@@ -4333,6 +4368,7 @@
       const selectedTab = tabs.find(tab => tab.dataset.type === type) ?? tabs[0];
       selectedType = selectedTab.dataset.type;
       filterRow.classList.toggle("is-list-view", selectedType === "list");
+      filterRow.classList.toggle("is-calendar-view", selectedType === "events");
       const requested = params.get("period");
       const validPeriod = /^\d{4}-(0[1-9]|1[0-2])$/.test(requested ?? "");
       const period = validPeriod ? requested : ukDate.slice(0, 7);
@@ -4357,9 +4393,10 @@
         get(selectedTab.getAttribute("aria-controls")).append(calendar);
       }
       yearFilter.value = String(year);
-      yearFilter.hidden = selectedType === "list";
-      listYear.hidden = selectedType !== "list";
-      listYear.textContent = String(year);
+      const showYearLabel = selectedType === "list" || selectedType === "events";
+      yearFilter.hidden = showYearLabel;
+      yearLabel.hidden = !showYearLabel;
+      yearLabel.textContent = String(year);
       termButtons.forEach(button => {
         const first = button.dataset.term === "1";
         button.setAttribute("aria-pressed", String(Number(button.dataset.term) === term));
@@ -4379,6 +4416,7 @@
     previousTerm.addEventListener("click", () => stepTerm(-1));
     nextTerm.addEventListener("click", () => stepTerm(1));
     yearFilter.addEventListener("change", () => selectPeriod(Number(yearFilter.value), term));
+    mobile.addEventListener("change", placeMonthControls);
     termButtons.forEach(button => button.addEventListener("click", () => selectPeriod(year, Number(button.dataset.term))));
     function navigateCalendarMonth(event) {
       const link = event.target.closest(".holiday-month-card, .holiday-month-nav a, #admin-back-to-term");
