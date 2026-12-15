@@ -910,6 +910,11 @@
     --category-fill: #e8dcf8;
     --category-text: #49266d;
   }
+  [data-event-category="planning_session"] {
+    --category-fill: #dcf5e4;
+    --category-text: #185637;
+  }
+  #admin-list-rows tr[data-event-category="planning_session"] > td { background: var(--category-fill); }
   [data-event-category="external"] {
     --category-fill: #b13968; /* 30% increase in HSL lightness from #882c50 */
     --category-text: #fff;
@@ -1737,9 +1742,10 @@
   }
 
   function markEventCategory(element, event) {
-    const label = eventCategoryLabels[event.event_category];
+    const planning = event.event_type === "planning_session";
+    const label = planning ? "Planning session" : eventCategoryLabels[event.event_category];
     if (label) {
-      element.dataset.eventCategory = event.event_category;
+      element.dataset.eventCategory = planning ? "planning_session" : event.event_category;
       element.title = label;
     }
     return element;
@@ -4414,7 +4420,10 @@
         const eventCell = calendarElement("td");
         const link = calendarElement("a", "admin-event-title", record.name);
         link.href = withReturn("/events/view/" + encodeURIComponent(record.id), adminReturnPath());
-        if (record.event_type === "planning_session") link.prepend(calendarBadge("planning", true));
+        if (record.event_type === "planning_session") {
+          markEventCategory(row, record);
+          link.prepend(calendarBadge("planning", true));
+        }
         eventCell.append(link, calendarElement("small", null, [eventStatusLabel(record.status), groupLabel(record.year_groups)].filter(Boolean).join(" · ")));
         const required = record.event_type === "planning_session" ? 0 : Number(record.volunteers_required) || 0;
         const count = calendarElement("td", required > 0 ? "admin-list-volunteers" : null, required > 0 ? "… / " + required : "—");
