@@ -439,12 +439,12 @@
   #school-status-filter .school-status-dot { vertical-align: 1px; }
   #school-status-selected-dot[hidden] { display: none; }
   #school-status-volunteer-icon { display: contents; }
-  #school-status-reset { display: block; width: 100%; padding: 4px 0; border: 0; background: none; text-align: start; }
-  #school-status-reset[aria-pressed="true"] { font-weight: 700; }
-  #school-status-reset:hover { background: var(--calendar-hover); }
+  #school-status-filter label:has(input:checked) { font-weight: 700; }
+  #school-status-filter label:hover { background: var(--calendar-hover); }
   .calendar-month-title { margin: 0; color: #141414; font: 700 18px/1.2 "Open Sans", Arial, sans-serif; }
   :is(#school-calendar-heading, #admin-month-heading) { color: var(--heading-navy); }
   .calendar-month-count { margin: 0; color: #526582; }
+  #school-calendar-total, .is-list-view #admin-month-count { font-weight: 700; }
   .calendar-period-summary.is-month .calendar-month-count { padding-inline-start: 8px; border-inline-start: 1px solid var(--rule); color: #626c78; }
   @media (max-width: 620px) {
     .calendar-filters:has(.calendar-period-summary.is-month:not([hidden])) { flex-wrap: wrap; }
@@ -1212,10 +1212,10 @@
               <span id="school-status-label">All events</span>
             </summary>
             <ul aria-label="Event statuses">
-              <li><button id="school-status-reset" type="button" aria-pressed="true">All events</button></li>
-              <li><label><input type="checkbox" value="confirmed" checked><span class="school-status-dot" data-status="confirmed" aria-hidden="true"></span>Confirmed</label></li>
-              <li><label><input type="checkbox" value="planned" checked><span class="school-status-dot" data-status="planned" aria-hidden="true"></span>Planned</label></li>
-              <li><label><input type="checkbox" id="school-status-volunteers"><span id="school-status-volunteer-icon"></span>Volunteers needed</label></li>
+              <li><label><input type="radio" name="event-status" value="all" checked>All events</label></li>
+              <li><label><input type="radio" name="event-status" value="confirmed"><span class="school-status-dot" data-status="confirmed" aria-hidden="true"></span>Confirmed</label></li>
+              <li><label><input type="radio" name="event-status" value="planned"><span class="school-status-dot" data-status="planned" aria-hidden="true"></span>Planned</label></li>
+              <li><label><input type="radio" name="event-status" value="volunteers"><span id="school-status-volunteer-icon"></span>Volunteers needed</label></li>
             </ul>
           </details>
         </div>
@@ -2572,11 +2572,8 @@
     const statusTrigger = statusFilter.querySelector('summary');
     const statusLabel = document.querySelector('#school-status-label');
     const statusDotLabel = document.querySelector('#school-status-selected-dot');
-    const resetStatuses = document.querySelector('#school-status-reset');
-    const volunteersOnly = document.querySelector('#school-status-volunteers');
     document.querySelector('#school-status-volunteer-icon').append(volunteerIndicator());
-    const statusOptions = [...statusFilter.querySelectorAll('input[value]')];
-    let selectedStatuses = statusOptions.map(option => option.value);
+    let selectedStatus = 'all';
 
     const yearLabel = document.querySelector('#year');
     const previousTerm = document.querySelector('#previous-term');
@@ -2602,8 +2599,9 @@
     const monthEvents = (year, month) => {
       const entries = eventsByMonth.get(monthKey(year, month)) ?? [];
       return entries.filter(event => {
-        if (selectedStatuses.length !== statusOptions.length && !selectedStatuses.includes(event.status)) return false;
-        if (volunteersOnly.checked && !needsVolunteers(event)) return false;
+        const matchesStatus = selectedStatus === 'all' ||
+          (selectedStatus === 'volunteers' ? needsVolunteers(event) : event.status === selectedStatus);
+        if (!matchesStatus) return false;
         if (!selectedGroups.length) return true;
         const groups = event.groups ?? [];
         const wholeSchool = groups.length === 7;
@@ -2995,28 +2993,16 @@
       else renderSchoolMonth();
     }
 
-    function updateStatuses() {
-      selectedStatuses = statusOptions.filter(option => option.checked).map(option => option.value);
-      const allStatuses = selectedStatuses.length === statusOptions.length;
-      const status = selectedStatuses[0];
-      const statusText = allStatuses ? 'All events' : status ? eventStatusLabel(status) : 'No statuses';
-      const volunteerFilterActive = volunteersOnly.checked && Boolean(status);
-      statusLabel.textContent = volunteerFilterActive ? (allStatuses ? volunteerLabel : '2 filters') : statusText;
-      const selection = volunteerFilterActive && !allStatuses ? statusText + ', ' + volunteerLabel : statusLabel.textContent;
-      statusTrigger.setAttribute('aria-label', 'Filter by event status: ' + selection);
-      statusDotLabel.hidden = selectedStatuses.length !== 1;
-      statusDotLabel.dataset.status = status ?? '';
-      resetStatuses.setAttribute('aria-pressed', String(allStatuses && !volunteersOnly.checked));
+    statusFilter.addEventListener('change', event => {
+      const option = event.target;
+      const label = option.labels[0];
+      const statusDot = label.querySelector('.school-status-dot');
+      selectedStatus = option.value;
+      statusLabel.textContent = label.textContent.trim();
+      statusTrigger.setAttribute('aria-label', 'Filter by event status: ' + statusLabel.textContent);
+      statusDotLabel.hidden = !statusDot;
+      statusDotLabel.dataset.status = statusDot?.dataset.status ?? '';
       render();
-    }
-
-    statusFilter.addEventListener('change', updateStatuses);
-    resetStatuses.addEventListener('click', () => {
-      statusOptions.forEach(option => { option.checked = true; });
-      volunteersOnly.checked = false;
-      updateStatuses();
-      statusFilter.open = false;
-      statusTrigger.focus();
     });
     document.addEventListener('click', event => {
       if (!statusFilter.contains(event.target)) statusFilter.open = false;
