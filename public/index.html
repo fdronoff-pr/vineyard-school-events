@@ -452,7 +452,7 @@
   .term-break { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; width: 100%; padding: 3px 6px; border-radius: 5px; background: #eef1f5; color: #42516a; }
   .term-break time { white-space: nowrap; }
   .term-break strong { font-size: .93em; }
-  @media print { .term-break { padding: 0 .6mm; print-color-adjust: exact; } }
+  @media print { .term-break { padding: 0 .6mm; break-inside: avoid; print-color-adjust: exact; } }
   #school-status-filter label { align-items: center; }
   #school-status-filter input { margin: 0; }
   #school-status-filter ul { z-index: 10; text-align: start; font-size: 14px; }
@@ -3011,7 +3011,7 @@
 
     function renderCalendarOverview() {
       const shown = termMonths[termViewOf(month)];
-      const breaks = selectedStatus === 'all' ? termBreaks(year, shown) : [];
+      const breaks = ['all', 'confirmed', 'planned'].includes(selectedStatus) ? termBreaks(year, shown) : [];
       const eventCount = shown.reduce((count, number) => count + monthEvents(year, number).length, breaks.length);
       total.textContent = loadMessage || countLabel(eventCount);
       document.querySelector('#school-calendar-months').replaceChildren(...shown.map(number => {
