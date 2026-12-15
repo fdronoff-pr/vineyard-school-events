@@ -561,6 +561,7 @@
   .volunteer-banner { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; padding: 12px 16px; border-radius: 9px; background: #eaf2ff; }
   .volunteer-banner[hidden], .volunteer-banner [hidden] { display: none; }
   .volunteer-banner p { margin: 0; }
+  #volunteer-planned-note { margin-block-start: 2px; color: #444; font-size: calc(1em - 2px); }
   .volunteer-banner .feedback { flex-basis: 100%; }
   .volunteer-dialog { width: min(95vw, 460px); max-height: 90vh; color: var(--ink); }
   .volunteer-dialog::backdrop { background: rgb(20 43 74 / 45%); }
@@ -1326,7 +1327,10 @@
     </div>
     <article class="section-card event-detail-layout">
       <div class="volunteer-banner" id="volunteer-banner" hidden>
-        <p id="volunteer-count" role="status"></p>
+        <div role="status">
+          <p id="volunteer-count"></p>
+          <p id="volunteer-planned-note" hidden>You can apply to volunteer once event is confirmed.</p>
+        </div>
         <button type="button" class="action" id="volunteer-apply" hidden>Apply</button>
         <a href="#volunteer-list" id="volunteer-list-link" hidden>Volunteer list</a>
         <p class="feedback" id="volunteer-feedback" role="status" hidden></p>
@@ -3260,6 +3264,7 @@
     }
 
     banner.hidden = false;
+    document.querySelector("#volunteer-planned-note").hidden = !planned || !needsVolunteers(event);
     list.hidden = !canViewList;
     showAvailability(availability ?? undefined);
 
