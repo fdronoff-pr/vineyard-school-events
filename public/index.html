@@ -82,6 +82,28 @@
   #calendar-embed-filter li:last-child { border-top: 1px solid var(--rule); margin-top: 4px; padding-top: 4px; }
   .calendar-subscribe-dialog { width: min(420px, calc(100% - 32px)); max-height: calc(100% - 32px);
     padding: 22px; border: 1px solid var(--rule); border-radius: 12px; color: var(--ink); }
+  #calendar-subscribe-dialog [hidden], #subscription-page [hidden] { display: none; }
+  #calendar-subscribe-dialog[data-complete] { padding: 0; border: 0; }
+  #calendar-subscribe-dialog[data-complete]::backdrop { background: #11205180; }
+  .subscription-header { display: flex; justify-content: center; gap: 12px; padding: 14px 42px; background: var(--heading-navy); color: white; }
+  .subscription-header .crest { width: 58px; height: 50px; }
+  .subscription-header .school-name { font-size: 12px; text-align: left; }
+  #calendar-subscribe-dismiss { position: absolute; inset: 10px 10px auto auto; display: grid; place-items: center; width: 34px; height: 34px; color: white; background: transparent; border: 1px solid #ffffff70; border-radius: 50%; font-size: 23px; line-height: 1; }
+  #calendar-subscribe-dismiss:hover { background: #ffffff20; }
+  body[data-events-workspace="subscription"] .brand-actions { display: none; }
+  body[data-events-workspace="subscription"] .lockup { justify-content: center; }
+  #subscription-page { max-width: 590px; padding-block: clamp(24px,7vh,74px); }
+  .subscription-card { text-align: center; background: white; padding: clamp(22px, 5vw, 38px); }
+  #subscription-page .subscription-card { border-radius: 14px; border: 1px solid var(--rule); box-shadow: 0 6px 24px #1b32700a; }
+  .subscription-wordmark { color: var(--heading-navy); font: 700 clamp(26px, 6vw, 36px)/1.1 var(--heading-font); letter-spacing: -.035em; margin: 0 0 26px; }
+  .subscription-wordmark .underlined::after { background: #f6a323; }
+  .subscription-icon { width: 72px; height: 72px; display: block; margin: 0 auto 14px; }
+  .subscription-card h2 { color: var(--heading-navy); font-size: 21px; line-height: 1.25; margin: 0 0 10px; }
+  .subscription-card p { line-height: 1.55; margin: 0 auto; max-width: 42ch; }
+  .subscription-card p + p { margin-top: 12px; font-size: 14px; color: var(--muted); }
+  .subscription-card .action { margin-top: 20px; }
+  .subscription-back { display: inline-block; margin-top: 22px; font-weight: 600; color: var(--heading-navy); }
+  #subscription-message[data-error] { color: #8b2535; }
   .calendar-subscribe-dialog::backdrop { background: #11205166; }
   .calendar-subscribe-dialog h2 { margin-top: 0; }
   .calendar-subscribe-dialog label { display: grid; gap: 6px; }
@@ -1278,6 +1300,7 @@
     </details>
   </div>
   <dialog class="calendar-subscribe-dialog" id="calendar-subscribe-dialog" aria-labelledby="calendar-subscribe-title">
+    <div id="subscription-entry">
     <h2 id="calendar-subscribe-title">Subscribe to school events</h2>
     <p>Get an email when a confirmed event is added and a reminder two days before it takes place. You can unsubscribe at any time.</p>
     <form id="calendar-subscribe-form">
@@ -1303,12 +1326,41 @@
       </div>
       <p class="feedback" id="calendar-subscribe-feedback" role="status" hidden></p>
     </form>
+    </div>
+    <div id="subscription-received" hidden>
+      <div class="subscription-header" aria-hidden="true"></div>
+      <button type="button" id="calendar-subscribe-dismiss" aria-label="Close">×</button>
+      <div class="subscription-card">
+        <div class="subscription-wordmark">School <span class="underlined">Events</span></div>
+        <svg class="subscription-icon" viewBox="0 0 80 80" aria-hidden="true">
+          <circle cx="40" cy="40" r="39" fill="#edf3ff"/>
+          <g stroke="#254784" stroke-width="2.5" stroke-linejoin="round">
+            <rect x="15" y="23" width="50" height="35" rx="5" fill="white"/>
+            <path d="m17 55 19-16h8l19 16" fill="#e4edff"/>
+            <path d="M16 26 36 42Q40 45 44 42L64 26" fill="#ccdfff"/>
+          </g>
+          <circle cx="59" cy="55" r="14" fill="#23734e" stroke="white" stroke-width="3"/>
+          <path d="m53 55 4 4 8-9" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <h2 id="subscription-received-title" tabindex="-1">Check your inbox</h2>
+        <p>We’ve received your request. We’ll email you a link to confirm your email address and start receiving event updates.</p>
+        <p>Check your junk folder if the email doesn’t arrive. If you’re already subscribed with the same preferences, no further action is needed.</p>
+      </div>
+    </div>
   </dialog>
   <section class="wrap workspace" id="subscription-page" aria-labelledby="subscription-title" hidden>
-    <h1 id="subscription-title">School Events email updates</h1>
-    <p id="subscription-message" role="status"></p>
-    <button type="button" class="action" id="subscription-action" hidden></button>
-    <p><a href="/events/?embed=calendar">Back to the calendar</a></p>
+    <div class="subscription-card">
+      <h1 id="subscription-title" class="subscription-wordmark">School <span class="underlined">Events</span></h1>
+      <svg id="subscription-success-icon" class="subscription-icon" viewBox="0 0 80 80" aria-hidden="true" hidden>
+        <circle cx="40" cy="40" r="39" fill="#e4f5eb"/>
+        <circle cx="40" cy="40" r="27" fill="#23734e"/>
+        <path d="m27 40 9 9 18-20" fill="none" stroke="white" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <h2 id="subscription-heading" tabindex="-1">Email updates</h2>
+      <p id="subscription-message" role="status"></p>
+      <div><button type="button" class="action" id="subscription-action" hidden></button></div>
+      <a class="subscription-back" href="/events/?embed=calendar">Back to the calendar</a>
+    </div>
   </section>
   <h1 class="wrap calendar-embed-print-heading" id="calendar-print-heading" hidden></h1>
   <div class="wrap calendar-filters" id="public-calendar-filters">
@@ -1869,7 +1921,8 @@
     document.querySelector("#calendar-page").hidden = true;
     document.querySelector("#" + mode + "-page").hidden = false;
     if (mode === "subscription") {
-      document.querySelector(".brand").hidden = true;
+      document.body.dataset.eventsWorkspace = "subscription";
+      document.querySelector(".school-logo").href = "/events/?embed=calendar";
       document.querySelector("main > .hero").hidden = true;
       setupSubscriptionLink();
     } else if (detailRoute) {
@@ -2632,11 +2685,17 @@
     const token = params.get(confirm ? "confirm" : "unsubscribe");
     const message = document.querySelector("#subscription-message");
     const button = document.querySelector("#subscription-action");
+    const heading = document.querySelector("#subscription-heading");
+    const successIcon = document.querySelector("#subscription-success-icon");
     if (!token) {
       message.textContent = "This link is incomplete. Open the link from your email.";
       return;
     }
     button.hidden = false;
+    heading.textContent = confirm ? "Confirm your email address" : "Unsubscribe from event updates?";
+    message.textContent = confirm
+      ? "Confirm your subscription to receive school event updates and reminders."
+      : "You’ll stop receiving school event updates and reminders.";
     button.textContent = confirm ? "Confirm subscription" : "Unsubscribe";
     button.addEventListener("click", async () => {
       button.disabled = true;
@@ -2644,9 +2703,14 @@
         const { success } = await eventsApi("subscriptions/" + (confirm ? "confirm" : "unsubscribe"), {
           method: "POST", body: JSON.stringify({ token }),
         });
-        message.textContent = !success ? "This link has expired or has already been used." :
-          confirm ? "You’re subscribed to Vineyard School Events." : "You’ve unsubscribed from Vineyard School Events.";
-        button.hidden = true;
+        button.remove();
+        successIcon.hidden = !success;
+        message.toggleAttribute("data-error", !success);
+        heading.textContent = !success ? "Link unavailable" : confirm ? "You’re subscribed!" : "You’ve unsubscribed";
+        message.textContent = !success ? "This link has expired or has already been used. Please use the latest email or subscribe again from the calendar." :
+          confirm ? "Your email address is confirmed. You’ll receive updates when new events are confirmed and reminders two days before they take place." :
+          "You’ll no longer receive school event updates or reminders.";
+        heading.focus();
         history.replaceState(null, "", location.pathname);
       } catch (error) {
         message.textContent = error.message;
@@ -2740,7 +2804,24 @@
         feedback(message, "");
       }
     });
-    document.querySelector("#calendar-embed-subscribe").addEventListener("click", () => dialog.showModal());
+    const entry = dialog.querySelector("#subscription-entry");
+    const received = dialog.querySelector("#subscription-received");
+    const logo = document.querySelector(".brand .school-logo");
+    dialog.querySelector(".subscription-header").append(logo.querySelector(".crest").cloneNode(true), logo.querySelector(".school-name").cloneNode(true));
+    function displayReceipt(complete) {
+      entry.hidden = complete;
+      received.hidden = !complete;
+      dialog.toggleAttribute("data-complete", complete);
+      dialog.setAttribute("aria-labelledby", complete ? "subscription-received-title" : "calendar-subscribe-title");
+      dialog.scrollTop = 0;
+      if (complete && dialog.open) received.querySelector("h2").focus({ preventScroll: true });
+    }
+    document.querySelector("#calendar-embed-subscribe").addEventListener("click", () => {
+      displayReceipt(false);
+      feedback(message, "");
+      dialog.showModal();
+    });
+    dialog.querySelector("#calendar-subscribe-dismiss").addEventListener("click", () => dialog.close());
     document.querySelector("#calendar-subscribe-close").addEventListener("click", () => dialog.close());
     form.addEventListener("submit", async event => {
       event.preventDefault();
@@ -2759,7 +2840,7 @@
         });
         form.reset();
         syncSubscriptionGroups();
-        feedback(message, "If confirmation is needed, you’ll receive an email shortly. Check your inbox or junk folder.");
+        displayReceipt(true);
       } catch (error) {
         feedback(message, error.message, true);
       } finally {
