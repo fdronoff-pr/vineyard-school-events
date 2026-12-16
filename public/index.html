@@ -449,7 +449,9 @@
   .status-trigger-size { display: inline-grid; vertical-align: top; }
   .status-trigger-size > span { grid-area: 1 / 1; }
   .status-trigger-size > [aria-hidden] { visibility: hidden; pointer-events: none; }
-  .term-break { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; width: 100%; padding: 3px 6px; border-radius: 5px; background: #eef1f5; color: #42516a; }
+  .term-break-row { background: #eef1f5; break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .calendar-print-sheet .holiday-card-list > .term-break-row { margin-inline: -2mm; padding-inline: 2mm; }
+  .term-break { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; width: 100%; padding: 3px 6px; color: #42516a; }
   .term-break time { white-space: nowrap; }
   .term-break strong { font-size: .93em; }
   @media print { .term-break { padding: 0 .6mm; break-inside: avoid; print-color-adjust: exact; } }
@@ -2141,7 +2143,7 @@
   }
 
   function termBreakRow(start, end) {
-    const row = calendarElement('li');
+    const row = calendarElement('li', 'term-break-row');
     const label = calendarElement('span', 'term-break');
     const range = calendarElement('span');
     const format = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
