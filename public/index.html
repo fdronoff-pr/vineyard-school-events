@@ -744,8 +744,8 @@
     --event-confirmed: #23734e;
     --event-planned: #345b9a;
   }
-  :is(.school-calendar-summary, #calendar-page, #admin-page, .calendar-print-sheet) [data-status="confirmed"] { --event-status: var(--event-confirmed); --event-fill: #e4f2e9; }
-  :is(.school-calendar-summary, #calendar-page, #admin-page, .calendar-print-sheet) [data-status="planned"] { --event-status: var(--event-planned); --event-fill: #e8effc; }
+  :is(.school-calendar-summary, #calendar-page, #admin-page, .calendar-print-sheet) [data-status="confirmed"] { --event-status: var(--event-confirmed); }
+  :is(.school-calendar-summary, #calendar-page, #admin-page, .calendar-print-sheet) [data-status="planned"] { --event-status: var(--event-planned); }
   .school-status-key { display: flex; justify-content: end; gap: 6px 16px; margin: 3px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 13px; }
   .school-status-key li { display: flex; align-items: center; gap: 6px; }
   @media (max-width: 620px) {
@@ -777,7 +777,7 @@
   #school-calendar-days .school-calendar-day-control { position: absolute; inset: 0; z-index: 1; border: 0; background: transparent; }
   #school-calendar-days .school-calendar-day-control:focus-visible { outline-offset: -3px; }
   #school-calendar-days .school-calendar-chip[href] { position: relative; z-index: 2; text-decoration: none; }
-  :is(#school-calendar-days, #admin-month-days, .calendar-print-month-grid) .school-calendar-chip[data-status] { background: var(--event-fill); color: var(--event-status); }
+  :is(#school-calendar-days, #admin-month-days, .calendar-print-month-grid) .school-calendar-chip[data-status] { background: transparent; color: var(--event-status); }
   .calendar-month-layout .school-calendar-count { display: none; color: var(--muted); }
   #school-calendar-overview[hidden], #school-calendar-month[hidden] { display: none; }
   #school-calendar-overview .holiday-year-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
@@ -941,14 +941,12 @@
     --category-fill: #dcf5e4;
     --category-text: #185637;
   }
-  #admin-list-rows tr[data-event-category="planning_session"] > td { background: var(--category-fill); }
   [data-event-category="external"] {
     --category-fill: #e8c4d2; /* #b13968 mixed with 70% white */
     --category-text: #762343;
   }
   :is(#school-calendar-days, #admin-month-days, .calendar-print-month-grid) .school-calendar-chip[data-status][data-event-category],
   :is(#calendar-page, #admin-page, .calendar-print-sheet) :is(.school-term-event-name, .event, .admin-row)[data-event-category] {
-    background: var(--category-fill);
     color: var(--category-text);
     border-radius: 5px;
   }
