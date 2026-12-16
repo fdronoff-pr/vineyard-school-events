@@ -1294,7 +1294,7 @@
           <label><input type="checkbox" checked name="year_groups" value="Y5"> Year 5</label>
           <label><input type="checkbox" checked name="year_groups" value="Y6"> Year 6</label>
         </div>
-        <p id="calendar-subscribe-group-note">Select Whole school for all year groups, or choose individual groups. Everyone receives whole-school updates.</p>
+        <p id="calendar-subscribe-group-note">Choose Whole school or individual year groups. Whole-school events are always included.</p>
       </fieldset>
       <p class="form-privacy-notice"><strong>Privacy notice.</strong> We use your email address and year-group choices to send school event updates. We keep these details until you unsubscribe using the link in any update. Unconfirmed subscriptions are removed after seven days. See <a href="https://www.vineyard.richmond.sch.uk/privacy-cookies/" target="_blank" rel="noopener noreferrer">The Vineyard School privacy information</a>.</p>
       <div class="calendar-subscribe-buttons">
@@ -2735,6 +2735,11 @@
     const syncSubscriptionGroups = groupControls(form);
     syncSubscriptionGroups();
     const message = document.querySelector("#calendar-subscribe-feedback");
+    form.addEventListener("change", event => {
+      if (event.target.type === "checkbox" && form.querySelector('[name="year_groups"]:checked') && message.hasAttribute("data-error")) {
+        feedback(message, "");
+      }
+    });
     document.querySelector("#calendar-embed-subscribe").addEventListener("click", () => dialog.showModal());
     document.querySelector("#calendar-subscribe-close").addEventListener("click", () => dialog.close());
     form.addEventListener("submit", async event => {
