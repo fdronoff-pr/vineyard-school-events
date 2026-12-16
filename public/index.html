@@ -955,6 +955,14 @@
   :is(#calendar-page, #admin-page, .calendar-print-sheet) :is(.school-term-event-name, .school-calendar-chip[data-status], .school-calendar-details .event-link),
   .event-calendar-preview strong { color: #526582; }
   .school-term-event-name[data-event-category], .school-term-event-name[data-status="planned"] { padding: 3px 5px; }
+  #school-status-filter label:has(input[value="planned"]) { margin-inline: -6px; padding: 3px 5px; }
+  #school-status-filter .status-trigger-size > span:has(#school-status-selected-dot[data-status="planned"]) {
+    justify-self: start;
+    padding-inline: 5px;
+    margin-block: -1px;
+  }
+  #school-status-filter label:has(input[value="planned"]),
+  #school-status-filter .status-trigger-size > span:has(#school-status-selected-dot[data-status="planned"]),
   :is(#calendar-page, #admin-page, .calendar-print-sheet) :is(.school-term-event-name, .school-calendar-chip, .school-calendar-details .event, #admin-selected-day .admin-row)[data-status="planned"] {
     border: 1px solid #b6d2f2;
     border-radius: 5px;
