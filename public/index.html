@@ -2924,8 +2924,6 @@
       addField('Date / time', event.time ? date + ' · ' + event.time : date);
       addField('Year groups', groups.length === 7 ? 'All classes' :
         groups.map(group => group === 'YR' ? 'Reception' : 'Year ' + group.slice(1)).join(', ') || 'To be confirmed');
-      addField('Location', event.location || 'To be confirmed');
-      addAnswer('Parents can attend', event.parentsCanAttend);
       addAnswer(volunteerLabel, needsVolunteers(event));
       preview.replaceChildren(calendarElement('strong', null, event.name), fields);
       preview.hidden = false;
@@ -3194,7 +3192,7 @@
         eventsByMonth.get(key).push({
           id: record.id, date: record.event_date, name: record.name, time: record.event_time,
           description: record.event_description, groups: record.year_groups, status: record.status,
-          location: record.location, parentsCanAttend: record.parents_can_attend, volunteersRequired: record.volunteers_required,
+          volunteersRequired: record.volunteers_required,
           event_type: record.event_type, event_category: record.event_category, linked_event_ids: linkedIdsOf(record),
         });
       }
