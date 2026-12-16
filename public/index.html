@@ -595,13 +595,13 @@
   .admin-row > .form-actions input { max-width: 100%; }
   #admin-calendar[data-type="events"] .admin-row > .form-actions .action-secondary {
     color: white;
-    border-color: var(--category-text, var(--blue));
-    background-color: color-mix(in srgb, var(--category-text, var(--blue)) 80%, white);
+    border-color: var(--blue);
+    background-color: color-mix(in srgb, var(--blue) 80%, white);
   }
   #admin-calendar[data-type="events"] .admin-row > .form-actions .action-danger {
-    color: var(--category-text, var(--blue));
+    color: var(--blue);
     border-color: currentColor;
-    background-color: color-mix(in srgb, var(--category-fill, white) 20%, white);
+    background-color: white;
   }
   .admin-row[data-linked-event] { background: #f0f6fc; }
   .admin-row p { margin: 4px 0; white-space: pre-wrap; }
