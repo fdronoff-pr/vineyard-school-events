@@ -3820,7 +3820,10 @@
 
   async function setupEventEditor(editId) {
     const form = document.querySelector("#event-form");
-    if (editId) form.elements.parents_can_attend.closest("label").remove();
+    if (editId) {
+      form.elements.parents_can_attend.closest("label").remove();
+      form.elements.location.closest("label").remove();
+    }
     const output = document.querySelector("#editor-feedback");
     const submit = form.querySelector('[type="submit"]');
     const params = new URLSearchParams(location.search);
@@ -3872,7 +3875,6 @@
         record = event;
         form.elements.event_date.value = event.event_date;
         form.elements.event_time.value = event.event_time;
-        form.elements.location.value = event.location ?? "";
         form.elements.status.value = event.status;
         type.value = event.event_type;
         category.value = event.event_category ?? "";
