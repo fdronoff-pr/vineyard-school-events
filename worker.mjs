@@ -586,6 +586,23 @@ async function api(request, url, path) {
     if (!removed?.length) throw new RequestError(404, "This holiday is no longer on the calendar.");
     return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
   }
+  const subscriber = /^\/api\/admin\/subscribers(?:\/([^/]+))?$/.exec(path);
+  if (subscriber) {
+    const token = await adminToken(request);
+    if (!token) throw new RequestError(403, "Administrator access required.");
+    if (!subscriber[1] && method === "GET") {
+      const subscribers = await allRows("rpc/list_vineyard_subscribers?order=email,id", token);
+      return json({ subscribers });
+    }
+    if (subscriber[1] && method === "DELETE" && uuidFormat.test(subscriber[1])) {
+      if (request.headers.get("Origin") !== url.origin) throw new RequestError(403, "Invalid request origin.");
+      const removed = await database("rpc/remove_vineyard_subscriber", {
+        token, method: "POST", body: JSON.stringify({ subscriber_id: subscriber[1] }),
+      });
+      return json({ removed });
+    }
+    throw new RequestError(405, "Method not allowed.");
+  }
   const resource = /^\/api\/admin\/(events|suggestions)(?:\/([a-f\d-]{36}))?$/.exec(path);
   const reschedule = /^\/api\/admin\/events\/([^/]+)\/date$/.exec(path);
   const isReschedule = method === "PATCH" && reschedule && uuidFormat.test(reschedule[1]);
