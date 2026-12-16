@@ -449,7 +449,14 @@
   .status-trigger-size { display: inline-grid; vertical-align: top; }
   .status-trigger-size > span { grid-area: 1 / 1; }
   .status-trigger-size > [aria-hidden] { visibility: hidden; pointer-events: none; }
-  .term-break-row { background: #eef1f5; break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .holiday-card-list > .term-break-row {
+    --holiday-row-fill: #eef1f5;
+    background: var(--holiday-row-fill);
+    border-block: 1px solid color-mix(in srgb, var(--holiday-row-fill) 80%, black);
+    break-inside: avoid;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
   .calendar-print-sheet .holiday-card-list > .term-break-row { margin-inline: -2mm; padding-inline: 2mm; }
   .term-break { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; width: 100%; padding: 3px 6px; color: #42516a; }
   .term-break time { white-space: nowrap; }
@@ -728,7 +735,7 @@
   .holiday-card-arrow { display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid var(--calendar-heading-fill); border-radius: 6px; background: var(--calendar-heading-fill); color: var(--control-blue); font-size: 20px; line-height: 1; }
   .holiday-card-list { margin: 0; padding: 3px 12px 0; list-style: none; font-size: 14px; }
   .holiday-card-list li { display: flex; align-items: baseline; gap: 7px; padding-block: 3px; }
-  .holiday-card-list li + li { border-top: 1px solid #edf1f7; }
+  .holiday-card-list li:not(.term-break-row) + li:not(.term-break-row) { border-top: 1px solid #edf1f7; }
   @media screen {
     :is(#school-calendar-months, #admin-month-cards, #holiday-year-grid) .holiday-card-list { padding-inline: 0; }
     :is(#school-calendar-months, #admin-month-cards, #holiday-year-grid) .holiday-card-list > li { padding-inline: 12px; }
