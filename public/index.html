@@ -884,7 +884,14 @@
   }
   .form-privacy-notice { margin: 0; color: var(--muted); font-size: 13px; }
   #calendar-subscribe-form > label { display: grid; gap: 3px; margin-block-end: 12px; }
-  #calendar-subscribe-form .group-options input { accent-color: var(--control-blue); }
+  #calendar-subscribe-form .groups { min-inline-size: 0; }
+  #calendar-subscribe-form .group-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5em), 1fr));
+    gap: 9px 12px;
+  }
+  #calendar-subscribe-form .group-options label { white-space: nowrap; gap: 7px; cursor: pointer; }
+  #calendar-subscribe-form .group-options input { flex: none; width: auto; margin: 0; padding: 0; accent-color: var(--control-blue); }
   #calendar-subscribe-group-note { margin: 8px 0 0; font-size: 13px; }
   .calendar-event-badge-mobile { display: none; }
   @media (max-width: 735px) {
@@ -1278,15 +1285,16 @@
       <fieldset class="groups" aria-describedby="calendar-subscribe-group-note">
         <legend>Year groups</legend>
         <div class="group-options">
-          <label><input type="checkbox" name="year_groups" value="YR"> Reception</label>
-          <label><input type="checkbox" name="year_groups" value="Y1"> Year 1</label>
-          <label><input type="checkbox" name="year_groups" value="Y2"> Year 2</label>
-          <label><input type="checkbox" name="year_groups" value="Y3"> Year 3</label>
-          <label><input type="checkbox" name="year_groups" value="Y4"> Year 4</label>
-          <label><input type="checkbox" name="year_groups" value="Y5"> Year 5</label>
-          <label><input type="checkbox" name="year_groups" value="Y6"> Year 6</label>
+          <label><input type="checkbox" checked data-all-groups> Whole school</label>
+          <label><input type="checkbox" checked name="year_groups" value="YR"> Reception</label>
+          <label><input type="checkbox" checked name="year_groups" value="Y1"> Year 1</label>
+          <label><input type="checkbox" checked name="year_groups" value="Y2"> Year 2</label>
+          <label><input type="checkbox" checked name="year_groups" value="Y3"> Year 3</label>
+          <label><input type="checkbox" checked name="year_groups" value="Y4"> Year 4</label>
+          <label><input type="checkbox" checked name="year_groups" value="Y5"> Year 5</label>
+          <label><input type="checkbox" checked name="year_groups" value="Y6"> Year 6</label>
         </div>
-        <p id="calendar-subscribe-group-note">Choose any number of groups, or leave them all unticked for every year group. Whole-school events are always included.</p>
+        <p id="calendar-subscribe-group-note">Select Whole school for all year groups, or choose individual groups. Everyone receives whole-school updates.</p>
       </fieldset>
       <p class="form-privacy-notice"><strong>Privacy notice.</strong> We use your email address and year-group choices to send school event updates. We keep these details until you unsubscribe using the link in any update. Unconfirmed subscriptions are removed after seven days. See <a href="https://www.vineyard.richmond.sch.uk/privacy-cookies/" target="_blank" rel="noopener noreferrer">The Vineyard School privacy information</a>.</p>
       <div class="calendar-subscribe-buttons">
@@ -2724,19 +2732,28 @@
     });
     const dialog = document.querySelector("#calendar-subscribe-dialog");
     const form = document.querySelector("#calendar-subscribe-form");
+    const syncSubscriptionGroups = groupControls(form);
+    syncSubscriptionGroups();
     const message = document.querySelector("#calendar-subscribe-feedback");
     document.querySelector("#calendar-embed-subscribe").addEventListener("click", () => dialog.showModal());
     document.querySelector("#calendar-subscribe-close").addEventListener("click", () => dialog.close());
     form.addEventListener("submit", async event => {
       event.preventDefault();
+      const selectedGroups = new FormData(form).getAll("year_groups");
+      if (!selectedGroups.length) {
+        feedback(message, "Select Whole school or at least one year group.", true);
+        form.querySelector("[data-all-groups]").focus();
+        return;
+      }
       const button = form.querySelector('[type="submit"]');
       button.disabled = true;
       try {
         await eventsApi("subscriptions", {
           method: "POST",
-          body: JSON.stringify({ email: form.elements.email.value, year_groups: new FormData(form).getAll("year_groups") }),
+          body: JSON.stringify({ email: form.elements.email.value, year_groups: selectedGroups }),
         });
         form.reset();
+        syncSubscriptionGroups();
         feedback(message, "If confirmation is needed, you’ll receive an email shortly. Check your inbox or junk folder.");
       } catch (error) {
         feedback(message, error.message, true);
