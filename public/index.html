@@ -550,7 +550,7 @@
   #admin-selected-day .admin-row { grid-template-columns: minmax(0, 1fr); }
   #admin-selected-day .action { font-size: 13px; padding: 5px 8px; }
   #admin-calendar[data-type="events"] #admin-selected-day .form-actions { flex-wrap: nowrap; }
-  #admin-selected-day .admin-event-title { color: var(--category-text, var(--blue)); }
+  #admin-selected-day .admin-event-title { color: #526582; }
   @media (max-width: 735px) {
     .console-switch .wrap { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .console-switch .admin-tab { flex-direction: column; align-items: center; justify-content: end; min-height: 68px; text-align: center; overflow-wrap: anywhere; }
@@ -772,14 +772,13 @@
   #school-calendar-months .holiday-card-heading { color: var(--heading-navy); text-decoration: none; }
   #admin-month-cards .holiday-card-heading { color: var(--heading-navy); }
   #school-calendar-months .holiday-card-heading::after { content: ""; position: absolute; inset: 0; }
-  #school-calendar-months .school-term-event-name[href] { position: relative; color: var(--category-text, inherit); text-decoration: none; }
+  #school-calendar-months .school-term-event-name[href] { position: relative; text-decoration: none; }
   #school-calendar-months .school-term-event-name[href]:hover,
   #school-calendar-days .school-calendar-chip[href]:hover { text-decoration: underline; }
   #school-calendar-days .school-calendar-linked-day { position: relative; isolation: isolate; }
   #school-calendar-days .school-calendar-day-control { position: absolute; inset: 0; z-index: 1; border: 0; background: transparent; }
   #school-calendar-days .school-calendar-day-control:focus-visible { outline-offset: -3px; }
   #school-calendar-days .school-calendar-chip[href] { position: relative; z-index: 2; text-decoration: none; }
-  :is(#school-calendar-days, #admin-month-days, .calendar-print-month-grid) .school-calendar-chip[data-status] { background: transparent; color: var(--event-status); }
   .calendar-month-layout .school-calendar-count { display: none; color: var(--muted); }
   #school-calendar-overview[hidden], #school-calendar-month[hidden] { display: none; }
   #school-calendar-overview .holiday-year-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
@@ -947,14 +946,23 @@
     --category-fill: #e8c4d2; /* #b13968 mixed with 70% white */
     --category-text: #762343;
   }
-  :is(#school-calendar-days, #admin-month-days, .calendar-print-month-grid) .school-calendar-chip[data-status][data-event-category],
-  :is(#calendar-page, #admin-page, .calendar-print-sheet) :is(.school-term-event-name, .event, .admin-row)[data-event-category] {
+  :is(#calendar-page, #admin-page) :is(.event, .admin-row)[data-event-category] {
     color: var(--category-text);
     border-radius: 5px;
   }
-  .school-term-event-name[data-event-category] { padding: 3px 5px; }
+  :is(#calendar-page, #admin-page, .calendar-print-sheet) :is(.school-term-event-name, .school-calendar-chip[data-status], .school-calendar-details .event-link),
+  .event-calendar-preview strong { color: #526582; }
+  .school-term-event-name[data-event-category], .school-term-event-name[data-status="planned"] { padding: 3px 5px; }
+  :is(#calendar-page, #admin-page, .calendar-print-sheet) :is(.school-term-event-name, .school-calendar-chip, .school-calendar-details .event, #admin-selected-day .admin-row)[data-status="planned"] {
+    border: 1px solid #b6d2f2;
+    border-radius: 5px;
+    background: #edf5ff repeating-linear-gradient(135deg, transparent 0 6px, #fff 6px 9px);
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  :is(.school-calendar-details .event, #admin-selected-day .admin-row)[data-status="planned"] { padding-inline: 8px; }
   :is(.event, .admin-row)[data-event-category] { padding-inline: 8px; }
-  [data-event-category] :is(.event-link, .event-time, .event-description, .admin-event-title, p) { color: inherit; }
+  [data-event-category] :is(.event-time, .event-description, p) { color: inherit; }
   .bank-holiday-label {
     display: inline-block;
     max-inline-size: 100%;
@@ -1769,6 +1777,7 @@
   }
 
   function markEventCategory(element, event) {
+    if (event.status) element.dataset.status = event.status;
     const planning = event.event_type === "planning_session";
     const label = planning ? "Planning session" : eventCategoryLabels[event.event_category];
     if (label) {
@@ -3095,7 +3104,6 @@
           const day = Number(event.date.slice(8));
           const returnHash = calendarDayHash(calendarHash(year, month), day);
           const chip = calendarEventLink(event, 'holiday-chip school-calendar-chip', returnHash);
-          chip.dataset.status = event.status;
           markEventCategory(chip, event);
           addCalendarEventBadge(chip, event);
           addCalendarEventPreview(chip, event);
@@ -4459,7 +4467,6 @@
           const chip = calendarElement("span", "holiday-chip school-calendar-chip", record.name);
           if (selectedType === "holidays") chip.dataset.kind = record.kind;
           else {
-            chip.dataset.status = record.status;
             markEventCategory(chip, record);
             addCalendarEventBadge(chip, record);
           enableAdminMove(chip, record);
