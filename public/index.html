@@ -3405,7 +3405,12 @@
     heading.focus({ preventScroll: true });
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     if (!calendarEmbed || window.parent === window) return;
-    const parentOrigin = document.referrer ? new URL(document.referrer).origin : "https://www.vineyard.richmond.sch.uk";
+    // After navigation within the iframe, the referrer can be the calendar itself.
+    const referrerOrigin = document.referrer && new URL(document.referrer).origin;
+    const parentOrigin = window.location.ancestorOrigins?.[0] ||
+      (referrerOrigin && referrerOrigin !== window.location.origin
+        ? referrerOrigin : "https://www.vineyard.richmond.sch.uk");
+    if (parentOrigin === "null") return;
     window.parent.postMessage({ type: "vineyard-calendar:event-opened" }, parentOrigin);
   }
 
