@@ -9,6 +9,12 @@
       const url = new URL(frame.src);
       return url.origin === calendarOrigin && url.pathname === "/events/" && url.searchParams.get("embed") === "calendar";
     });
-    calendar?.scrollIntoView({ block: "start", behavior: "instant" });
+    if (!calendar) return;
+
+    // Leave room for Juniper's fixed editor ribbon and the school's sticky header.
+    const ribbon = document.getElementById("admin_ribbon");
+    const ribbonBottom = Math.max(0, ribbon?.getBoundingClientRect().bottom || 0);
+    const inset = Math.min(ribbonBottom + 64, window.innerHeight / 2);
+    window.scrollBy({ top: calendar.getBoundingClientRect().top - inset, behavior: "instant" });
   });
 })();
