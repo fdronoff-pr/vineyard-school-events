@@ -485,9 +485,10 @@
   }
   .calendar-period-summary.is-month .calendar-month-summary { display: flex; align-items: baseline; justify-content: flex-end; gap: 8px; }
   #school-calendar-summary .calendar-month-summary { align-items: center; justify-content: flex-start; }
-  #public-calendar-filters:has(#school-calendar-summary:not([hidden], .is-month)) { row-gap: var(--summary-gap); }
-  #public-calendar-filters:has(#school-calendar-summary:not([hidden], .is-month)) + #calendar-page { padding-block-start: var(--summary-gap); }
+  #public-calendar-filters:has(#school-calendar-summary:not([hidden])) { row-gap: var(--summary-gap); }
+  #public-calendar-filters:has(#school-calendar-summary:not([hidden])) + #calendar-page { padding-block-start: var(--summary-gap); }
   #public-calendar-filters #school-calendar-total { font-size: inherit; }
+  #school-calendar-summary.is-month { padding-inline-start: 5px; }
   .school-calendar-metrics { margin-inline-start: 5px; font-size: var(--term-label-size); display: flex; align-items: center; justify-content: flex-start; gap: 8px; }
   #school-status-filter { flex: none; border-inline-start: 1px solid var(--rule); padding-inline-start: 8px; color: var(--muted); }
   #school-status-filter summary { white-space: nowrap; text-align: start; }
@@ -805,7 +806,7 @@
   .holiday-card-heading { display: flex; align-items: center; justify-content: space-between; padding: 9px 13px; border-bottom: 1px solid #dce4f1; background: var(--control-blue); }
   .holiday-card-heading h3 { margin: 0; font: normal 22px var(--heading-font); }
   @media screen { .holiday-card-heading h3 { color: white; } }
-  .holiday-card-arrow { display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid var(--calendar-heading-fill); border-radius: 6px; background: var(--calendar-heading-fill); color: var(--control-blue); font-size: 20px; line-height: 1; }
+  .holiday-card-arrow { display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid var(--calendar-heading-fill); border-radius: 6px; background: var(--calendar-heading-fill); color: var(--control-blue); flex: none; }
   .holiday-card-list { margin: 0; padding: 3px 12px 0; list-style: none; font-size: 14px; }
   .holiday-card-list li { display: flex; align-items: baseline; gap: 7px; padding-block: 3px; }
   .holiday-card-list li:not(.term-break-row) + li:not(.term-break-row) { border-top: 1px solid #edf1f7; }
@@ -2013,6 +2014,13 @@
     return session;
   }
 
+  function monthCardArrow() {
+    const arrow = calendarElement('span', 'holiday-card-arrow');
+    arrow.setAttribute('aria-hidden', 'true');
+    arrow.innerHTML = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3 L9 7 L5 11"/></svg>';
+    return arrow;
+  }
+
   function calendarElement(tag, className, value) {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -2446,8 +2454,7 @@
         const title = calendarElement('h3', null, nameOf(month));
         title.id = 'holiday-card-name-' + month;
         card.setAttribute('aria-labelledby', title.id);
-        const arrow = calendarElement('span', 'holiday-card-arrow', '›');
-        arrow.setAttribute('aria-hidden', 'true');
+        const arrow = monthCardArrow();
         heading.append(title, arrow);
         const list = calendarElement('ul', 'holiday-card-list');
         let previousDate;
@@ -3205,8 +3212,7 @@
         const card = calendarElement('article', 'holiday-month-card');
         const heading = calendarElement('a', 'holiday-card-heading');
         heading.href = calendarHash(year, number);
-        const arrow = calendarElement('span', 'holiday-card-arrow', '›');
-        arrow.setAttribute('aria-hidden', 'true');
+        const arrow = monthCardArrow();
         heading.append(calendarElement('h3', null, name), arrow);
         const rows = calendarElement('ul', 'holiday-card-list');
         rows.addEventListener('click', click => {
@@ -4630,8 +4636,7 @@
         card.href = adminPath(year, term, number, null);
         card.setAttribute("aria-label", label);
         const heading = calendarElement("div", "holiday-card-heading");
-        const arrow = calendarElement("span", "holiday-card-arrow", "›");
-        arrow.setAttribute("aria-hidden", "true");
+        const arrow = monthCardArrow();
         heading.append(calendarElement("h3", null, label), arrow);
         const rows = calendarElement("ul", "holiday-card-list");
         const prefix = year + "-" + String(number).padStart(2, "0");
