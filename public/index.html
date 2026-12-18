@@ -480,7 +480,22 @@
   .calendar-filters:has(.calendar-overview-summary:not([hidden], .is-month)) { align-items: flex-start; }
   @media (min-width: 736px) {
     #public-calendar-filters:has(#school-calendar-summary:not([hidden])) { flex-direction: column; align-items: flex-start; }
-    #school-calendar-summary { margin: 0; text-align: start; }
+    #public-calendar-filters:has(> #calendar-embed-actions:not([hidden])) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) max-content;
+      align-items: center;
+      padding-block-start: 16px;
+    }
+    #public-calendar-filters:has(> #calendar-embed-actions) #school-filters { margin-block-start: 0; }
+    #public-calendar-filters > #calendar-embed-actions {
+      width: auto;
+      margin: 0;
+      padding: 0;
+      flex-wrap: nowrap;
+      align-items: center;
+      justify-content: flex-end;
+    }
+    #school-calendar-summary { grid-column: 1 / -1; margin: 0; text-align: start; }
     #school-calendar-summary .calendar-month-summary { display: flex; min-block-size: 24px; }
   }
   .calendar-period-summary.is-month .calendar-month-summary { display: flex; align-items: baseline; justify-content: flex-end; gap: 8px; }
@@ -2860,6 +2875,15 @@
   function setupCalendarEmbedActions(updateFilter) {
     setupCalendarPrinting();
     const actions = document.querySelector("#calendar-embed-actions");
+    const mobilePosition = document.createComment('Mobile calendar actions');
+    actions.before(mobilePosition);
+    const desktop = matchMedia('(min-width: 736px)');
+    function positionActions() {
+      const anchor = desktop.matches ? document.querySelector('#school-filters') : mobilePosition;
+      anchor.after(actions);
+    }
+    positionActions();
+    desktop.addEventListener('change', positionActions);
     actions.hidden = false;
     const filter = document.querySelector("#calendar-embed-filter");
     const filterLabel = document.querySelector("#calendar-embed-filter-label");
