@@ -1931,6 +1931,56 @@
   const activityLimitLabel = activityCharacterLimit.toLocaleString("en-GB");
   const descriptionTags = new Set(['b', 'strong', 'i', 'em', 'u', 'div', 'p', 'br', 'ul', 'ol', 'li']);
   const calendarEmbed = document.documentElement.classList.contains("calendar-embed");
+  if (calendarEmbed && window.parent !== window) setupCalendarHeight();
+
+  function calendarParentOrigin() {
+    // After navigation within the iframe, the referrer can be the calendar itself.
+    const referrerOrigin = document.referrer && new URL(document.referrer).origin;
+    const parentOrigin = window.location.ancestorOrigins?.[0] ||
+      (referrerOrigin && referrerOrigin !== window.location.origin
+        ? referrerOrigin : "https://www.vineyard.richmond.sch.uk");
+    return parentOrigin === "null" ? null : parentOrigin;
+  }
+
+  function setupCalendarHeight() {
+    const origin = calendarParentOrigin();
+    if (!origin) return;
+    const main = document.querySelector('main');
+    // Measure content, not the iframe viewport, so a shorter view can shrink.
+    main.style.display = 'flow-root';
+    let previous = 0;
+    let pending = 0;
+    const print = matchMedia('print');
+    function report() {
+      pending = 0;
+      if (print.matches) return;
+      let bottom = main.getBoundingClientRect().bottom + window.scrollY;
+      for (const menu of main.querySelectorAll('details[open].calendar-embed-filter ul')) {
+        bottom = Math.max(bottom, menu.getBoundingClientRect().bottom + window.scrollY + 8);
+      }
+      const height = Math.ceil(bottom);
+      if (height <= 0 || previous === height) return;
+      previous = height;
+      window.parent.postMessage({ type: 'vineyard-calendar:height', height }, origin);
+    }
+    function schedule() {
+      if (!pending) pending = requestAnimationFrame(report);
+    }
+    new ResizeObserver(schedule).observe(main);
+    main.addEventListener('toggle', schedule, true);
+    window.addEventListener('resize', schedule);
+    window.addEventListener('pageshow', () => { previous = 0; schedule(); });
+    window.addEventListener('afterprint', schedule);
+    window.addEventListener('message', event => {
+      if (event.source === parent && event.origin === origin &&
+          event.data?.type === 'vineyard-calendar:measure') {
+        previous = 0;
+        schedule();
+      }
+    });
+    schedule();
+  }
+
   const adminSession = calendarEmbed ? Promise.resolve(false) : setupHeader();
   const path = location.pathname.replace(/\/$/, "");
   const detailRoute = /^\/events\/view\/([a-f\d-]+)$/i.exec(path);
@@ -3436,12 +3486,8 @@
     heading.focus({ preventScroll: true });
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     if (!calendarEmbed || window.parent === window) return;
-    // After navigation within the iframe, the referrer can be the calendar itself.
-    const referrerOrigin = document.referrer && new URL(document.referrer).origin;
-    const parentOrigin = window.location.ancestorOrigins?.[0] ||
-      (referrerOrigin && referrerOrigin !== window.location.origin
-        ? referrerOrigin : "https://www.vineyard.richmond.sch.uk");
-    if (parentOrigin === "null") return;
+    const parentOrigin = calendarParentOrigin();
+    if (!parentOrigin) return;
     window.parent.postMessage({ type: "vineyard-calendar:event-opened" }, parentOrigin);
   }
 
