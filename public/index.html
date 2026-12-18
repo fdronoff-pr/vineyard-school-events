@@ -954,7 +954,8 @@
   @media (max-width: 735px) {
     .calendar-event-badge-mobile { display: inline-flex; }
     .school-calendar-details .event { grid-template-columns: 15px minmax(0, 1fr); column-gap: 4px; }
-    .school-calendar-details .event > .school-status-dot { display: none; }
+    .school-calendar-details .event > .school-status-dot { justify-self: center; }
+    .school-calendar-details .event:has(> .calendar-event-badge) > .school-status-dot { display: none; }
     .school-calendar-details .event > .calendar-event-badge { margin-block-start: 2px; }
     .school-calendar-details .event > div { grid-column: 2; }
   }
