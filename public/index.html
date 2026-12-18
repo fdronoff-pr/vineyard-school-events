@@ -256,7 +256,9 @@
     font-weight: 650;
   }
   .term-controls .terms { flex: 2 1 146px; }
-  .term-controls .terms button { flex: 1; min-width: 0; padding-inline: 7px; font-size: 14px; white-space: nowrap; }
+  #public-calendar-filters { --term-label-size: 14px; }
+  #public-calendar-filters, #calendar-page { --summary-gap: 20px; }
+  .term-controls .terms button { flex: 1; min-width: 0; padding-inline: 7px; font-size: var(--term-label-size, 14px); white-space: nowrap; }
   .terms { display: inline-flex; min-height: 45px; border: 1px solid var(--control-blue); border-radius: 11px; background: var(--term-idle); font-weight: bold; }
   select.year-control {
     --year-inset: 35px;
@@ -462,11 +464,14 @@
   @media (min-width: 736px) {
     #public-calendar-filters:has(#school-calendar-summary:not([hidden])) { flex-direction: column; align-items: flex-start; }
     #school-calendar-summary { margin: 0; text-align: start; }
-    #school-calendar-summary .calendar-month-summary { min-block-size: 24px; }
+    #school-calendar-summary .calendar-month-summary { display: flex; min-block-size: 24px; }
   }
   .calendar-period-summary.is-month .calendar-month-summary { display: flex; align-items: baseline; justify-content: flex-end; gap: 8px; }
   #school-calendar-summary .calendar-month-summary { align-items: center; justify-content: flex-start; }
-  .school-calendar-metrics { display: flex; align-items: center; justify-content: flex-start; gap: 8px; }
+  #public-calendar-filters:has(#school-calendar-summary:not([hidden], .is-month)) { row-gap: var(--summary-gap); }
+  #public-calendar-filters:has(#school-calendar-summary:not([hidden], .is-month)) + #calendar-page { padding-block-start: var(--summary-gap); }
+  #public-calendar-filters #school-calendar-total { font-size: inherit; }
+  .school-calendar-metrics { margin-inline-start: 5px; font-size: var(--term-label-size); display: flex; align-items: center; justify-content: flex-start; gap: 8px; }
   #school-status-filter { flex: none; border-inline-start: 1px solid var(--rule); padding-inline-start: 8px; color: var(--muted); }
   #school-status-filter summary { white-space: nowrap; text-align: start; }
   .status-trigger-size { display: inline-grid; vertical-align: top; }
@@ -511,7 +516,8 @@
   @media (max-width: 375px) {
     .term-controls { gap: 4px; }
     .term-arrow::before { width: 9px; height: 9px; border-width: 2px; }
-    .term-controls .terms button { font-size: 13px; }
+    #public-calendar-filters { --term-label-size: 13px; }
+    .term-controls .terms button { font-size: var(--term-label-size, 13px); }
     .term-controls .terms button { padding-inline: 4px; }
   }
   #previous-holiday-term::before { transform: rotate(-135deg); }
@@ -1100,6 +1106,7 @@
       background: var(--paper);
       pointer-events: none;
     }
+    #public-calendar-filters, #calendar-page { --summary-gap: 11px; }
     #public-calendar-filters:has(.filters:not([hidden])) {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
@@ -1149,10 +1156,7 @@
     #public-calendar-filters .calendar-period-summary.is-month .calendar-month-count { padding-inline-start: 0; border: 0; }
     #school-calendar-summary .calendar-month-summary { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
     #school-calendar-summary { text-align: start; }
-    .school-calendar-metrics {
-      gap: 6px;
-      font-size: clamp(11px, 3.2vw, 13px);
-    }
+    .school-calendar-metrics { gap: 6px; }
     #school-status-filter { padding-inline-start: 6px; }
     #public-calendar-filters .school-status-key {
       display: flex;
