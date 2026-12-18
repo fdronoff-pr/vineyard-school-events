@@ -1166,7 +1166,7 @@
       font-size: clamp(11px, 3.5vw, 15px);
       white-space: nowrap;
     }
-    #public-calendar-filters .calendar-month-summary #school-calendar-back {
+    #school-calendar-month #school-calendar-back {
       font-size: calc(clamp(11px, 3.5vw, 15px) - 2px);
     }
     #public-calendar-filters .calendar-month-title {
@@ -2992,9 +2992,7 @@
     let previewCloseTimer;
     const total = document.querySelector('#school-calendar-total');
     const heading = document.querySelector('#school-calendar-heading');
-    const monthTools = document.querySelector('#school-month-tools');
     const back = document.querySelector('#school-calendar-back');
-    const mobile = matchMedia('(max-width: 735px)');
     const termButtons = [...document.querySelectorAll('#school-filters [data-term]')];
     const monthNumber = (month) => String(month).padStart(2, '0');
     const monthKey = (year, month) => year + '-' + monthNumber(month);
@@ -3310,10 +3308,6 @@
       renderDay(selectedDay ?? (entries.length ? Number(entries[0].date.slice(8)) : 1));
     }
 
-    function placeMonthControls(isMonth) {
-      placePublicMonthBack(summary, monthTools, back, isMonth, mobile.matches);
-    }
-
     function render() {
       hideEventPreview();
       yearLabel.textContent = year;
@@ -3333,7 +3327,6 @@
       monthView.hidden = !isMonth;
       heading.hidden = !isMonth;
       summary.classList.toggle('is-month', isMonth);
-      placeMonthControls(isMonth);
       if (view === 'calendar') renderCalendarOverview();
       else renderSchoolMonth();
     }
@@ -3362,7 +3355,6 @@
       selectedGroups = groups;
       render();
     });
-    mobile.addEventListener('change', () => placeMonthControls(view === 'month'));
     previousTerm.addEventListener('click', () => stepTerm(-1));
     nextTerm.addEventListener('click', () => stepTerm(1));
     for (const button of termButtons) {
