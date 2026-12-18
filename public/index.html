@@ -953,6 +953,10 @@
   .calendar-event-badge-mobile { display: none; }
   @media (max-width: 735px) {
     .calendar-event-badge-mobile { display: inline-flex; }
+    .school-calendar-details .event { grid-template-columns: 15px minmax(0, 1fr); column-gap: 4px; }
+    .school-calendar-details .event > .school-status-dot { display: none; }
+    .school-calendar-details .event > .calendar-event-badge { margin-block-start: 2px; }
+    .school-calendar-details .event > div { grid-column: 2; }
   }
   .event-calendar-preview {
     position: fixed; z-index: 10;
@@ -3220,7 +3224,7 @@
       const link = calendarEventLink(event, 'event-link');
       makeDraggable(link, event);
       name.append(link);
-      addCalendarEventBadge(link, event, true);
+      addCalendarEventBadge(row, event, true);
       details.append(name);
       if (event.description) details.append(calendarElement('div', 'event-description', event.description));
       if (event.time) details.append(calendarElement('div', 'event-time', event.time));
