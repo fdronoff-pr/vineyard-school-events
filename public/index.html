@@ -89,6 +89,34 @@
     #calendar-embed-actions > button,
     #calendar-embed-actions > details > summary { font-size: 12px; padding-inline: 4px; }
   }
+
+  .calendar-sync-action[hidden], #calendar-embed-actions > .calendar-sync-action[hidden] { display: none; }
+  #calendar-embed-actions > .calendar-sync-action, #detail-sync { display: none; }
+  @media (max-width: 735px) {
+    #calendar-embed-actions > .calendar-sync-action:not([hidden]), #detail-sync:not([hidden]) { display: inline-flex; align-items: center; gap: 4px; }
+    #detail-sync { font-size: 13px; padding: 6px 10px; margin-block: 6px 12px; }
+    #detail-sync svg { width: 14px; height: 14px; }
+  }
+  @media (max-width: 410px) {
+    #calendar-embed-actions { gap: 4px; padding-inline: 3px; }
+    #calendar-embed-actions > button, #calendar-embed-actions > details > summary {
+      padding-inline: 5px; font-size: 12px; min-height: 34px; white-space: nowrap;
+    }
+    #calendar-embed-actions > button { gap: 3px; }
+    #calendar-embed-actions > button svg { width: 13px; height: 13px; }
+  }
+  @media (max-width: 330px) {
+    #calendar-embed-actions > button, #calendar-embed-actions > details > summary { padding-inline: 4px; }
+  }
+  #calendar-sync-dialog { box-sizing: border-box; font-size: 14px; max-width: 420px; width: calc(100% - 24px); padding: 18px; }
+  .calendar-embed #calendar-sync-dialog { position: absolute; inset: 12px 0 auto; margin: 0 auto; }
+  #calendar-sync-dialog h2 { font-size: 21px; margin: 0 0 8px; }
+  #calendar-sync-dialog p { margin: 8px 0; }
+  #calendar-sync-dialog .sync-option { display: block; margin-block: 8px; width: 100%; }
+  #calendar-sync-dialog .sync-note { font-size: 12px; color: var(--muted); }
+  #calendar-sync-dialog input { font-size: 12px; }
+  #calendar-sync-dialog [hidden] { display: none; }
+  @media print { .calendar-sync-action, #calendar-sync-dialog { display: none !important; } }
   .calendar-embed-filter { position: relative; }
   .calendar-embed-filter summary { cursor: pointer; display: list-item; }
   .calendar-embed-filter input { accent-color: var(--control-blue); }
@@ -1338,6 +1366,7 @@
       <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
       Subscribe
     </button>
+    <button type="button" class="action action-secondary calendar-sync-action" id="calendar-embed-sync" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M12 13v5M9.5 15.5h5"/></svg><span>Sync</span></button>
     <details class="calendar-embed-filter" id="calendar-embed-filter">
       <summary class="action action-secondary" id="calendar-embed-filter-label">All year groups</summary>
       <ul aria-label="Filter by year group">
@@ -1353,6 +1382,25 @@
       </ul>
     </details>
   </div>
+  <dialog class="calendar-subscribe-dialog" id="calendar-sync-dialog" aria-labelledby="calendar-sync-title">
+    <h2 id="calendar-sync-title">Sync calendar</h2>
+    <p id="calendar-sync-scope"></p>
+    <p>Only confirmed events are included. Changes will update automatically, but may take time to appear.</p>
+    <a class="action action-secondary sync-option" id="calendar-sync-apple" target="_top">Apple Calendar (iPhone)</a>
+    <button class="action action-secondary sync-option" id="calendar-sync-google" type="button" aria-expanded="false" aria-controls="calendar-sync-google-help">Google Calendar (Android)</button>
+    <div id="calendar-sync-google-help" hidden>
+      <p>Copy the calendar link below. On a computer, open <a href="https://calendar.google.com/" target="_blank" rel="noopener noreferrer">Google Calendar</a>, choose Other calendars → From URL, paste the link and add the calendar. It will then appear on your phone.</p>
+    </div>
+    <p class="sync-note">If Apple Calendar does not open, copy the link and select Calendars → Add Calendar → Add Subscription Calendar in the Apple Calendar app.</p>
+    <label for="calendar-sync-link">Calendar subscription link</label>
+    <input type="url" id="calendar-sync-link" readonly>
+    <button type="button" class="action action-secondary sync-option" id="calendar-sync-copy">Copy link</button>
+    <p id="calendar-sync-feedback" class="feedback" role="status" hidden></p>
+    <p class="sync-note">Already synced the term? You do not need to sync its months or individual events again. Overlapping subscriptions may show duplicates.</p>
+    <p class="sync-note">To stop updates, unsubscribe from the school calendar in your calendar app. No registration or access to your personal calendar is required.</p>
+    <p class="sync-note">If a time is not specified clearly, the event appears as an all-day entry with the original time in its notes.</p>
+    <form method="dialog"><button class="action action-secondary" type="submit">Close</button></form>
+  </dialog>
   <dialog class="calendar-subscribe-dialog" id="calendar-subscribe-dialog" aria-labelledby="calendar-subscribe-title">
     <div id="subscription-entry">
     <h2 id="calendar-subscribe-title">Subscribe to school events</h2>
@@ -1567,6 +1615,7 @@
         <p id="detail-groups" hidden></p>
         <p class="detail-meta" id="detail-meta" hidden></p>
         <p class="detail-meta" id="detail-location" hidden></p>
+         <button type="button" class="action action-secondary calendar-sync-action" id="detail-sync" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M12 13v5M9.5 15.5h5"/></svg><span>Sync</span></button>
         <section id="detail-activities" aria-labelledby="detail-activities-title" hidden>
           <h2 id="detail-activities-title">Event details</h2>
           <div id="detail-activity-text"></div>
@@ -2872,6 +2921,37 @@
     window.addEventListener("afterprint", () => printSheet?.remove());
   }
 
+  function openCalendarSync(params, label) {
+    const dialog = document.querySelector("#calendar-sync-dialog");
+    const url = new URL("/events/api/calendar.ics", location.origin);
+    url.search = new URLSearchParams(params).toString();
+    const field = dialog.querySelector("#calendar-sync-link");
+    field.value = url.href;
+    dialog.querySelector("#calendar-sync-scope").textContent = label;
+    dialog.querySelector("#calendar-sync-apple").href = url.href.replace(/^https?:/, "webcal:");
+    const google = dialog.querySelector("#calendar-sync-google");
+    const help = dialog.querySelector("#calendar-sync-google-help");
+    help.hidden = true;
+    google.setAttribute("aria-expanded", "false");
+    google.onclick = () => {
+      help.hidden = !help.hidden;
+      google.setAttribute("aria-expanded", String(!help.hidden));
+    };
+    const status = dialog.querySelector("#calendar-sync-feedback");
+    feedback(status, "");
+    dialog.querySelector("#calendar-sync-copy").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(field.value);
+        feedback(status, "Calendar link copied.");
+      } catch {
+        field.focus(); field.select();
+        feedback(status, "Select and copy the calendar link.");
+      }
+    };
+    dialog.showModal();
+    if (calendarEmbed) dialog.scrollIntoView({ block: "nearest" });
+  }
+
   function setupCalendarEmbedActions(updateFilter) {
     setupCalendarPrinting();
     const actions = document.querySelector("#calendar-embed-actions");
@@ -3410,6 +3490,10 @@
       summary.classList.toggle('is-month', isMonth);
       if (view === 'calendar') renderCalendarOverview();
       else renderSchoolMonth();
+      if (calendarEmbed) {
+        const entries = (isMonth ? [month] : termMonths[termViewOf(month)]).flatMap(number => monthEvents(year, number));
+        document.querySelector("#calendar-embed-sync").disabled = Boolean(loadMessage) || !entries.some(event => event.status === "confirmed");
+      }
     }
 
     statusFilter.addEventListener('change', event => {
@@ -3432,10 +3516,21 @@
       statusTrigger.focus();
     });
 
-    if (calendarEmbed) setupCalendarEmbedActions(groups => {
-      selectedGroups = groups;
-      render();
-    });
+    if (calendarEmbed) {
+      setupCalendarEmbedActions(groups => {
+        selectedGroups = groups;
+        render();
+      });
+      document.querySelector("#calendar-embed-sync").addEventListener("click", () => {
+        const isMonth = view === "month";
+        const period = isMonth ? month : termViewOf(month);
+        const label = (isMonth ? calendarMonthName.format(calendarDate(year, month, 1)) : "Term " + period) + " " + year;
+        const count = (isMonth ? [month] : termMonths[period]).flatMap(m => monthEvents(year, m)).filter(event => event.status === "confirmed").length;
+        const groups = selectedGroups.map(g => g === "whole" ? "Whole school" : g === "YR" ? "Reception" : "Year " + g.slice(1));
+        openCalendarSync({ scope: isMonth ? "month" : "term", year, period, groups: selectedGroups.join(","), filter: selectedStatus },
+          label + " · " + count + (count === 1 ? " confirmed event" : " confirmed events") + (groups.length ? " · " + groups.join(", ") : ""));
+      });
+    }
     previousTerm.addEventListener('click', () => stepTerm(-1));
     nextTerm.addEventListener('click', () => stepTerm(1));
     for (const button of termButtons) {
@@ -3593,6 +3688,9 @@
       const groups = document.querySelector("#detail-groups");
       groups.textContent = "Year groups: " + (groupLabel(event.year_groups) || "To be confirmed");
       groups.hidden = false;
+      const sync = document.querySelector("#detail-sync");
+      sync.hidden = !calendarEmbed || event.status !== "confirmed";
+      if (!sync.hidden) sync.onclick = () => openCalendarSync({ scope: "event", id: event.id }, event.name);
       const content = eventContent(event);
       document.querySelector("#detail-activities").hidden = !content.length;
       document.querySelector("#detail-activity-text").replaceChildren(...content);

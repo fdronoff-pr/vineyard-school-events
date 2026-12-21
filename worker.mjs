@@ -1,3 +1,4 @@
+import { readScope, buildFeed } from "./calendar-feed.mjs";
 const supabaseUrl = "https://gnxdeoqxtbvoirlmltjf.supabase.co";
 const publishableKey = "sb_publishable_QszODofxtNdnPvX9tVXfVg__LFSr-_m";
 const authCookie = "sb-gnxdeoqxtbvoirlmltjf-auth-token";
@@ -512,6 +513,19 @@ async function api(request, url, path) {
   }
   if (path === "/api/session" && method === "GET") return json({ signedIn: Boolean(await adminToken(request)) });
   if (path === "/api/logout" && method === "POST") return logout(request, url);
+  if (path === "/api/calendar.ics" && ["GET", "HEAD"].includes(method)) {
+    let scope;
+    try { scope = readScope(url.searchParams); }
+    catch (error) { throw new RequestError(400, error.message); }
+    const base = eventsTable + "?select=id,name,event_date,event_time,year_groups,status,event_type,volunteers_required,created_at&status=eq.confirmed&order=event_date,id";
+    const rows = scope.type === "event"
+      ? await allRows(base + "&id=eq." + scope.id)
+      : await allRows(base + "&event_date=gte." + scope.year + "-" + String(scope.months[0]).padStart(2, "0") + "-01"
+          + "&event_date=lt." + new Date(Date.UTC(scope.year, scope.months.at(-1), 1)).toISOString().slice(0, 10));
+    return new Response(method === "HEAD" ? null : buildFeed(rows, scope, url.origin), {
+      headers: { "Content-Type": "text/calendar; charset=utf-8", "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff" },
+    });
+  }
   if (path === "/api/events" && method === "GET") return json(await calendarLinks(await allRows(eventQuery)));
   const subscription = /^\/api\/subscriptions(?:\/(confirm|unsubscribe))?$/.exec(path);
   if (subscription && method === "POST") {
