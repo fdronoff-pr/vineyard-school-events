@@ -45,7 +45,7 @@ export function validFeedback({name,device,tasks,answers}) {
     && Object.entries(answers).every(([k,v])=> /^(q[0-9]|note)$/.test(k) && typeof v==='string' && v.length<=600);
 }
 
-function start({groups,questions,devices,choices},review) {
+const clientSource = String.raw`function start({groups,questions,devices,choices},review) {
   const el = id=>document.getElementById(id);
   const link = 'https://itemswap.co.uk/events/calendar-testing';
   const endpoint = '/events/api/calendar-testing';
@@ -151,7 +151,7 @@ function start({groups,questions,devices,choices},review) {
       el('error').textContent='We couldn’t save your feedback. Your answers are still here. Please try again.';
     }
   };
-}
+}`;
 export function testingPage(review,method){
   const title=review?'Calendar test results':'Help test the events calendar';
   const html=`<!doctype html><html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} | The Vineyard School</title>
@@ -192,6 +192,6 @@ ${review?'<p id="loading">Loading responses…</p>':`
 <label class="block">Testing page link<input id="url" readonly value="https://itemswap.co.uk/events/calendar-testing"></label><button id="copy">Copy link</button>
 <form id="invite"><label class="block">Email addresses<textarea id="emails" rows="3" maxlength="1200" required placeholder="Separate addresses with commas or new lines"></textarea></label>
 <p>Opens a draft in your email app with recipients in Bcc. Check the addresses, then send.</p><button>Create email draft</button></form><p role="status" id="message"></p></dialog>`}
-</main><script>(${start.toString()})(${JSON.stringify(config)},${review})</script></html>`;
+</main><script>(${clientSource})(${JSON.stringify(config)},${review})</script></html>`;
   return new Response(method==='HEAD'?null:html,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow','X-Frame-Options':'DENY'}});
 }
