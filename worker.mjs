@@ -1,3 +1,4 @@
+import { testingPage, validFeedback } from "./calendar-testing.mjs";
 import { readScope, buildFeed } from "./calendar-feed.mjs";
 const supabaseUrl = "https://gnxdeoqxtbvoirlmltjf.supabase.co";
 const publishableKey = "sb_publishable_QszODofxtNdnPvX9tVXfVg__LFSr-_m";
@@ -507,6 +508,19 @@ async function rescheduleEvent(request, url, id, token) {
 
 async function api(request, url, path) {
   const method = request.method;
+  if (path === "/api/calendar-testing") {
+    if (method === "GET") {
+      const token = await adminToken(request);
+      if (!token) throw new RequestError(403, "Admin access required.");
+      return json(await allRows("vineyard_calendar_feedback?select=created_at,name,device,tasks,answers&order=created_at.desc,id.desc",token));
+    }
+    if (method !== "POST") throw new RequestError(405, "Method not allowed.");
+    const data = await jsonBody(request,url);
+    if (!validFeedback(data)) throw new RequestError(400,"Please check your answers.");
+    const {name,device,tasks,answers} = data;
+    await database("vineyard_calendar_feedback",{method,body:JSON.stringify({name:name.trim()||null,device,tasks,answers})});
+    return json({success:true},201);
+  }
   const celebrationEvent = /^\/api\/admin\/holidays\/([^/]+)\/event$/.exec(path);
   if (method === "POST" && celebrationEvent && uuidFormat.test(celebrationEvent[1])) {
     return addCelebrationEvent(request, url, celebrationEvent[1]);
@@ -672,6 +686,12 @@ export default {
     const staticAsset = ["/hero-background.jpg", "/juniper-calendar.js"].includes(path);
     try {
       if (path.startsWith("/api/")) return await api(request, url, path);
+      if (path === "/calendar-testing" || path === "/admin/calendar-testing") {
+        if (!["GET","HEAD"].includes(request.method)) throw new RequestError(405,"Method not allowed.");
+        const review = path === "/admin/calendar-testing";
+        if (review && !await adminToken(request)) return redirect(url,"/events/login?access=denied");
+        return testingPage(review,request.method);
+      }
       const photoRequest = photo && uuidFormat.test(photo[1]);
       if (!adminPage && !photoRequest && !staticAsset && !(publicEvent && uuidFormat.test(publicEvent[1])) &&
           !["", "/suggest", "/login", "/subscription"].includes(path)) return new Response("Not found", { status: 404 });
