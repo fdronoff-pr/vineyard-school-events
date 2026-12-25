@@ -1,25 +1,25 @@
 const groups = [
   ["Finding events", [
-    "Find out what’s happening this term.",
-    "Find the events in February 2027.",
-    "Find events for your child’s year group.",
-    "Find an event you can attend as a parent.",
-    "Find the start of the next school holiday.",
-    "Find an event that hasn’t been confirmed yet."
+    "Find out what’s happening this term",
+    "Find the events in February 2027",
+    "Find events for your child’s year group",
+    "Find an event you can attend as a parent",
+    "Find the start of the next school holiday",
+    "Find an event that hasn’t been confirmed yet"
   ]],
   ["Event details and volunteering", [
-    "Find an event that needs volunteers.",
-    "Check how many more volunteers it needs.",
-    "Volunteer for a designated test event and check your confirmation email.",
-    "Cancel your test volunteer sign-up.",
-    "Find a designated test planning session and sign up to take part.",
-    "From the event details, return to that month’s calendar."
+    "Find an event that needs volunteers",
+    "Check how many more volunteers it needs",
+    "Volunteer for a designated test event and check your confirmation email",
+    "Cancel your test volunteer sign-up",
+    "Find a designated test planning session and sign up to take part",
+    "From the event details, return to that month’s calendar"
   ]],
   ["Staying informed", [
-    "If you’d like real updates, subscribe for your child’s year group and confirm by email.",
-    "Add one confirmed event to your phone calendar.",
-    "Add a month’s confirmed events to your phone calendar.",
-    "Find how to print the whole term. You can stop at the preview."
+    "If you’d like real updates, subscribe for your child’s year group and confirm by email",
+    "Add one confirmed event to your phone calendar",
+    "Add a month’s confirmed events to your phone calendar",
+    "Find how to print the whole term. You can stop at the preview"
   ]]
 ];
 const questions = [
