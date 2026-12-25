@@ -508,6 +508,18 @@ async function rescheduleEvent(request, url, id, token) {
 
 async function api(request, url, path) {
   const method = request.method;
+  if (path === "/api/calendar-testing/invite") {
+    if (method !== "POST") throw new RequestError(405,"Method not allowed.");
+    const body = await jsonBody(request,url,4096);
+    const token = await adminToken(request);
+    if (!token) throw new RequestError(403,"Sign in as a calendar administrator to send invitations.");
+    const result = await fetch(supabaseUrl+"/functions/v1/send-vineyard-test-invites",{
+      method:"POST",headers:{apikey:publishableKey,Authorization:"Bearer "+token,"Content-Type":"application/json"},
+      body:JSON.stringify(body)
+    });
+    if (!result.ok) throw new RequestError(result.status===400?400:503,"Couldn’t confirm sending. Check the addresses and try again.");
+    return json(await result.json());
+  }
   if (path === "/api/calendar-testing") {
     if (method === "GET") {
       const token = await adminToken(request);
