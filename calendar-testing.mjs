@@ -131,7 +131,7 @@ const clientSource = String.raw`function start({groups,questions,devices,choices
   let n=0;
   const ratings=[];
   let closeMenu=()=>{};
-  function resultControl(row,key,caption){
+  function resultControl(row,key,caption,onResult){
     const box=add(row,'div',null,'result-box');
     const button=add(box,'button','Choose result');
     button.type='button';
@@ -154,12 +154,14 @@ const clientSource = String.raw`function start({groups,questions,devices,choices
       item.dataset.value=value;
       item.onmousedown=e=>e.preventDefault();
       item.onclick=()=>{
+        const previous=button.value;
         button.value=value;
         button.textContent=title;
         options.forEach(o=>o.setAttribute('aria-selected',String(o===item)));
         close();
         button.focus({preventScroll:true});
         update();
+        onResult(previous);
       };
       return item;
     });
@@ -216,12 +218,22 @@ const clientSource = String.raw`function start({groups,questions,devices,choices
       toggle.setAttribute('aria-expanded',String(!section.hidden));
     };
     if(n===12) add(section,'p','These tasks make real changes to your email subscriptions or phone calendar. The school calendar already includes confirmed and planned events, so you can use it to stay up to date with what’s happening at school.','subscription-note');
+    const groupRatings=[];
+    function onResult(previous){
+      if(previous && previous!=='skip') return;
+      if(!groupRatings.every(control=>control.value && control.value!=='skip')) return;
+      toggle.click();
+      toggle.focus({preventScroll:true});
+      toggle.scrollIntoView({block:'nearest'});
+    }
     for(const task of items){
       const row=add(section,'div',null,'row');
       const caption=add(row,'label',++n+'. '+task);
       caption.id='task'+n;
       caption.htmlFor='t'+n;
-      ratings.push(resultControl(row,'t'+n,caption));
+      const control=resultControl(row,'t'+n,caption,onResult);
+      groupRatings.push(control);
+      ratings.push(control);
     }
   }
   function area(parent,title,key){
@@ -297,13 +309,17 @@ button:disabled{opacity:.6}nav button{border:1px solid #ffffffa8;background:tran
 .answers .block:last-child{margin-bottom:0}
 @media(max-width:660px){.group-title h2{font-size:22px}.group-title{gap:4px 10px;margin-top:24px}.group-title span{font-size:14px}}
 .pair label{flex:1;min-width:0}input,textarea,select{display:block;width:100%;border:1px solid #a6b6d4;background:white;color:#1b3270;margin-top:5px}
-.task-group{padding-block:0}
+.task-group{padding:0;--inset:22px}
+@media(max-width:660px){.task-group{--inset:16px}}
 .task-group h3{margin:0}
-.task-group h3 button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:14px;text-align:left;background:transparent;color:inherit;font:inherit;padding:18px 0}
+.task-group h3 button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:14px;text-align:left;background:#e9edf7;color:inherit;font:inherit;padding:16px var(--inset);border-radius:11px}
+.task-group h3 button[aria-expanded=true]{border-radius:11px 11px 0 0}
+.task-group h3 button:hover{background:#e0e7f6}
 .task-group h3 button::after{content:"";flex:none;width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:0 5px 5px 0}
 .task-group h3 button[aria-expanded=true]::after{transform:rotate(225deg);margin:5px 5px 0 0}
-.task-group>div{padding-bottom:18px}
-.task-group .subscription-note{margin-top:0}
+.task-group>div{padding:0 var(--inset) 18px}
+.task-group .row:first-child{border-top:0}
+.task-group .subscription-note{margin-top:0;padding-top:16px}
 textarea{resize:vertical}.row{border-top:1px solid #e0e6f0;padding:13px 0}.row:last-child{padding-bottom:0}
 .row select,.result-box{margin:0;flex:0 0 275px;width:275px}.block{display:block;margin:14px 0}
 .result-box .easy{background-color:#e4f6eb;border-color:#59a579;color:#145835}.result-box .hard{background-color:#fff2de;border-color:#e1a145;color:#814000}.result-box .failed{background-color:#ffe8e9;border-color:#db797f;color:#91232f}.result-box .skip{background-color:#eef1f6;color:#1b3270}
