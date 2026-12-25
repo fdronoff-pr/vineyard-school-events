@@ -171,7 +171,7 @@ button:disabled{opacity:.6}nav button{border:1px solid #ffffffa8;background:tran
 .pair label{flex:1;min-width:0}input,textarea,select{display:block;width:100%;border:1px solid #a6b6d4;background:white;color:#1b3270;margin-top:5px}
 textarea{resize:vertical}.row{border-top:1px solid #e0e6f0;padding:13px 0}.row:last-child{padding-bottom:0}
 .row select{margin:0;flex:0 0 275px;width:275px}.block{display:block;margin:14px 0}
-.easy{background:#e4f6eb;border-color:#59a579;color:#145835}.hard{background:#fff2de;border-color:#e1a145;color:#814000}.failed{background:#ffe8e9;border-color:#db797f;color:#91232f}.skip{background:#eef1f6}
+.easy{background-color:#e4f6eb;border-color:#59a579;color:#145835}.hard{background-color:#fff2de;border-color:#e1a145;color:#814000}.failed{background-color:#ffe8e9;border-color:#db797f;color:#91232f}.skip{background-color:#eef1f6}
 select{
   -webkit-appearance:none;appearance:none;
   line-height:22px;padding-right:38px;
