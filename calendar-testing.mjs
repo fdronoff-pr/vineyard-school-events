@@ -202,8 +202,19 @@ const clientSource = String.raw`function start({groups,questions,devices,choices
     else if(!e.target.closest('.result-box').querySelector('[aria-expanded="true"]')) closeMenu();
   });
   for(const [title,items] of groups){
-    const section=add(el('fields'),'section');
-    add(section,'h3',title);
+    const card=add(el('fields'),'section',null,'task-group');
+    const heading=add(card,'h3');
+    const toggle=add(heading,'button',title);
+    toggle.type='button';
+    const section=add(card,'div');
+    section.id='tasks-'+(n+1);
+    toggle.setAttribute('aria-controls',section.id);
+    toggle.setAttribute('aria-expanded','true');
+    toggle.onclick=()=>{
+      closeMenu();
+      section.hidden=!section.hidden;
+      toggle.setAttribute('aria-expanded',String(!section.hidden));
+    };
     if(n===12) add(section,'p','These tasks make real changes to your email subscriptions or phone calendar. The school calendar already includes confirmed and planned events, so you can use it to stay up to date with what’s happening at school.','subscription-note');
     for(const task of items){
       const row=add(section,'div',null,'row');
@@ -240,6 +251,8 @@ const clientSource = String.raw`function start({groups,questions,devices,choices
     const data=Object.fromEntries(new FormData(form));
     if(!ratings.some(s=>s.value && s.value!=='skip')){
       el('error').textContent='Choose a result for at least one task before submitting.';
+      const firstGroup=ratings[0].closest('.task-group');
+      firstGroup.querySelector('h3 button[aria-expanded="false"]')?.click();
       ratings[0].focus(); el('notice').textContent=el('error').textContent; return;
     }
     const payload={name:data.name.trim(),device:data.device,tasks:ratings.map(s=>s.value||'skip'),
@@ -284,6 +297,13 @@ button:disabled{opacity:.6}nav button{border:1px solid #ffffffa8;background:tran
 .answers .block:last-child{margin-bottom:0}
 @media(max-width:660px){.group-title h2{font-size:22px}.group-title{gap:4px 10px;margin-top:24px}.group-title span{font-size:14px}}
 .pair label{flex:1;min-width:0}input,textarea,select{display:block;width:100%;border:1px solid #a6b6d4;background:white;color:#1b3270;margin-top:5px}
+.task-group{padding-block:0}
+.task-group h3{margin:0}
+.task-group h3 button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:14px;text-align:left;background:transparent;color:inherit;font:inherit;padding:18px 0}
+.task-group h3 button::after{content:"";flex:none;width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:0 5px 5px 0}
+.task-group h3 button[aria-expanded=true]::after{transform:rotate(225deg);margin:5px 5px 0 0}
+.task-group>div{padding-bottom:18px}
+.task-group .subscription-note{margin-top:0}
 textarea{resize:vertical}.row{border-top:1px solid #e0e6f0;padding:13px 0}.row:last-child{padding-bottom:0}
 .row select,.result-box{margin:0;flex:0 0 275px;width:275px}.block{display:block;margin:14px 0}
 .result-box .easy{background-color:#e4f6eb;border-color:#59a579;color:#145835}.result-box .hard{background-color:#fff2de;border-color:#e1a145;color:#814000}.result-box .failed{background-color:#ffe8e9;border-color:#db797f;color:#91232f}.result-box .skip{background-color:#eef1f6;color:#1b3270}
