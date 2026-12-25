@@ -273,6 +273,7 @@ h1{font-size:clamp(26px,4vw,34px)}h1:after{content:"";display:block;width:62px;h
 h2,h3{font-size:21px}p{margin:10px 0 16px}.subscription-note{color:rgba(36,50,75,.75)}section,details,dialog{background:white;border:1px solid #ced8ec;border-radius:12px;padding:22px;margin:20px 0}
 button,.button,select,input,textarea{font:inherit;border-radius:6px;padding:10px 12px;min-height:44px}
 button,.button,summary{cursor:pointer;font-weight:bold}button,.button{background:#3b5496;color:white;border:0;text-decoration:none}
+.actions .button{display:inline-flex;align-items:center;gap:7px}
 button:disabled{opacity:.6}nav button{border:1px solid #ffffffa8;background:transparent;display:flex;align-items:center;gap:7px}
 .actions{flex-wrap:wrap}
 .group-title{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:30px 0 14px}
@@ -316,7 +317,7 @@ ${review?'':'<button id="share"><svg aria-hidden="true" width="14" height="14" v
 <main id="main" tabindex="-1"><h1>${title}</h1>
 ${review?'<p id="loading">Loading responses…</p>':`
 <p>Please set aside 10–15 minutes. Open the calendar in a new tab, try each task and return here to choose a result. If you get stuck, tell us where. You can skip tasks and submit a partial response.</p>
-<div class="actions"><a class="button" target="_blank" rel="noopener" href="https://www.vineyard.richmond.sch.uk/news-and-events/event-calendar">Open calendar ↗</a></div>
+<div class="actions"><a class="button" target="_blank" rel="noopener" href="https://www.vineyard.richmond.sch.uk/news-and-events/event-calendar">Open calendar<svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3 L9 7 L5 11"/></svg></a></div>
 <form id="feedback"><section class="pair"><label>Your name (optional)<input name="name" maxlength="80" autocomplete="off"></label><label id="device">Which device are you testing on?</label></section>
 <div role="alert" id="notice"></div><div class="group-title"><h2>Test tasks</h2><span id="count" aria-live="polite"></span></div>
 <div id="fields"></div>
