@@ -312,8 +312,8 @@ button:disabled{opacity:.6}nav button{border:1px solid #ffffffa8;background:tran
 .task-group{padding:0;--inset:22px}
 @media(max-width:660px){.task-group{--inset:16px}}
 .task-group h3{margin:0}
-.task-group h3 button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:14px;text-align:left;background:#e9edf7;color:inherit;font:inherit;padding:16px var(--inset);border-radius:11px;border-bottom:1px solid #a4adc6}
-.task-group h3 button[aria-expanded=true]{border-radius:11px 11px 0 0}
+.task-group h3 button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:14px;text-align:left;background:#e9edf7;color:inherit;font:inherit;padding:16px var(--inset);border-radius:11px}
+.task-group h3 button[aria-expanded=true]{border-radius:11px 11px 0 0;border-bottom:1px solid #bfc6d7}
 .task-group h3 button:hover{background:#e0e7f6}
 .task-group h3 button::after{content:"";flex:none;width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:0 5px 5px 0}
 .task-group h3 button[aria-expanded=true]::after{transform:rotate(225deg);margin:5px 5px 0 0}
