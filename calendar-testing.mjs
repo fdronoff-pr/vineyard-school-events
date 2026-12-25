@@ -32,7 +32,8 @@ const questions = [
   ["Would you use the calendar regularly?",["Yes","Maybe","No"]],
   ["How would you prefer to stay informed?",["Email","Phone calendar","Both","Neither"]],
   ["What was missing?"],
-  ["If you could change one thing, what would it be?"]
+  ["If you could change one thing, what would it be?"],
+  ["What other ideas or suggestions would make the calendar easier to use or save you time?"]
 ];
 const devices = ["iPhone","Android","Computer","Tablet"];
 const choices = {easy:"Completed easily", hard:"Completed with difficulty", failed:"Couldn’t complete", skip:"Not tried"};
@@ -42,7 +43,7 @@ export function validFeedback({name,device,tasks,answers}) {
   return typeof name === 'string' && name.length<=80 && devices.includes(device)
     && Array.isArray(tasks) && tasks.length===16 && tasks.every(x=>typeof x==='string' && Object.hasOwn(choices,x))
     && tasks.some(x=>x!=='skip') && answers && typeof answers==='object' && !Array.isArray(answers)
-    && Object.entries(answers).every(([k,v])=> /^(q[0-9]|note)$/.test(k) && typeof v==='string' && v.length<=600);
+    && Object.entries(answers).every(([k,v])=> /^(q[0-9]|q10|note)$/.test(k) && typeof v==='string' && v.length<=600);
 }
 
 const clientSource = String.raw`function start({groups,questions,devices,choices},review) {
@@ -215,7 +216,7 @@ const clientSource = String.raw`function start({groups,questions,devices,choices
   function area(parent,title,key){
     const label=add(parent,'label',title,'block');
     const a=add(label,'textarea');
-    a.name=key; a.maxLength=600; a.rows=2;
+    a.name=key; a.maxLength=600; a.rows=key==='q10'?4:2;
   }
   area(el('fields'),'What went wrong? Include the task number if you can. (Optional)','note');
   const section=add(el('fields'),'section');
