@@ -203,8 +203,7 @@ const clientSource = String.raw`function start({groups,questions,devices,choices
   for(const [title,items] of groups){
     const section=add(el('fields'),'section');
     add(section,'h2',title);
-    if(n===6) add(section,'p','Only sign up for events marked as tests. If none are available, choose “Not tried” for tasks 9–11.');
-    if(n===12) add(section,'p','These tasks change your real subscriptions or phone calendar. Skip any you don’t want to keep.');
+    if(n===12) add(section,'p','These tasks make real changes to your email subscriptions or phone calendar. The school calendar already includes confirmed and planned events, so you can use it to stay up to date with what’s happening at school.');
     for(const task of items){
       const row=add(section,'div',null,'row');
       const caption=add(row,'label',++n+'. '+task);
