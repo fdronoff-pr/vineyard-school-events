@@ -204,7 +204,7 @@ const clientSource = String.raw`function start({groups,questions,devices,choices
   for(const [title,items] of groups){
     const section=add(el('fields'),'section');
     add(section,'h2',title);
-    if(n===12) add(section,'p','These tasks make real changes to your email subscriptions or phone calendar. The school calendar already includes confirmed and planned events, so you can use it to stay up to date with what’s happening at school.');
+    if(n===12) add(section,'p','These tasks make real changes to your email subscriptions or phone calendar. The school calendar already includes confirmed and planned events, so you can use it to stay up to date with what’s happening at school.','subscription-note');
     for(const task of items){
       const row=add(section,'div',null,'row');
       const caption=add(row,'label',++n+'. '+task);
@@ -264,7 +264,7 @@ nav{min-height:91px}.logo{font:700 17px/1.19 Georgia,serif;letter-spacing:.235em
 img{width:82px;height:64px;object-fit:contain;filter:brightness(0) invert(1)}
 main{padding:30px 0 70px}h1,h2,summary{font-family:"Segoe UI",Arial,sans-serif;color:#1b3270;line-height:1.22;margin:0 0 14px}
 h1{font-size:clamp(26px,4vw,34px)}h1:after{content:"";display:block;width:62px;height:4px;background:#f59834;margin-top:12px}
-h2{font-size:21px}p{margin:10px 0 16px}section,details,dialog{background:white;border:1px solid #ced8ec;border-radius:12px;padding:22px;margin:20px 0}
+h2{font-size:21px}p{margin:10px 0 16px}.subscription-note{color:rgba(36,50,75,.75)}section,details,dialog{background:white;border:1px solid #ced8ec;border-radius:12px;padding:22px;margin:20px 0}
 button,.button,select,input,textarea{font:inherit;border-radius:6px;padding:10px 12px;min-height:44px}
 button,.button,summary{cursor:pointer;font-weight:bold}button,.button{background:#3b5496;color:white;border:0;text-decoration:none}
 button:disabled{opacity:.6}nav button{border:1px solid #ffffffa8;background:transparent;display:flex;align-items:center;gap:7px}
