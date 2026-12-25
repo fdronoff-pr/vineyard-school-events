@@ -268,7 +268,7 @@ header{background:#1b3270;color:white}nav,main{width:min(960px,92%);margin:auto}
 nav,.logo,.actions,.row,.pair{display:flex;align-items:center;gap:14px}nav,.row{justify-content:space-between}
 nav{min-height:91px}.logo{font:700 17px/1.19 "Libre Baskerville",Georgia,serif;letter-spacing:.235em}
 img{width:82px;height:64px;object-fit:contain;filter:brightness(0) invert(1)}
-main{padding:30px 0 70px}h1,h2,h3,summary{font-family:"Segoe UI","Open Sans",Arial,sans-serif;color:#1b3270;line-height:1.22;margin:0 0 14px}
+main{padding:30px 0 70px}h1,h2,h3,summary{font-family:"Open Sans",Arial,sans-serif;color:#1b3270;line-height:1.22;margin:0 0 14px}
 h1{font-size:clamp(26px,4vw,34px)}h1:after{content:"";display:block;width:62px;height:4px;background:#f59834;margin-top:12px}
 h2,h3{font-size:21px}p{margin:10px 0 16px}.subscription-note{color:rgba(36,50,75,.75)}section,details,dialog{background:white;border:1px solid #ced8ec;border-radius:12px;padding:22px;margin:20px 0}
 button,.button,select,input,textarea{font:inherit;border-radius:6px;padding:10px 12px;min-height:44px}
