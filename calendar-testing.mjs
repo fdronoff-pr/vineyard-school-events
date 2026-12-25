@@ -34,7 +34,7 @@ const questions = [
   ["What was missing?"],
   ["If you could change one thing, what would it be?"]
 ];
-const devices = ["iPhone","Android","Computer","Tablet","Other"];
+const devices = ["iPhone","Android","Computer","Tablet"];
 const choices = {easy:"🟢 Completed easily", hard:"🟠 Completed with difficulty", failed:"🔴 Couldn’t complete", skip:"⚪ Not tried"};
 const config = {groups,questions,devices,choices};
 
@@ -74,20 +74,45 @@ const clientSource = String.raw`function start({groups,questions,devices,choices
     }).catch(()=>el('loading').textContent='Could not load responses. Please sign in again and reload.');
     return;
   }
-  el('share').onclick=()=>el('dialog').showModal();
+  el('share').onclick=async()=>{
+    el('dialog').showModal();
+    try {
+      const session=await fetch('/events/api/session',{cache:'no-store'});
+      el('invite').hidden=!(session.ok && (await session.json()).signedIn);
+    } catch { el('invite').hidden=true; }
+  };
   el('close').onclick=()=>el('dialog').close();
   el('copy').onclick=async()=>{
     try {await navigator.clipboard.writeText(link); el('message').textContent='Link copied.'}
     catch {el('url').select(); el('message').textContent='Copy the selected link.'}
   };
-  el('invite').onsubmit=e=>{
+  let batchId;
+  el('emails').oninput=()=>{batchId=null;el('message').textContent=''};
+  el('invite').onsubmit=async e=>{
     e.preventDefault();
-    const emails=[...new Set(el('emails').value.trim().split(/[,;\s]+/).filter(Boolean))];
-    if(!emails.length || emails.some(v=>!/^[-a-z0-9._+]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(v))){
+    const emails=[...new Set(el('emails').value.trim().toLowerCase().split(/[,;\s]+/).filter(Boolean))];
+    if(!emails.length || emails.length>100 || emails.some(v=>!/^[-a-z0-9._+]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(v))){
       el('message').textContent='Please check each email address.'; return;
     }
-    location.href='mailto:?bcc='+emails.map(encodeURIComponent).join(',')+'&subject='+encodeURIComponent('Help test The Vineyard School events calendar')+'&body='+encodeURIComponent('Please spare 10–15 minutes to try our events calendar and share your feedback.\n\n'+link+'\n\nThank you!');
-    el('message').textContent='Check the Bcc list in your email app before sending.';
+    const button=el('sendInvites');
+    if(button.disabled) return;
+    button.disabled=true;
+    el('emails').readOnly=true;
+    el('message').textContent='Sending…';
+    try {
+      batchId ||= crypto.randomUUID();
+      const response=await fetch(endpoint+'/invite',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({emails,id:batchId})});
+      const result=await response.json();
+      if(!response.ok || result.sent!==emails.length) throw Error();
+      el('emails').value='';
+      batchId=null;
+      el('message').textContent=result.sent===1?'Invitation sent.':result.sent+' invitations sent.';
+    } catch {
+      el('message').textContent='Couldn’t confirm sending. Check your sign-in and the addresses, then try again.';
+    } finally {
+      button.disabled=false;
+      el('emails').readOnly=false;
+    }
   };
   const form=el('feedback');
   function select(label,key,options,placeholder){
@@ -125,7 +150,7 @@ const clientSource = String.raw`function start({groups,questions,devices,choices
     select(add(section,'label',title,'row'),'q'+i,list(options===true?['Yes','Partly','No','Unsure']:options),'Choose answer');
   });
   function update(){
-    ratings.forEach(s=>s.className=s.value);
+    ratings.forEach(s=>s.className=s.value||'placeholder');
     el('count').textContent=ratings.filter(s=>s.value && s.value!=='skip').length+' of 16 tasks tried';
   }
   form.onchange=update;
@@ -172,6 +197,7 @@ button:disabled{opacity:.6}nav button{border:1px solid #ffffffa8;background:tran
 textarea{resize:vertical}.row{border-top:1px solid #e0e6f0;padding:13px 0}.row:last-child{padding-bottom:0}
 .row select{margin:0;flex:0 0 275px;width:275px}.block{display:block;margin:14px 0}
 .easy{background-color:#e4f6eb;border-color:#59a579;color:#145835}.hard{background-color:#fff2de;border-color:#e1a145;color:#814000}.failed{background-color:#ffe8e9;border-color:#db797f;color:#91232f}.skip{background-color:#eef1f6}
+select.placeholder{color:#8d99b8}select.placeholder option{color:#1b3270}
 select{
   -webkit-appearance:none;appearance:none;
   line-height:22px;padding-right:38px;
@@ -181,7 +207,7 @@ select{
 @media(forced-colors:active){select{appearance:auto;background-image:none;padding-right:12px}}
 dialog{width:min(92%,490px);margin:auto;color:inherit}dialog::backdrop{background:#101c40a8}
 #close{float:right;padding:0 12px;background:#e9edf7;color:#1b3270;font-size:22px}
-#message,#error,#notice{color:#922433}details{overflow-wrap:anywhere}summary{margin:0}
+#message{color:#1b3270}#error,#notice{color:#922433}details{overflow-wrap:anywhere}summary{margin:0}
 @media(max-width:660px){nav{min-height:74px}.logo{font-size:12px;gap:6px}img{width:50px;height:48px}main{padding-top:20px}
 section,dialog,details{padding:16px}.pair,.row{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}.row select{width:100%}.actions{gap:10px}nav button{font-size:14px}}
 </style>
@@ -190,15 +216,15 @@ ${review?'':'<button id="share"><svg aria-hidden="true" width="18" height="18" v
 <main id="main" tabindex="-1"><h1>${title}</h1>
 ${review?'<p id="loading">Loading responses…</p>':`
 <p>Please set aside 10–15 minutes. Open the calendar in a new tab, try each task and return here to choose a result. If you get stuck, tell us where. You can skip tasks and submit a partial response.</p>
-<div class="actions"><a class="button" target="_blank" rel="noopener" href="/events/?embed=calendar">Open calendar ↗</a><span id="count" aria-live="polite"></span></div>
+<div class="actions"><a class="button" target="_blank" rel="noopener" href="https://www.vineyard.richmond.sch.uk/news-and-events/event-calendar">Open calendar ↗</a><span id="count" aria-live="polite"></span></div>
 <form id="feedback"><section class="pair"><label>Your name (optional)<input name="name" maxlength="80" autocomplete="off"></label><label id="device">Which device are you testing on?</label></section>
 <div role="alert" id="notice"></div><div id="fields"></div>
 <p>Calendar administrators will use your answers to improve the calendar. Please leave out children’s names, email addresses and other personal details.</p>
 <div id="error" role="alert"></div><button id="send">Submit feedback</button></form>
 <dialog id="dialog" aria-labelledby="sharetitle"><button id="close" aria-label="Close">×</button><h2 id="sharetitle">Share the test</h2>
 <label class="block">Testing page link<input id="url" readonly value="https://itemswap.co.uk/events/calendar-testing"></label><button id="copy">Copy link</button>
-<form id="invite"><label class="block">Email addresses<textarea id="emails" rows="3" maxlength="1200" required placeholder="Separate addresses with commas or new lines"></textarea></label>
-<p>Opens a draft in your email app with recipients in Bcc. Check the addresses, then send.</p><button>Create email draft</button></form><p role="status" id="message"></p></dialog>`}
+<form id="invite" hidden><label class="block">Email addresses<textarea id="emails" rows="3" maxlength="1200" required placeholder="Separate addresses with commas or new lines"></textarea></label>
+<p>Each recipient will receive a separate invitation.</p><button id="sendInvites">Send email</button></form><p role="status" id="message"></p></dialog>`}
 </main><script>(${clientSource})(${JSON.stringify(config)},${review})</script></html>`;
   return new Response(method==='HEAD'?null:html,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow','X-Frame-Options':'DENY'}});
 }
