@@ -275,7 +275,8 @@ textarea{resize:vertical}.row{border-top:1px solid #e0e6f0;padding:13px 0}.row:l
 .result-box .easy{background-color:#e4f6eb;border-color:#59a579;color:#145835}.result-box .hard{background-color:#fff2de;border-color:#e1a145;color:#814000}.result-box .failed{background-color:#ffe8e9;border-color:#db797f;color:#91232f}.result-box .skip{background-color:#eef1f6;color:#1b3270}
 .result-box{position:relative;min-width:0}
 .result-box button{width:100%;display:flex;align-items:center;gap:9px;font-weight:400;text-align:left;border:1px solid #a6b6d4}
-.result-box button.placeholder{color:#8d99b8;background-color:white}
+.result-box button.placeholder,select:has(option[value=""]:checked),select option[value=""]{color:#8d99b8;background-color:white}
+select option:not([value=""]){color:#1b3270}
 .result-menu{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:4;overflow:auto;background:white;color:#1b3270;border:1px solid #a6b6d4;border-radius:6px;box-shadow:0 4px 12px #1b32701a}
 .result-menu.above{top:auto;bottom:calc(100% + 4px)}
 .result-menu .result-label{display:flex;align-items:center;gap:9px;padding:10px 12px;min-height:44px;cursor:pointer;background:white}
