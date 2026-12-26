@@ -74,14 +74,14 @@ const clientSource = String.raw`function start({groups,questions,devices,choices
         });
       }
       const chart=add(main,'section',null,'score-chart');
-      add(chart,'h2','Responses by question');
-      add(chart,'p',rows.length?'Each circle shows how many parents chose that score. “Not tried” is excluded.':'No responses yet. Scores will appear here after the first submission.');
+      add(chart,'h2','Average score by question');
+      add(chart,'p',rows.length?'Each bar shows the average score out of 3. “Not tried” is excluded from scores and response counts.':'No responses yet. Scores will appear here after the first submission.');
       const scroll=add(chart,'div',null,'chart-scroll');
       scroll.tabIndex=0;
       scroll.setAttribute('role','region');
       scroll.setAttribute('aria-label','Question scores by section');
       const table=add(scroll,'table');
-      table.setAttribute('aria-label','Number of responses for each question and score');
+      table.setAttribute('aria-label','Average scores and response counts by question');
       const head=add(table,'thead');
       const bands=add(head,'tr');
       add(bands,'th','Section');
@@ -106,31 +106,33 @@ const clientSource = String.raw`function start({groups,questions,devices,choices
         }
       }
       const body=add(table,'tbody');
-      const peak=Math.max(1,...counts.flatMap(c=>scores.map(([key])=>c[key])));
+      const plot=add(body,'tr');
+      const axis=add(plot,'th');
+      axis.scope='row';
+      const scale=add(axis,'div',null,'score-scale');
       for(const [key,score,word] of scores){
-        const tr=add(body,'tr',null,'score-'+key);
-        const axis=add(tr,'th');
-        axis.scope='row';
-        add(axis,'span',score);
-        axis.append(' '+word);
-        counts.forEach((count,i)=>{
-          const cell=add(tr,'td');
-          const n=count[key];
-          cell.setAttribute('aria-label','Q'+(i+1)+', '+word+', '+n+' responses');
-          if(!n){add(cell,'span','·','empty-score');return}
-          const dot=add(cell,'span',n,'score-dot');
-          dot.style.setProperty('--size',Math.round(21+15*Math.sqrt(n/peak))+'px');
-        });
+        const tick=add(scale,'div',null,'score-'+key);
+        add(tick,'span',score);
+        tick.append(' '+word);
+        tick.style.bottom=(score/3*100)+'%';
       }
       const foot=add(table,'tfoot');
-      const total=add(foot,'tr');
-      add(total,'th','Responses').scope='row';
       const mean=add(foot,'tr');
       add(mean,'th','Avg. score').scope='row';
-      for(const c of counts){
+      const total=add(foot,'tr');
+      add(total,'th','Responses').scope='row';
+      counts.forEach((c,i)=>{
+        const cell=add(plot,'td');
+        const lane=add(cell,'div',null,'score-lane');
+        const avg=c.total?(3*c.easy+2*c.hard+c.failed)/c.total:null;
         add(total,'td',c.total);
-        add(mean,'td',c.total?((3*c.easy+2*c.hard+c.failed)/c.total).toFixed(1):'–');
-      }
+        add(mean,'td',avg===null?'–':avg.toFixed(1));
+        cell.setAttribute('aria-label','Q'+(i+1)+', '+(avg===null?'no scores':avg.toFixed(2)+' out of 3'));
+        if(avg===null) return;
+        const bar=add(lane,'div',null,'score-bar score-'+(avg>=2.5?'easy':avg>=1.5?'hard':'failed'));
+        bar.style.height=(avg/3*100)+'%';
+        bar.title='Q'+(i+1)+' · '+avg.toFixed(2)+' / 3';
+      });
       add(chart,'small','Scroll across to see all questions.','scroll-hint');
       const feedback=add(main,'details',null,'review-panel');
       add(feedback,'summary','Feedback details');
@@ -433,12 +435,13 @@ section,dialog,details{padding:16px}.pair,.row{display:grid;grid-template-column
 .score-chart thead tr:first-child th+th{border-left:2px solid white}
 .score-chart thead tr:last-child{font-size:13px}
 .score-chart tr:not(:first-child)>:is(:nth-child(8),:nth-child(14)),.score-chart :is(tbody,tfoot) tr>:is(:nth-child(8),:nth-child(14)){border-left:2px solid #cfdaeb}
-.score-chart tbody td{height:64px}
-.score-chart tbody th{font-size:13px}
-.score-chart tbody th span,.score-dot{display:inline-grid;place-items:center;background:var(--fill);color:var(--ink);border-radius:50%;width:24px;height:24px;font-weight:700}
-.score-hard{--fill:#ffdb58;--ink:#523b00}.score-failed{--fill:#c93946;--ink:white}.score-easy{--fill:#18824b;--ink:white}
-.score-dot{min-width:var(--size);height:var(--size);width:auto;padding:0 4px;border-radius:24px;font-size:13px}
-.empty-score{color:#bac7dd;font-size:20px}
+.score-chart tbody :is(td,th){padding-block:22px 0;vertical-align:bottom;font-size:13px}
+.score-scale,.score-lane{height:210px;position:relative}
+.score-lane{background:repeating-linear-gradient(to bottom,#dce3f0 0 1px,transparent 1px 70px)}
+.score-scale>div{position:absolute;transform:translateY(50%);white-space:nowrap}
+.score-scale span{display:inline-grid;place-items:center;background:var(--fill);color:var(--ink);border-radius:50%;width:24px;height:24px;font-weight:700}
+.score-hard{--fill:#ffda50;--ink:#523b00}.score-failed{--fill:#c93946;--ink:white}.score-easy{--fill:#18824b;--ink:white}
+.score-bar{position:absolute;bottom:0;left:20%;width:60%;background:var(--fill);border-radius:4px 4px 0 0}
 .score-chart tfoot tr:first-child{background:#f3f6fb;font-weight:700}
 .score-chart tfoot tr:first-child th{background:#f3f6fb}
 .score-chart tfoot tr:last-child>*{border-bottom:0;color:#526583;padding-bottom:0}
