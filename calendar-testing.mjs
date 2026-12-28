@@ -46,7 +46,7 @@ export function validFeedback({name,device,tasks,answers}) {
     && Object.entries(answers).every(([k,v])=> /^(q[0-9]|q10|note)$/.test(k) && typeof v==='string' && v.length<=600);
 }
 
-const clientSource = String.raw`function start({groups,questions,devices,choices},review) {
+const clientSource = String.raw`function start({groups,questions,devices,choices},review,signupTest) {
   const el = id=>document.getElementById(id);
   const link = 'https://itemswap.co.uk/events/calendar-testing';
   const endpoint = '/events/api/calendar-testing';
@@ -313,7 +313,7 @@ const clientSource = String.raw`function start({groups,questions,devices,choices
       section.hidden=!section.hidden;
       toggle.setAttribute('aria-expanded',String(!section.hidden));
     };
-    if(n===6 && Date.now()<Date.parse('2027-01-04T00:00:00Z')) add(section,'p',"Don't worry, all sign-ups will be cleared before 4-Jan.",'task-note');
+    if(n===6 && signupTest) add(section,'p',"Don't worry, all sign-ups will be cleared before 4-Jan.",'task-note');
     if(n===12) add(section,'p','These tasks make real changes to your email subscriptions or phone calendar. The school calendar already includes confirmed and planned events, so you can use it to stay up to date with what’s happening at school.','task-note');
     const groupRatings=[];
     function onResult(previous){
@@ -497,6 +497,6 @@ ${review?'<p id="loading">Loading responses…</p>':`
 <label class="block">Testing page link<input id="url" readonly value="https://itemswap.co.uk/events/calendar-testing"></label><button id="copy">Copy link</button>
 <form id="invite" hidden><label class="block">Email addresses<textarea id="emails" rows="3" maxlength="1200" required placeholder="Separate addresses with commas or new lines"></textarea></label>
 <p>Each recipient will receive a separate invitation.</p><button id="sendInvites">Send email</button></form><p role="status" id="message"></p></dialog>`}
-</main><script>(${clientSource})(${JSON.stringify(config)},${review})</script></html>`;
+</main><script>(${clientSource})(${JSON.stringify(config)},${review},${Date.now()<Date.parse('2027-01-04T00:00:00Z')})</script></html>`;
   return new Response(method==='HEAD'?null:html,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow','X-Frame-Options':'DENY'}});
 }
