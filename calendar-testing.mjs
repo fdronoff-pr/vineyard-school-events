@@ -313,7 +313,8 @@ const clientSource = String.raw`function start({groups,questions,devices,choices
       section.hidden=!section.hidden;
       toggle.setAttribute('aria-expanded',String(!section.hidden));
     };
-    if(n===12) add(section,'p','These tasks make real changes to your email subscriptions or phone calendar. The school calendar already includes confirmed and planned events, so you can use it to stay up to date with what’s happening at school.','subscription-note');
+    if(n===6 && Date.now()<Date.parse('2027-01-04T00:00:00Z')) add(section,'p',"Don't worry, all sign-ups will be cleared before 4-Jan.",'task-note');
+    if(n===12) add(section,'p','These tasks make real changes to your email subscriptions or phone calendar. The school calendar already includes confirmed and planned events, so you can use it to stay up to date with what’s happening at school.','task-note');
     const groupRatings=[];
     function onResult(previous){
       if(previous && previous!=='skip') return;
@@ -391,7 +392,7 @@ nav{min-height:91px}.logo{font:700 17px/1.19 "Libre Baskerville",Georgia,serif;l
 img{width:82px;height:64px;object-fit:contain;filter:brightness(0) invert(1)}
 main{padding:30px 0 70px}h1,h2,h3,summary{font-family:"Open Sans",Arial,sans-serif;color:#1b3270;line-height:1.22;margin:0 0 14px}
 h1{font-size:clamp(26px,4vw,34px)}h1:after{content:"";display:block;width:62px;height:4px;background:#f59834;margin-top:12px}
-h2,h3{font-size:21px}p{margin:10px 0 16px}.subscription-note{color:rgba(36,50,75,.75)}section,details,dialog{background:white;border:1px solid #ced8ec;border-radius:12px;padding:22px;margin:20px 0}
+h2,h3{font-size:21px}p{margin:10px 0 16px}.task-note{color:rgba(36,50,75,.75)}section,details,dialog{background:white;border:1px solid #ced8ec;border-radius:12px;padding:22px;margin:20px 0}
 button,.button,select,input,textarea{font:inherit;border-radius:6px;padding:10px 12px;min-height:44px}
 button,.button,summary{cursor:pointer;font-weight:bold}button,.button{background:#3b5496;color:white;border:0;text-decoration:none}
 .actions .button{display:inline-flex;align-items:center;gap:7px}
@@ -415,7 +416,7 @@ button:disabled{opacity:.6}nav button{border:1px solid #ffffffa8;background:tran
 .task-group h3 button[aria-expanded=true]::after{transform:rotate(225deg);margin:5px 5px 0 0}
 .task-group>div{padding:0 var(--inset) 18px}
 .task-group .row:first-child{border-top:0}
-.task-group .subscription-note{margin-top:0;padding-top:16px}
+.task-group .task-note{margin:0 calc(-1 * var(--inset));padding:16px var(--inset);background:#f0f2f9}
 textarea{resize:vertical}.row{border-top:1px solid #e0e6f0;padding:13px 0}.row:last-child{padding-bottom:0}
 .row select,.result-box{margin:0;flex:0 0 275px;width:275px}.block{display:block;margin:14px 0}
 .result-box .easy{background-color:#e4f6eb;border-color:#59a579;color:#145835}.result-box .hard{background-color:#fff2de;border-color:#e1a145;color:#814000}.result-box .failed{background-color:#ffe8e9;border-color:#db797f;color:#91232f}.result-box .skip{background-color:#eef1f6;color:#1b3270}
