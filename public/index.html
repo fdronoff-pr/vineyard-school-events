@@ -2511,9 +2511,17 @@
   }
 
   function termBreaks(year, months) {
-    return schoolHolidayPeriods
-      .filter(([start]) => Number(start.slice(0, 4)) === year && months.includes(Number(start.slice(5, 7))))
-      .map(([date, breakEnd]) => ({ date, breakEnd }));
+    return months.flatMap(month => {
+      const monthStart = calendarDate(year, month, 1).toISOString().slice(0, 10);
+      const monthEnd = calendarDate(year, month + 1, 0).toISOString().slice(0, 10);
+      return schoolHolidayPeriods
+        .filter(([start, end]) => start <= monthEnd && end >= monthStart)
+        .map(([breakStart, breakEnd]) => ({
+          date: breakStart < monthStart ? monthStart : breakStart,
+          breakStart,
+          breakEnd
+        }));
+    });
   }
 
   function termBreakRow(start, end) {
@@ -3488,7 +3496,7 @@
           .sort((a, b) => a.date.localeCompare(b.date));
         for (const event of entries) {
           if (event.breakEnd) {
-            rows.append(termBreakRow(event.date, event.breakEnd));
+            rows.append(termBreakRow(event.breakStart, event.breakEnd));
             continue;
           }
           const row = calendarElement('li');
@@ -4968,9 +4976,9 @@
         const prefix = year + "-" + String(number).padStart(2, "0");
         let previousDate;
         const monthRecords = records.filter(({ date }) => date.startsWith(prefix));
-        for (const { record, date, breakEnd } of monthRecords) {
+        for (const { record, date, breakStart, breakEnd } of monthRecords) {
           if (breakEnd) {
-            rows.append(termBreakRow(date, breakEnd));
+            rows.append(termBreakRow(breakStart, breakEnd));
             continue;
           }
           const row = calendarElement("li");
