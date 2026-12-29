@@ -1,0 +1,22 @@
+name: Embedded calendar cross-browser QA
+on:
+  push:
+    branches: ['qa/embedded-calendar-cross-browser']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --ignore-scripts playwright@1.57.0
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: node qa/embedded-calendar.cjs ${{ matrix.browser }}
