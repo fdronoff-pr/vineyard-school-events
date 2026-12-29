@@ -1126,11 +1126,14 @@
   }
   .holiday-day[data-school-closure="full"] > .holiday-day-number { justify-self: start; }
   .holiday-day > .bank-holiday-label { place-self: center; }
+  .school-closure-labels { display: grid; justify-items: center; gap: 3px; place-self: center; max-width: 100%; min-width: 0; }
+  .school-closure-labels > .bank-holiday-label { max-width: 100%; overflow-wrap: anywhere; }
+  .calendar-print-month-grid .school-closure-labels { gap: 0.8mm; }
   .school-closure-events { display: grid; align-self: start; gap: 4px; min-width: 0; }
   .bank-holiday-summary .bank-holiday-label { padding: 0; margin-inline-end: 5px; }
   @media (max-width: 735px) {
     #school-calendar-days .holiday-day[data-school-closure="full"] > .holiday-day-number { place-self: start center; }
-    .holiday-day > .bank-holiday-label { padding-inline: 2px; font-size: clamp(8px, 2.4vw, 11px); }
+    .holiday-day > .bank-holiday-label, .school-closure-labels > .bank-holiday-label { padding-inline: 2px; font-size: clamp(8px, 2.4vw, 11px); }
   }
   .holiday-day-number { display: grid; place-items: center; align-self: start; min-width: 26px; min-height: 26px; border-radius: 50%; font-size: 14px; font-weight: bold; }
   .holiday-day:is([aria-pressed="true"], :has(> .school-calendar-day-control[aria-pressed="true"])) .holiday-day-number { background: #344e8b; color: white; }
@@ -2540,18 +2543,19 @@
     return row;
   }
 
-  function schoolClosure(date) {
+  function schoolClosures(date) {
     const iso = date.toISOString().slice(0, 10);
+    const closures = [];
     const bankHoliday = bankHolidays.get(iso);
-    if (bankHoliday) return { label: 'Bank Holiday', detail: bankHoliday, period: 'full' };
+    if (bankHoliday) closures.push({ label: 'Bank Holiday', detail: bankHoliday, period: 'full' });
     const earlyClose = schoolEarlyClosures.get(iso);
-    if (earlyClose) return { label: 'Closes at ' + earlyClose, detail: 'School is closed for the afternoon.', period: 'afternoon' };
-    if (schoolInsetDays.has(iso)) return { label: 'INSET day', detail: 'School is closed to pupils.', period: 'full' };
+    if (earlyClose) closures.push({ label: 'Closes at ' + earlyClose, detail: 'School is closed for the afternoon.', period: 'afternoon' });
+    if (schoolInsetDays.has(iso)) closures.push({ label: 'INSET day', detail: 'School is closed to pupils.', period: 'full' });
     const weekday = (date.getUTCDay() + 6) % 7 < 5;
     if (weekday && schoolHolidayPeriods.some(([start, end]) => start <= iso && iso <= end)) {
-      return { label: 'School holiday', period: 'full' };
+      closures.push({ label: 'School holiday', period: 'full' });
     }
-    return null;
+    return closures;
   }
 
   function closureBadge(closure) {
@@ -2559,13 +2563,14 @@
   }
 
   function appendSchoolClosureDetails(panel, date) {
-    const closure = schoolClosure(date);
-    if (!closure) return false;
-    const note = calendarElement('p', 'bank-holiday-summary');
-    note.append(closureBadge(closure));
-    if (closure.detail) note.append(closure.detail);
-    panel.append(note);
-    return true;
+    const closures = schoolClosures(date);
+    for (const closure of closures) {
+      const note = calendarElement('p', 'bank-holiday-summary');
+      note.append(closureBadge(closure));
+      if (closure.detail) note.append(closure.detail);
+      panel.append(note);
+    }
+    return closures.length > 0;
   }
 
   function renderMonthGrid(grid, year, month, entriesOn, entryName, renderChips, selectDay, decorateDate, { showSchoolClosures = false, linkEvents = false } = {}) {
@@ -2599,24 +2604,31 @@
         const entries = entriesOn(day);
         decorateDate?.(dateNumber, entries);
         const label = [calendarFullDate.format(dateOf(day))];
-        const closure = showSchoolClosures && schoolClosure(dateOf(day));
-        if (closure) {
-          cell.dataset.schoolClosure = closure.period;
-          label.push(closure.label);
-          if (closure.detail) label.push(closure.detail);
-          const badge = closureBadge(closure);
-          if (closure.period === 'afternoon') {
+        const closures = showSchoolClosures ? schoolClosures(dateOf(day)) : [];
+        const fullClosure = closures.some(closure => closure.period === 'full');
+        if (closures.length) {
+          cell.dataset.schoolClosure = fullClosure ? 'full' : 'afternoon';
+          for (const closure of closures) {
+            label.push(closure.label);
+            if (closure.detail) label.push(closure.detail);
+          }
+          const badges = closures.map(closureBadge);
+          if (!fullClosure) {
             const afternoon = calendarElement('span', 'school-closure-afternoon');
-            afternoon.append(badge);
+            afternoon.append(...badges);
             cell.append(afternoon);
+          } else if (badges.length > 1) {
+            const stack = calendarElement('span', 'school-closure-labels');
+            stack.append(...badges);
+            cell.append(stack);
           } else {
-            cell.append(badge);
+            cell.append(badges[0]);
           }
         }
         dayControl.setAttribute('aria-label', [...label, ...entries.map(entryName)].join(', '));
         dayControl.addEventListener('click', () => selectDay(day));
         const chips = renderChips(entries);
-        if (closure?.period === 'full') {
+        if (fullClosure) {
           const events = calendarElement('span', 'school-closure-events');
           events.append(...chips);
           cell.append(events);
