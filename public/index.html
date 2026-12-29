@@ -92,7 +92,7 @@
 
   .calendar-sync-action[hidden], #calendar-embed-actions > .calendar-sync-action[hidden] { display: none; }
   #calendar-embed-actions > .calendar-sync-action, #detail-sync { display: none; }
-  @media (max-width: 735px) {
+  @media (max-width: 735px), (pointer: coarse) {
     #calendar-embed-actions > .calendar-sync-action:not([hidden]), #detail-sync:not([hidden]) { display: inline-flex; align-items: center; gap: 4px; }
     #detail-sync { font-size: 13px; padding: 6px 10px; margin-block: 6px 12px; }
     #detail-sync svg { width: 14px; height: 14px; }
@@ -1462,11 +1462,10 @@
     <p id="calendar-sync-scope"></p>
     <p>Only confirmed events are included. Changes will update automatically, but may take time to appear.</p>
     <a class="action action-secondary sync-option" id="calendar-sync-apple" target="_top">Apple Calendar (iPhone)</a>
-    <button class="action action-secondary sync-option" id="calendar-sync-google" type="button" aria-expanded="false" aria-controls="calendar-sync-google-help">Google Calendar (Android)</button>
-    <div id="calendar-sync-google-help" hidden>
-      <p>Copy the calendar link below. On a computer, open <a href="https://calendar.google.com/" target="_blank" rel="noopener noreferrer">Google Calendar</a>, choose Other calendars → From URL, paste the link and add the calendar. It will then appear on your phone.</p>
-    </div>
+    <a class="action action-secondary sync-option" id="calendar-sync-google" target="_blank" rel="noopener noreferrer">Google Calendar (Android)</a>
+    <p class="sync-note" id="calendar-sync-google-help">Google Calendar opens in your browser. If the Android app opens without adding the calendar, open this page in your browser's Desktop site mode and try again.</p>
     <p class="sync-note">If Apple Calendar does not open, copy the link and select Calendars → Add Calendar → Add Subscription Calendar in the Apple Calendar app.</p>
+    <p class="sync-note">If Google Calendar still cannot add the calendar, use Other calendars → From URL on a computer with the subscription link below.</p>
     <label for="calendar-sync-link">Calendar subscription link</label>
     <input type="url" id="calendar-sync-link" readonly>
     <button type="button" class="action action-secondary sync-option" id="calendar-sync-copy">Copy link</button>
@@ -3058,15 +3057,11 @@
     const field = dialog.querySelector("#calendar-sync-link");
     field.value = url.href;
     dialog.querySelector("#calendar-sync-scope").textContent = label;
-    dialog.querySelector("#calendar-sync-apple").href = url.href.replace(/^https?:/, "webcal:");
-    const google = dialog.querySelector("#calendar-sync-google");
-    const help = dialog.querySelector("#calendar-sync-google-help");
-    help.hidden = true;
-    google.setAttribute("aria-expanded", "false");
-    google.onclick = () => {
-      help.hidden = !help.hidden;
-      google.setAttribute("aria-expanded", String(!help.hidden));
-    };
+    const subscriptionUrl = url.href.replace(/^https?:/, "webcal:");
+    dialog.querySelector("#calendar-sync-apple").href = subscriptionUrl;
+    const googleUrl = new URL("https://www.google.com/calendar/render");
+    googleUrl.searchParams.set("cid", subscriptionUrl);
+    dialog.querySelector("#calendar-sync-google").href = googleUrl.href;
     const status = dialog.querySelector("#calendar-sync-feedback");
     feedback(status, "");
     dialog.querySelector("#calendar-sync-copy").onclick = async () => {
