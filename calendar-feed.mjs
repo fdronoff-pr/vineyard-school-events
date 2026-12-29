@@ -2,6 +2,8 @@
 const groups = ["YR","Y1","Y2","Y3","Y4","Y5","Y6"];
 const uuid = /^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i;
 const allowedMonths = [1,2,3,4,5,6,9,10,11,12];
+const academicMonths = {1:[9,10,11,12],2:[1,2,3],3:[4,5,6,7]};
+const academicNames = {1:"Autumn",2:"Spring",3:"Summer"};
 const monthName = new Intl.DateTimeFormat("en-GB",{month:"long",timeZone:"UTC"});
 export function readScope(params) {
   const type = params.get("scope");
@@ -12,18 +14,19 @@ export function readScope(params) {
   }
   const year = Number(params.get("year"));
   const period = Number(params.get("period"));
-  if (!["term","month"].includes(type) || ![2025,2026,2027].includes(year) ||
-      !(type === "term" ? [1,2] : allowedMonths).includes(period)) throw new Error("Invalid calendar period.");
+  if (!["term","month","academic-term"].includes(type) || ![2025,2026,2027].includes(year) ||
+      !(type === "term" ? [1,2] : type === "academic-term" ? [1,2,3] : [...allowedMonths,7]).includes(period)) throw new Error("Invalid calendar period.");
   const selected = (params.get("groups") || "").split(",").filter(Boolean);
   if (selected.some(g=>!groups.includes(g) && g!=="whole")) throw new Error("Invalid year groups.");
   const filter = params.get("filter") || "all";
   if (!["all","confirmed","planned","volunteers","planning_session"].includes(filter)) throw new Error("Invalid event filter.");
-  const months = type === "month" ? [period] : period === 1 ? allowedMonths.slice(0,6) : allowedMonths.slice(6);
-  const label = type === "month" ? monthName.format(new Date(Date.UTC(year,period-1,1))) : "Term "+period;
+  const months = type === "month" ? [period] : type === "academic-term" ? academicMonths[period] : period === 1 ? allowedMonths.slice(0,6) : allowedMonths.slice(6);
+  const label = type === "month" ? monthName.format(new Date(Date.UTC(year,period-1,1))) : type === "academic-term" ? academicNames[period]+" term" : "Term "+period;
   const selectedGroups = [...groups,"whole"].filter(g=>selected.includes(g));
   const suffix = selectedGroups.map(g=>g==="whole"?"Whole school":g==="YR"?"Reception":"Year "+g.slice(1)).join(", ");
   const filterLabel = {volunteers:"Volunteers needed",planning_session:"Planning sessions",planned:"Planned events"}[filter];
-  return {type,year,months,groups:selectedGroups,filter,name:"Vineyard School – "+label+" "+year+(suffix?" – "+suffix:"")+(filterLabel?" – "+filterLabel:"")};
+  const displayYear = type === "academic-term" ? (period === 1 ? year+"/"+(year+1) : (year-1)+"/"+year) : year;
+  return {type,year,months,groups:selectedGroups,filter,name:"Vineyard School – "+label+" "+displayYear+(suffix?" – "+suffix:"")+(filterLabel?" – "+filterLabel:"")};
 }
 export function matchesScope(event,scope) {
   if (event.status !== "confirmed") return false;

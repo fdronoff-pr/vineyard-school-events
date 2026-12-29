@@ -139,9 +139,9 @@ async function jsonBody(request, url, limit = 16384) {
 
 function calendarEventDate(value) {
   const date = typeof value === "string" ? value : "";
-  if (!/^202[5-7]-(0[1-6]|09|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(date)
+  if (!/^202[5-7]-(0[1-7]|09|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(date)
       || Number.isNaN(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date) {
-    throw new RequestError(400, "Choose a valid calendar date outside July and August, between 2025 and 2027.");
+    throw new RequestError(400, "Choose a valid calendar date outside August, between 2025 and 2027.");
   }
   return date;
 }

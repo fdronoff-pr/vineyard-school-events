@@ -1285,6 +1285,30 @@
     #calendar-switch .admin-tab { gap: 2px; padding-inline: 1px; }
     #calendar-switch .admin-tab svg { width: 11px; height: 11px; }
   }
+  /* Academic-year calendar navigation and approved public controls. */
+  @media screen {
+    #calendar-embed-actions > button { background: #FAFBFD; }
+    #calendar-embed-filter-label { background: #fff; border-color: #5272A9; color: #6276AB; font-weight: 400; }
+    #school-filters.filters { display: grid; grid-template-columns: 24px minmax(0,1fr) 24px; grid-template-rows: auto auto; width: min(100%, 430px); margin-inline: 0; column-gap: 5px; row-gap: 6px; }
+    #school-filters.filters[hidden] { display: none; }
+    #school-filters #year { grid-column: 1 / -1; grid-row: 1; min-height: 0; text-align: center; font-size: 24px; font-weight: 700; color: var(--heading-navy); }
+    #school-filters #previous-term { grid-column: 1; grid-row: 2; }
+    #school-filters #next-term { grid-column: 3; grid-row: 2; }
+    #school-filters .term-controls { grid-column: 2; grid-row: 2; min-width: 0; }
+    #school-filters .term-controls .terms { width: 100%; flex: 1; background: #fff; }
+    #school-filters .terms button { padding: 6px 2px; min-height: 45px; line-height: 1.2; font-size: clamp(12px, 3.5vw, 14px); }
+    #school-filters .terms button small { display: block; font-size: 11px; line-height: 1.2; margin-top: 3px; font-weight: 400; }
+    #school-filters .terms button[aria-pressed="false"] { color: var(--control-blue); background: white; }
+    #school-filters .terms button:disabled { opacity: .45; cursor: default; }
+    #school-calendar-summary:not(.is-month) { width: 100%; text-align: center; }
+    #school-calendar-summary:not(.is-month) .calendar-month-summary { align-items: center; justify-content: center; }
+    #school-calendar-summary:not(.is-month) .school-calendar-metrics { justify-content: center; margin-inline-start: 0; }
+    #school-calendar-months .holiday-card-arrow { background: transparent; color: white; border: 1px solid white; }
+    @media (max-width: 735px) {
+      #public-calendar-filters #school-filters.filters { width: 100%; margin-top: 40px; grid-template-columns: 22px minmax(0,1fr) 22px; column-gap: 3px; }
+      #school-filters #year { font-size: 23px; }
+    }
+  }
 </style>
 </head>
 <body>
@@ -1469,12 +1493,13 @@
   <h1 class="wrap calendar-embed-print-heading" id="calendar-print-heading" hidden></h1>
   <div class="wrap calendar-filters" id="public-calendar-filters">
     <div class="filters" id="school-filters">
+          <span class="year-control school-calendar-year" id="year">2026/2027</span>
           <button type="button" class="term-arrow" id="previous-term" aria-label="Previous term"></button>
           <div class="term-controls">
-            <span class="year-control school-calendar-year" id="year">2026</span>
             <div class="terms" role="group" aria-label="School term">
-              <button type="button" data-term="1" aria-pressed="false" aria-label="Term 1, January to June">Term 1</button>
-              <button type="button" data-term="2" aria-pressed="true" aria-label="Term 2, September to December">Term 2</button>
+              <button type="button" data-term="1" aria-pressed="false" aria-label="Autumn term, September to December">Autumn<small>Sep – Dec</small></button>
+              <button type="button" data-term="2" aria-pressed="true" aria-label="Spring term, January to March">Spring<small>Jan – Mar</small></button>
+              <button type="button" data-term="3" aria-pressed="false" aria-label="Summer term, April to July">Summer<small>Apr – Jul</small></button>
             </div>
           </div>
           <button type="button" class="term-arrow" id="next-term" aria-label="Next term"></button>
@@ -1890,8 +1915,15 @@
   'use strict';
 
   const termViewOf = (month) => month >= 9 ? 2 : 1;
-  const termMonths = { 1: [1, 2, 3, 4, 5, 6], 2: [9, 10, 11, 12] };
+  const termMonths = { 1: [1, 2, 3, 4, 5, 6, 7], 2: [9, 10, 11, 12] };
   const celebrationMonths = { 1: [1, 2, 3, 4, 5, 6, 7, 8], 2: termMonths[2] };
+  const schoolTerms = { 1: {name: "Autumn", label: "Sep – Dec", months: [9,10,11,12]}, 2: {name: "Spring", label: "Jan – Mar", months: [1,2,3]}, 3: {name: "Summer", label: "Apr – Jul", months: [4,5,6,7]} };
+  const schoolTermOf = month => month >= 9 ? 1 : month <= 3 ? 2 : 3;
+  const schoolYearStart = (year, month) => year - (month < 9 ? 1 : 0);
+  const schoolYearLabel = (year, month) => { const start = schoolYearStart(year, month); return start + "/" + (start + 1); };
+  const schoolTermIndex = (year, month) => schoolYearStart(year, month) * 3 + schoolTermOf(month) - 1;
+  const schoolTermYear = (start, term) => start + (term === 1 ? 0 : 1);
+  const schoolMonthSequence = [1,2,3,4,5,6,7,9,10,11,12];
   const calendarMonthName = calendarFormatter({ month: 'long' });
   const calendarWeekday = calendarFormatter({ weekday: 'short' });
   const calendarFullDate = calendarFormatter({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -2142,6 +2174,13 @@
     arrow.setAttribute('aria-hidden', 'true');
     arrow.innerHTML = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3 L9 7 L5 11"/></svg>';
     return arrow;
+  }
+
+  function monthCardCalendar() {
+    const icon = calendarElement('span', 'holiday-card-arrow');
+    icon.setAttribute('aria-hidden', 'true');
+    icon.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/><g fill="currentColor" stroke="none"><circle cx="7.5" cy="15.5" r="1.3"/><circle cx="12" cy="15.5" r="1.3"/><circle cx="16.5" cy="15.5" r="1.3"/></g></svg>';
+    return icon;
   }
 
   function calendarElement(tag, className, value) {
@@ -3177,11 +3216,14 @@
     const monthView = document.querySelector('#school-calendar-month');
     const grid = document.querySelector('#school-calendar-days');
     const detail = document.querySelector('#school-calendar-detail');
-    const calendarMonths = [...termMonths[1], ...termMonths[2]];
+    const calendarMonths = schoolMonthSequence;
     const countLabel = count => count + (count === 1 ? '\u00a0event' : '\u00a0events');
     const calendarHash = (year, month, view = 'month') => '#' + monthKey(year, month) + '-' + view;
-    let year = 2026;
-    let month = 11;
+    const today = new Intl.DateTimeFormat('sv-SE', {timeZone:'Europe/London', year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date());
+    const defaultYear = Math.max(years[0], Math.min(years.at(-1), Number(today.slice(0,4))));
+    const defaultMonth = Number(today.slice(5,7)) === 8 ? 7 : Number(today.slice(5,7));
+    let year = defaultYear;
+    let month = defaultMonth;
     let view = 'calendar';
     let selectedDay = null;
     let loadMessage = 'Loading events…';
@@ -3189,26 +3231,26 @@
     const moveError = calendarElement('p', 'feedback');
     moveError.setAttribute('role', 'status');
     moveError.hidden = true;
-    const lastMonth = { 1: 1, 2: 11 };
+    const lastMonth = { 1: 9, 2: 1, 3: 4 };
 
     function readLocation() {
       const match = schoolCalendarRoute(location.hash);
       view = match ? match[3] ?? 'month' : 'calendar';
-      year = match ? Number(match[1]) : 2026;
-      month = match ? Number(match[2]) : 11;
-      if (month === 7 || month === 8) {
-        month = 6;
+      year = match ? Number(match[1]) : defaultYear;
+      month = match ? Number(match[2]) : defaultMonth;
+      if (month === 8) {
+        month = 7;
         history.replaceState(null, '', calendarHash(year, month, view));
       }
       selectedDay = view === 'month' ? validCalendarDay(match?.[4], year, month) : null;
-      lastMonth[termViewOf(month)] = month;
+      lastMonth[schoolTermOf(month)] = month;
     }
 
     function selectMonth(nextYear, nextMonth) {
       if (nextYear === year && nextMonth === month) return;
       year = nextYear;
       month = nextMonth;
-      lastMonth[termViewOf(month)] = month;
+      lastMonth[schoolTermOf(month)] = month;
       selectedDay = null;
       history.pushState(null, '', calendarHash(year, month, view));
       render();
@@ -3347,9 +3389,14 @@
       return row;
     }
 
-    const termIndex = () => year * 2 + termViewOf(month) - 1;
-    const firstTermIndex = years[0] * 2;
-    const lastTermIndex = years.at(-1) * 2 + 1;
+    const termIndex = () => schoolTermIndex(year, month);
+    const firstTermIndex = schoolTermIndex(years[0], 1);
+    const lastTermIndex = schoolTermIndex(years.at(-1), 12);
+    const selectSchoolTerm = term => {
+      const start = schoolYearStart(year, month);
+      const targetYear = schoolTermYear(start, term);
+      if (years.includes(targetYear)) selectMonth(targetYear, lastMonth[term]);
+    };
 
     function updateTermArrows() {
       previousTerm.disabled = termIndex() <= firstTermIndex;
@@ -3359,21 +3406,21 @@
     function stepTerm(direction) {
       const destination = termIndex() + direction;
       if (destination < firstTermIndex || destination > lastTermIndex) return;
-      const term = destination % 2 + 1;
-      selectMonth(Math.floor(destination / 2), lastMonth[term]);
+      const term = destination % 3 + 1;
+      selectMonth(schoolTermYear(Math.floor(destination / 3), term), lastMonth[term]);
     }
 
     function renderCalendarOverview() {
-      const shown = termMonths[termViewOf(month)];
+      const shown = schoolTerms[schoolTermOf(month)].months;
       const breaks = ['all', 'confirmed', 'planned'].includes(selectedStatus) ? termBreaks(year, shown) : [];
-      const eventCount = shown.reduce((count, number) => count + monthEvents(year, number).length, breaks.length);
+      const eventCount = shown.reduce((count, number) => count + monthEvents(year, number).length, 0);
       total.textContent = loadMessage || countLabel(eventCount);
       document.querySelector('#school-calendar-months').replaceChildren(...shown.map(number => {
         const name = calendarMonthName.format(calendarDate(year, number, 1));
         const card = calendarElement('article', 'holiday-month-card');
         const heading = calendarElement('a', 'holiday-card-heading');
         heading.href = calendarHash(year, number);
-        const arrow = monthCardArrow();
+        const arrow = monthCardCalendar();
         heading.append(calendarElement('h3', null, name), arrow);
         const rows = calendarElement('ul', 'holiday-card-list');
         rows.addEventListener('click', click => {
@@ -3473,18 +3520,20 @@
 
     function render() {
       hideEventPreview();
-      yearLabel.textContent = year;
+      yearLabel.textContent = schoolYearLabel(year, month);
       updateTermArrows();
       for (const button of termButtons) {
-        button.setAttribute('aria-pressed', String(Number(button.dataset.term) === termViewOf(month)));
+        const term = Number(button.dataset.term);
+        button.setAttribute('aria-pressed', String(term === schoolTermOf(month)));
+        button.disabled = !years.includes(schoolTermYear(schoolYearStart(year, month), term));
       }
       schoolLink.href = calendarDayHash(calendarHash(year, month, view), selectedDay);
       const isMonth = view === 'month';
       if (calendarEmbed) {
         const printHeading = document.querySelector("#calendar-print-heading");
         printHeading.hidden = false;
-        const period = isMonth ? calendarMonthName.format(calendarDate(year, month, 1)) : "Term " + termViewOf(month);
-        printHeading.textContent = "Vineyard School Events – " + period + " " + year;
+        const period = isMonth ? calendarMonthName.format(calendarDate(year, month, 1)) : schoolTerms[schoolTermOf(month)].name + " term";
+        printHeading.textContent = "Vineyard School Events – " + period + " " + (isMonth ? year : schoolYearLabel(year, month));
       }
       overview.hidden = isMonth;
       monthView.hidden = !isMonth;
@@ -3493,7 +3542,7 @@
       if (view === 'calendar') renderCalendarOverview();
       else renderSchoolMonth();
       if (calendarEmbed) {
-        const entries = (isMonth ? [month] : termMonths[termViewOf(month)]).flatMap(number => monthEvents(year, number));
+        const entries = (isMonth ? [month] : schoolTerms[schoolTermOf(month)].months).flatMap(number => monthEvents(year, number));
         document.querySelector("#calendar-embed-sync").disabled = Boolean(loadMessage) || !entries.some(event => event.status === "confirmed");
       }
     }
@@ -3525,18 +3574,18 @@
       });
       document.querySelector("#calendar-embed-sync").addEventListener("click", () => {
         const isMonth = view === "month";
-        const period = isMonth ? month : termViewOf(month);
-        const label = (isMonth ? calendarMonthName.format(calendarDate(year, month, 1)) : "Term " + period) + " " + year;
-        const count = (isMonth ? [month] : termMonths[period]).flatMap(m => monthEvents(year, m)).filter(event => event.status === "confirmed").length;
+        const period = isMonth ? month : schoolTermOf(month);
+        const label = isMonth ? calendarMonthName.format(calendarDate(year, month, 1)) + " " + year : schoolTerms[period].name + " term " + schoolYearLabel(year, month);
+        const count = (isMonth ? [month] : schoolTerms[period].months).flatMap(m => monthEvents(year, m)).filter(event => event.status === "confirmed").length;
         const groups = selectedGroups.map(g => g === "whole" ? "Whole school" : g === "YR" ? "Reception" : "Year " + g.slice(1));
-        openCalendarSync({ scope: isMonth ? "month" : "term", year, period, groups: selectedGroups.join(","), filter: selectedStatus },
+        openCalendarSync({ scope: isMonth ? "month" : "academic-term", year, period, groups: selectedGroups.join(","), filter: selectedStatus },
           label + " · " + count + (count === 1 ? " confirmed event" : " confirmed events") + (groups.length ? " · " + groups.join(", ") : ""));
       });
     }
     previousTerm.addEventListener('click', () => stepTerm(-1));
     nextTerm.addEventListener('click', () => stepTerm(1));
     for (const button of termButtons) {
-      button.addEventListener('click', () => selectMonth(year, lastMonth[Number(button.dataset.term)]));
+      button.addEventListener('click', () => selectSchoolTerm(Number(button.dataset.term)));
     }
     window.addEventListener('hashchange', () => {
       if (!calendarEmbed && holidayRoute()) return;
@@ -3654,7 +3703,7 @@
       monthLink.href = calendarEmbed ? calendarPath + calendarDayHash("#" + dateKey + "-month", date.getUTCDate()) : adminPeriod + "&day=" + date.getUTCDate();
       monthLink.hidden = false;
       const termLink = document.querySelector("#back-to-event-term");
-      termLink.textContent = "Term " + termViewOf(month) + " " + date.getUTCFullYear();
+      termLink.textContent = calendarEmbed ? schoolTerms[schoolTermOf(month)].name + " term " + schoolYearLabel(date.getUTCFullYear(), month) : "Term " + termViewOf(month) + " " + date.getUTCFullYear();
       termLink.href = calendarEmbed ? calendarPath + "#" + dateKey + "-calendar" : adminPeriod + "&month=all";
       termLink.hidden = false;
       const detailLocation = document.querySelector("#detail-location");
@@ -4387,7 +4436,7 @@
         const add = calendarElement("button", "action action-secondary", "Add event");
         add.type = "button";
         add.setAttribute("aria-label", "Add event for " + holiday.name);
-        const summer = ["07", "08"].includes(holiday.holiday_date.slice(5, 7));
+        const summer = holiday.holiday_date.slice(5, 7) === "08";
         const schoolDate = document.createElement("input");
         schoolDate.type = "date";
         schoolDate.min = "2025-01-01";
@@ -4398,7 +4447,7 @@
           if (summer && !schoolDate.value) {
             schoolDate.hidden = false;
             schoolDate.focus();
-            feedback(status, "Choose a school-calendar date outside July and August, then select Add event.");
+            feedback(status, "Choose a school-calendar date outside August, then select Add event.");
             return;
           }
           add.disabled = true;
@@ -5063,7 +5112,7 @@
       termButtons.forEach(button => {
         const first = button.dataset.term === "1";
         button.setAttribute("aria-pressed", String(Number(button.dataset.term) === term));
-        button.setAttribute("aria-label", first ? (selectedType === "holidays" || selectedType === "list" ? "Term 1, January to August" : "Term 1, January to June") : "Term 2, September to December");
+        button.setAttribute("aria-label", first ? (selectedType === "holidays" || selectedType === "list" ? "Term 1, January to August" : "Term 1, January to July") : "Term 2, September to December");
       });
       previousTerm.disabled = year === years[0] && term === 1;
       nextTerm.disabled = year === years.at(-1) && term === 2;
