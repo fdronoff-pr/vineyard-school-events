@@ -19,4 +19,4 @@ jobs:
           node-version: '22'
       - run: npm install --no-save --ignore-scripts playwright@1.57.0
       - run: npx playwright install --with-deps ${{ matrix.browser }}
-      - run: node qa/embedded-calendar.cjs ${{ matrix.browser }}
+      - run: node qa/live-behavior.cjs ${{ matrix.browser }}
