@@ -1441,21 +1441,43 @@
       margin: 18px 0 0;
       text-align: start;
     }
+    /* One month summary: identical type, baselines and spacing in both event views. */
     #admin-filter-row:is(.is-list-view, .is-calendar-view) #admin-month-summary .calendar-month-summary {
       display: grid;
       grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
       align-items: center;
       justify-content: center;
+      min-block-size: 24px;
       gap: 8px;
     }
     #admin-filter-row:is(.is-list-view, .is-calendar-view) #admin-month-heading {
       grid-column: 1;
+      grid-row: 1;
       justify-self: start;
+      margin: 0;
       translate: none;
+      font-size: 18px;
+      line-height: 1.2;
     }
     #admin-filter-row:is(.is-list-view, .is-calendar-view) #admin-month-summary .admin-calendar-metrics {
       grid-column: 2;
       grid-row: 1;
+      font-size: 14px;
+      line-height: 1.45;
+      align-items: center;
+      margin-inline: auto;
+    }
+    #admin-filter-row:is(.is-list-view, .is-calendar-view) #admin-month-count {
+      margin: 0;
+      padding: 0;
+      border: 0;
+      translate: none;
+      font-size: inherit;
+      line-height: inherit;
+    }
+    #admin-filter-row:is(.is-list-view, .is-calendar-view) #admin-status-filter > summary {
+      font-size: inherit;
+      line-height: inherit;
     }
     #admin-filter-row.is-calendar-view + .wrap > #admin-calendar-panel { margin-block-start: 0; }
     #admin-calendar[data-type="events"] #admin-month-tools { justify-content: flex-start; }
@@ -1471,9 +1493,17 @@
       #admin-filter-row:is(.is-list-view, .is-calendar-view) #admin-month-summary .calendar-month-summary {
         display: flex;
         flex-direction: column;
+        flex-wrap: nowrap;
         align-items: center;
+        justify-content: center;
+        min-block-size: 24px;
         gap: 6px;
       }
+      #admin-filter-row:is(.is-list-view, .is-calendar-view) #admin-month-heading {
+        font-size: 16px;
+      }
+      /* Reserve a consistent tab-row height so the controls below do not shift. */
+      #admin-calendar-switch .admin-tab-strip { min-block-size: 70px; }
     }
   }
 </style>
