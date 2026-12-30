@@ -1341,6 +1341,21 @@
     .is-list-view #admin-month-summary .calendar-month-summary { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); }
     .is-list-view #admin-month-summary .admin-calendar-metrics { grid-column: 2; }
     @media (min-width: 736px) {
+      /* Desktop embedded view: align the summary and actions to the term tabs, not the year heading. */
+      #public-calendar-filters:has(> #calendar-embed-actions:not([hidden])) {
+        --desktop-term-row-height: 47px;
+      }
+      #public-calendar-filters:has(> #calendar-embed-actions:not([hidden])) #school-filters .terms {
+        min-block-size: var(--desktop-term-row-height);
+      }
+      #public-calendar-filters:has(> #calendar-embed-actions:not([hidden])) > #calendar-embed-actions {
+        align-self: end;
+        min-block-size: var(--desktop-term-row-height);
+      }
+      #public-calendar-filters:has(> #calendar-embed-actions:not([hidden])) > #school-calendar-summary:not(.is-month) {
+        grid-column: 1;
+        width: min(100%, 430px);
+      }
       .is-calendar-view #admin-filter-row, #admin-filter-row.is-calendar-view { flex-wrap: wrap; }
     }
     @media (max-width: 735px) {
